@@ -74,7 +74,9 @@
       '.cloud-btn.ghost{background:#2a2a2a;color:#ddd}' +
       '.cloud-btn:disabled{opacity:.5;cursor:default}' +
       '.cloud-ok{color:#66bb6a}.cloud-part{color:#ffb74d}.cloud-no{color:#888}' +
-      '.cloud-badge{position:absolute;right:3px;bottom:3px;width:18px;height:18px;border-radius:50%;background:#2e9d4f;color:#fff;font-size:9px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #1a1a1a}' +
+      '.home-select-sheet-item-check.cloud-done{background:#2e9d4f;border-color:#2e9d4f;color:#fff;font-size:11px}' +
+      '.home-select-sheet-item.selected .home-select-sheet-item-check.cloud-done{background:var(--accent,#4fc3f7);border-color:var(--accent,#4fc3f7);color:#000}' +
+      '.home-select-sheet-item.selected .home-select-sheet-item-check.cloud-done i{display:none}' +
       '.home-select-sheet-item-thumb{position:relative}' +
       '.home-select-sheet-item-thumb.cloud-logo{background:#000;border-radius:12px}' +
       '.home-select-sheet-item-thumb.cloud-logo img{object-fit:contain}' +
@@ -109,7 +111,7 @@
     pillTimer = setTimeout(() => { o.style.opacity = '0'; setTimeout(() => { if (o.style.opacity === '0') o.style.display = 'none'; }, 250); }, ms);
   }
   CloudDB.flashPill = flashPill;
-  window.addEventListener('online', () => { flashPill('Back online', 2000); bgSync(); });
+  window.addEventListener('online', () => { flashPill('Back online', 2000); bgSync(); if (CloudDB.flushSettings) CloudDB.flushSettings(); });
   window.addEventListener('offline', () => flashPill("You're offline - saved data is still available", 3500));
 
   function fireChange() {
@@ -233,14 +235,27 @@
 
   // ── settings sync (titles, icons, subject order) ──────────────────────────
   const pushTimers = {};
+  const dirtyGet = () => { try { return JSON.parse(localStorage.getItem('smSettingsDirty') || '[]'); } catch (e) { return []; } };
+  const dirtySet = l => { try { origSet.call(localStorage, 'smSettingsDirty', JSON.stringify(l)); } catch (e) {} };
+  const dirtyAdd = k => { const l = dirtyGet(); if (!l.includes(k)) { l.push(k); dirtySet(l); } };
+  const dirtyDel = k => dirtySet(dirtyGet().filter(x => x !== k));
   function pushSetting(key, value) {
     if (!CloudDB.isAdmin) return;
+    dirtyAdd(key);
     clearTimeout(pushTimers[key]);
-    pushTimers[key] = setTimeout(async () => {
-      const { error } = await sb.from('settings').upsert({ key, value: value === null ? null : { v: value } });
-      if (error) console.warn('[cloud] settings not saved:', key, error.message);
-    }, 500);
+    pushTimers[key] = setTimeout(() => sendSetting(key, value), 500);
   }
+  async function sendSetting(key, value) {
+    if (!online()) return;                       // stays marked "not sent yet"; retried when back online
+    const { error } = await sb.from('settings').upsert({ key, value: value === null ? null : { v: value } });
+    if (error) console.warn('[cloud] settings not saved:', key, error.message);
+    else { if (localStorage.getItem(key) === value || (value === null && localStorage.getItem(key) === null)) dirtyDel(key); }
+  }
+  function flushSettings() {
+    if (!CloudDB.isAdmin || !online()) return;
+    dirtyGet().forEach(k => { const v = localStorage.getItem(k); sendSetting(k, v === null ? null : v); });
+  }
+  CloudDB.flushSettings = flushSettings;
   Storage.prototype.setItem = function (k, v) {
     origSet.call(this, k, v);
     if (this === window.localStorage && SYNC_KEYS.includes(k)) pushSetting(k, String(v));
@@ -256,11 +271,13 @@
     if (error) throw error;
     (data || []).forEach(r => {
       if (!SYNC_KEYS.includes(r.key)) return;
+      if (CloudDB.isAdmin && dirtyGet().includes(r.key)) return;   // our newer change has not reached the server yet
       const cur = localStorage.getItem(r.key);
       if (r.value && typeof r.value.v === 'string') { if (cur !== r.value.v) { origSet.call(localStorage, r.key, r.value.v); changed = true; } }
       else if (cur !== null) { origRemove.call(localStorage, r.key); changed = true; }
     });
     try { origSet.call(localStorage, 'smSettingsSeen', '1'); } catch (e) {}
+    flushSettings();
     return changed;
   }
 
@@ -734,8 +751,8 @@
   const thumbHtml = (src, fallback) => src
     ? '<img alt="" draggable="false" decoding="async" loading="lazy" src="' + esc(src) + '" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'home-select-sheet-item-thumb-fallback\',textContent:\'' + fallback + '\'}))">'
     : '<span class="home-select-sheet-item-thumb-fallback">' + fallback + '</span>';
-  const CHECK = '<span class="cloud-badge"><i class="fas fa-check"></i></span>';
-
+  
+  const TICK = '<i class="fas fa-check"></i>';
   const CloudUI = window.CloudUI = {};
 
   CloudUI.openOffline = async function () {
@@ -759,17 +776,17 @@
       const frag = document.createDocumentFragment();
       const mk = (cls, html, onclick) => { const d = document.createElement('div'); d.className = 'home-select-sheet-item' + cls; d.innerHTML = html; if (onclick) d.addEventListener('click', onclick); return d; };
       frag.appendChild(mk(allSel ? ' selected' : '',
-        '<div class="home-select-sheet-item-thumb cloud-logo' + (allSaved ? ' is-saved' : '') + '"><img alt="" src="icon-192-v2.png">' + (allSaved ? CHECK : '') + '</div>' +
+        '<div class="home-select-sheet-item-thumb cloud-logo' + (allSaved ? ' is-saved' : '') + '"><img alt="" src="icon-192-v2.png">' + '</div>' +
         '<div class="home-select-sheet-item-info"><span class="home-select-sheet-item-name">All subjects</span><span class="home-select-sheet-item-sub">' +
         rows.length + ' subject' + (rows.length === 1 ? '' : 's') + ' · ' + mb(total) + (allSaved && rows.length ? ' · <span class="cloud-ok">All saved</span>' : '') + '</span></div>' +
-        '<div class="home-select-sheet-item-check"></div>',
+        '<div class="home-select-sheet-item-check' + (allSaved && rows.length ? ' cloud-done' : '') + '">' + (allSaved && rows.length ? TICK : '') + '</div>',
         () => { if (prog) return; if (allSel) sel.clear(); else selectable.forEach(r => sel.add(r.id)); renderList(); renderFoot(); }));
       rows.forEach(r => {
         const isSaving = prog && prog.ids.has(r.id);
         const el = mk((sel.has(r.id) ? ' selected' : '') + (usable(r) ? '' : ' cloud-dim'),
-          '<div class="home-select-sheet-item-thumb">' + thumbHtml(r.image, '📚') + (state(r) === 'saved' ? CHECK : '') + '</div>' +
+          '<div class="home-select-sheet-item-thumb">' + thumbHtml(r.image, '📚') + '</div>' +
           '<div class="home-select-sheet-item-info"><span class="home-select-sheet-item-name">' + esc(r.title) + '</span><span class="home-select-sheet-item-sub">' + stateText(r) + '</span></div>' +
-          '<div class="home-select-sheet-item-check' + (isSaving ? ' cloud-spin' : '') + '"></div>',
+          '<div class="home-select-sheet-item-check' + (isSaving ? ' cloud-spin' : state(r) === 'saved' ? ' cloud-done' : '') + '">' + (!isSaving && state(r) === 'saved' ? TICK : '') + '</div>',
           () => { if (prog || !usable(r)) return; if (sel.has(r.id)) sel.delete(r.id); else sel.add(r.id); renderList(); renderFoot(); });
         frag.appendChild(el);
       });

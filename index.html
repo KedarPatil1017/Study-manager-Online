@@ -1713,7 +1713,7 @@ async function submitAdminLogin(ev) {
 CloudDB.onChange = () => {
     if (!db) return;
     try {
-        _invalidateMaterials();
+        _invalidateMaterials(); _invalidateSavedOrderCache();
         loadHomeTitle(); loadMaterialsTitle();
         loadSubjects();
         if (currentView === 'materials') loadMaterials();
