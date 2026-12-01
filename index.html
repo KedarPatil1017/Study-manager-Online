@@ -778,6 +778,7 @@
         html.visitor #exportAccordionBtn, html.visitor #exportSubmenu,
         html.visitor .detail-overlay-btn[title="Edit subject"],
         html.visitor button[onclick="openAddContentMenu()"],
+        html.visitor .admin-only,
         html.visitor .drag-handle, html.visitor .drag-handle-card,
         html.visitor .content-action-btn.delete,
         html.visitor .material-action-btn:not([title="Share"]):not([title="Download"]),
@@ -796,6 +797,8 @@
         <button class="drawer-menu-item active" onclick="closeDrawer();homeNavHandler();" data-testid="drawer-home"><i class="fas fa-home"></i> Home</button>
         <button class="drawer-menu-item" onclick="closeDrawer();materialsTabHandler();" data-testid="drawer-materials"><i class="fas fa-folder"></i> Materials</button>
 
+        <button class="drawer-menu-item" onclick="closeDrawer();CloudUI.openOffline()"><i class="fas fa-download"></i> Offline storage</button>
+        <button class="drawer-menu-item admin-only" onclick="closeDrawer();CloudUI.openCheck()"><i class="fas fa-clipboard-check"></i> Check data</button>
         <button class="drawer-menu-item" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><i class="fas fa-lock"></i> <span id="adminLoginBtnText">Admin login</span></button>
 
         <!-- Import (direct, no accordion) -->
@@ -1707,6 +1710,16 @@ async function submitAdminLogin(ev) {
     try { await CloudDB.login(_el('adminEmail').value, _el('adminPassword').value); }
     catch (e) { err.textContent = (e && e.message) || 'Login failed'; err.style.display = 'block'; btn.disabled = false; btn.textContent = 'Log in'; }
 }
+CloudDB.onChange = () => {
+    if (!db) return;
+    try {
+        _invalidateMaterials();
+        loadHomeTitle(); loadMaterialsTitle();
+        loadSubjects();
+        if (currentView === 'materials') loadMaterials();
+        else if (currentSubjectId && document.querySelector('.subject-detail.show')) loadContent();
+    } catch (e) { console.error(e); }
+};
 window.addEventListener('cloud-error', ev => {
     const m = (ev.detail && ev.detail.message) || 'Could not save to the server.';
     try { showInfoDialog('Not saved', m); } catch (e) { alert(m); }
@@ -3951,10 +3964,14 @@ function viewerDelete() {
 // ── Fullscreen PDF Viewer ──────────────────────────────────────────────────────
 function viewPDF(id) {
     const tx = db.transaction(['content'], 'readonly');
-    tx.objectStore('content').get(id).onsuccess = e => {
+    tx.objectStore('content').get(id).onsuccess = async e => {
         try {
             const _pc = e.target.result.content;
-            const url  = /^https?:/.test(_pc) ? _pc : URL.createObjectURL(base64ToBlob(_pc, 'application/pdf'));
+            let url;
+            if (/^https?:/.test(_pc)) {
+                try { const _b = await (await fetch(_pc)).blob(); url = URL.createObjectURL(new Blob([_b], { type: 'application/pdf' })); }
+                catch (_err) { showInfoDialog('Not available offline', 'This PDF is not saved on this device. Connect to the internet to open it, or save it first from Menu > Offline storage.'); return; }
+            } else url = URL.createObjectURL(base64ToBlob(_pc, 'application/pdf'));
             var newWin = null;
             try { newWin = window.open(url, '_blank'); } catch(err) {}
             if (!newWin || newWin.closed || typeof newWin.closed === 'undefined') {

@@ -13,12 +13,16 @@
 //
 // Bump CACHE_VERSION whenever index.html (or anything in APP_SHELL) changes,
 // so returning visitors pick up the update instead of a stale cached copy.
-const CACHE_VERSION = 'online-1';
+const CACHE_VERSION = 'online-2';
 // Every GitHub Pages repository of one account shares this storage, so the name
 // carries this app's own address: copies in other repositories can't clear it.
 const SHELL_PREFIX = `sm-shell:${self.registration.scope}:`;
 const SHELL_CACHE = SHELL_PREFIX + CACHE_VERSION;
 const CDN_CACHE = 'study-manager-cdn-v1'; // pinned libraries: kept across app updates
+// Study files (PDFs, images) from Supabase storage. Every upload has its own unique address, so a cached
+// copy is never out of date. Kept across app updates; the in-app 'Offline storage' dialog fills/clears it.
+const FILE_CACHE = 'sm-files-v1';
+const FILE_PREFIX = 'https://zljjldkcwzhszajioelb.supabase.co/storage/v1/object/public/';
 
 const APP_SHELL = [
   './',
@@ -131,6 +135,20 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return; // never intercept writes
 
   const url = req.url;
+
+  // ── Study files: cache-first, saved on first use so they open offline later ──
+  if (url.startsWith(FILE_PREFIX)) {
+    if (req.headers.has('range')) return; // partial requests (PDF page streaming) go straight to the network
+    event.respondWith((async () => {
+      const cache = await caches.open(FILE_CACHE);
+      const hit = await cache.match(url);
+      if (hit) return hit;
+      const res = await fetch(url, { mode: 'cors' }); // a readable (non-opaque) copy, so it can be cached cheaply
+      if (res && res.ok && res.status === 200) event.waitUntil(cache.put(url, res.clone()).catch(() => {}));
+      return res;
+    })());
+    return;
+  }
 
   // ── CDN assets: cache-first (they're pinned/versioned, content never changes) ──
   if (isCdnRequest(url)) {
