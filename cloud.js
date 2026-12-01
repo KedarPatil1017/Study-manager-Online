@@ -63,7 +63,7 @@
       '#cloudProg .cp-bar{height:6px;border-radius:3px;background:#333;overflow:hidden}' +
       '#cloudProg .cp-fill{height:100%;width:0;background:#4fc3f7;transition:width .25s ease}' +
       '#cloudProg.err .cp-fill{background:#ef5350}' +
-      '#cloudOffline{position:fixed;bottom:calc(68px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:20000;background:#2a2a2a;border:1px solid #444;color:#ffcc80;font-size:.78rem;padding:6px 14px;border-radius:999px;display:none;pointer-events:none;white-space:nowrap}' +
+      '#cloudOffline{position:fixed;bottom:calc(68px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:20000;background:#2a2a2a;border:1px solid #444;color:#ffcc80;font-size:.78rem;padding:6px 14px;border-radius:999px;display:none;opacity:0;transition:opacity .25s ease;pointer-events:none;white-space:nowrap}' +
       '.cloud-modal-body{font-size:.88rem;color:#ddd}' +
       '.cloud-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #2a2a2a}' +
       '.cloud-row:last-child{border-bottom:none}' +
@@ -73,7 +73,19 @@
       '.cloud-btn{background:#4fc3f7;color:#000;border:none;border-radius:8px;padding:8px 12px;font-weight:600;font-size:.8rem;cursor:pointer;font-family:inherit;white-space:nowrap}' +
       '.cloud-btn.ghost{background:#2a2a2a;color:#ddd}' +
       '.cloud-btn:disabled{opacity:.5;cursor:default}' +
-      '.cloud-pre{white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Consolas,monospace;font-size:.78rem;background:#111;border:1px solid #2a2a2a;border-radius:8px;padding:10px;max-height:46vh;overflow:auto;color:#ddd}';
+      '.cloud-ok{color:#66bb6a}.cloud-part{color:#ffb74d}.cloud-no{color:#888}' +
+      '.cloud-badge{position:absolute;right:3px;bottom:3px;width:18px;height:18px;border-radius:50%;background:#2e9d4f;color:#fff;font-size:9px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #1a1a1a}' +
+      '.home-select-sheet-item-thumb{position:relative}' +
+      '.home-select-sheet-item-thumb.cloud-logo{background:#000;border-radius:12px}' +
+      '.home-select-sheet-item-thumb.cloud-logo img{object-fit:contain}' +
+      '.cloud-dim{opacity:.45;pointer-events:none}.cloud-static{cursor:default}' +
+      '.cloud-spin{border-color:#444 !important;border-top-color:#4fc3f7 !important;animation:cloudspin .8s linear infinite}' +
+      '@keyframes cloudspin{to{transform:rotate(360deg)}}' +
+      '.cloud-allsaved{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:10px;background:rgba(102,187,106,.12);color:#66bb6a;font-weight:600;font-size:.92rem}' +
+      '.cloud-mark{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.72rem;flex-shrink:0}' +
+      '.cloud-mark.ok{background:rgba(102,187,106,.18);color:#66bb6a}.cloud-mark.bad{background:rgba(255,183,77,.18);color:#ffb74d}.cloud-mark.idle{border:2px solid #444}' +
+      '.cloud-more{margin-top:8px;font-size:.78rem;color:#bbb}.cloud-more summary{cursor:pointer;color:#4fc3f7;margin-bottom:6px}.cloud-more div{padding:3px 0;border-top:1px solid #262626;word-break:break-word}' +
+      '.home-select-sheet-footer .home-select-sheet-export-btn:disabled{opacity:1}';
     document.head.appendChild(st);
     const p = document.createElement('div');
     p.id = 'cloudProg';
@@ -81,16 +93,24 @@
     document.body.appendChild(p);
     const o = document.createElement('div');
     o.id = 'cloudOffline';
-    o.textContent = 'Offline - showing saved data';
+    o.textContent = '';
     document.body.appendChild(o);
-    refreshOfflinePill();
   }
-  function refreshOfflinePill() {
+  // The notice appears briefly when the connection drops, or when the app is opened offline - never permanently
+  let pillTimer = null;
+  function flashPill(text, ms) {
+    injectUi();
     const o = document.getElementById('cloudOffline');
-    if (o) o.style.display = online() ? 'none' : 'block';
+    if (!o) return;
+    o.textContent = text;
+    o.style.display = 'block';
+    requestAnimationFrame(() => { o.style.opacity = '1'; });
+    clearTimeout(pillTimer);
+    pillTimer = setTimeout(() => { o.style.opacity = '0'; setTimeout(() => { if (o.style.opacity === '0') o.style.display = 'none'; }, 250); }, ms);
   }
-  window.addEventListener('online', () => { refreshOfflinePill(); bgSync(); });
-  window.addEventListener('offline', refreshOfflinePill);
+  CloudDB.flashPill = flashPill;
+  window.addEventListener('online', () => { flashPill('Back online', 2000); bgSync(); });
+  window.addEventListener('offline', () => flashPill("You're offline - saved data is still available", 3500));
 
   function fireChange() {
     lastChangeFire = Date.now();
@@ -555,13 +575,14 @@
   };
 
   // ── offline storage: save files on this device ───────────────────────────
+  // "files" = the study files of a subject (what Offline storage counts and removes);
+  // covers are always saved along with them so the home screen looks right offline.
   const filesOf = sid => {
     const out = [];
     content.forEach(c => { if (c.subjectId === sid && c.type !== 'text' && c.content) out.push({ url: c.content, size: (meta.content.get(c.id) || {}).size || 0 }); });
-    const s = subjects.get(sid);
-    if (s && s.image && /^https?:/.test(s.image)) out.push({ url: s.image, size: 0 });
     return out;
   };
+  const coverOf = sid => { const s = subjects.get(sid); return s && s.image && /^https?:/.test(s.image) ? { url: s.image, size: 0 } : null; };
   const cacheOpen = () => ('caches' in window ? caches.open(FILE_CACHE) : Promise.resolve(null));
 
   CloudDB.offlineInfo = async function () {
@@ -574,20 +595,44 @@
         bytes += f.size;
         if (cache && await cache.match(f.url)) { saved++; savedBytes += f.size; }
       }
-      rows.push({ id: s.id, title: s.title, files: files.length, saved, bytes, savedBytes });
+      rows.push({ id: s.id, title: s.title, subtitle: s.subtitle || '', image: s.image || '', files: files.length, saved, bytes, savedBytes });
     }
     return rows;
   };
+
+  // small bar at the bottom while files are being saved (continues if the sheet is closed)
+  function dlRender(d, t, failed, done) {
+    injectUi();
+    let el = document.getElementById('cloudDl');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'cloudDl';
+      el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(68px + env(safe-area-inset-bottom,0px));max-width:460px;margin:0 auto;z-index:20000;background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.6);color:#e5e5e5;font-size:.85rem;display:none';
+      el.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:8px"><span id="dlText"></span><span id="dlPct"></span></div><div style="height:6px;border-radius:3px;background:#333;overflow:hidden"><div id="dlFill" style="height:100%;width:0;background:#4fc3f7;transition:width .25s ease"></div></div>';
+      document.body.appendChild(el);
+    }
+    if (done) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    const pct = t ? Math.round((d / t) * 100) : 0;
+    document.getElementById('dlFill').style.width = pct + '%';
+    document.getElementById('dlPct').textContent = pct + '%';
+    document.getElementById('dlText').textContent = 'Saving for offline: ' + d + ' of ' + t + (failed ? ' (' + failed + ' failed)' : '');
+  }
+
+  CloudDB.saving = false;
   CloudDB.saveOffline = async function (ids, onProgress) {
     if (!online()) throw fail('You are offline.');
+    if (CloudDB.saving) throw fail('Already saving.');
     const cache = await cacheOpen();
     if (!cache) throw fail('This browser cannot store files for offline use.');
     try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
     const list = [];
-    ids.forEach(id => filesOf(id).forEach(f => list.push(f)));
-    let done = 0, failed = 0, i = 0;
+    ids.forEach(id => { filesOf(id).forEach(f => list.push(f)); const c = coverOf(id); if (c) list.push(c); });
+    let done = 0, failed = 0, i = 0, bytes = 0;
+    CloudDB.saving = true; CloudDB._stop = false;
+    const tick = () => { if (onProgress) onProgress(done, list.length, failed, bytes); dlRender(done, list.length, failed, false); };
+    tick();
     const worker = async () => {
-      while (i < list.length) {
+      while (i < list.length && !CloudDB._stop) {
         const f = list[i++];
         try {
           if (!(await cache.match(f.url))) {
@@ -595,138 +640,233 @@
             if (!res.ok) throw new Error('HTTP ' + res.status);
             await cache.put(f.url, res);
           }
+          bytes += f.size;
         } catch (e) { failed++; }
-        done++;
-        if (onProgress) onProgress(done, list.length, failed);
+        done++; tick();
       }
     };
-    await Promise.all([worker(), worker(), worker()]);
-    return { total: list.length, failed };
+    try { await Promise.all([worker(), worker(), worker()]); }
+    finally { CloudDB.saving = false; dlRender(0, 0, 0, true); }
+    return { total: list.length, done, failed, stopped: !!CloudDB._stop };
   };
-  CloudDB.clearOffline = async function () { if ('caches' in window) await caches.delete(FILE_CACHE); };
+  CloudDB.removeOffline = async function (ids) {
+    const cache = await cacheOpen();
+    if (!cache) return;
+    for (const id of ids) for (const f of filesOf(id)) await cache.delete(f.url);
+  };
 
   // ── data check: counts, files really on the server, comparison with a backup ──
-  CloudDB.check = async function (backupFile, onProgress) {
-    const lines = [];
+  CloudDB.checkData = async function (backupFile, onProgress) {
     const sRows = [...subjects.values()], cRows = [...content.values()];
     const byType = {}; cRows.forEach(c => { byType[c.type] = (byType[c.type] || 0) + 1; });
     let bytes = 0; meta.content.forEach(m => { bytes += m.size || 0; });
-    lines.push('On the server now:');
-    lines.push('  Subjects: ' + sRows.length);
-    lines.push('  Content items: ' + cRows.length + '  (' + Object.keys(byType).map(k => k + ': ' + byType[k]).join(', ') + ')');
-    lines.push('  Total file size: ' + mb(bytes));
+    const R = { subjects: sRows.length, items: cRows.length, byType, bytes, files: 0, missing: [], backup: null };
 
-    const files = cRows.filter(c => c.type !== 'text');
-    const missing = []; let n = 0, i = 0;
+    const files = cRows.filter(c => c.type !== 'text'); R.files = files.length;
+    let n = 0, i = 0;
     const worker = async () => {
       while (i < files.length) {
         const c = files[i++];
         let ok = false;
         if (c.content) { try { const r = await fetch(c.content, { method: 'HEAD', cache: 'no-store' }); ok = r.ok; } catch (e) { ok = false; } }
-        if (!ok) missing.push(c);
-        n++; if (onProgress) onProgress('Checking files ' + n + ' / ' + files.length);
+        if (!ok) R.missing.push({ name: c.name || '(no name)', subject: (subjects.get(c.subjectId) || {}).title || ('subject ' + c.subjectId) });
+        n++; if (onProgress) onProgress('Checking files ' + n + ' of ' + files.length + '...');
       }
     };
     await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
-    lines.push('');
-    lines.push(missing.length ? 'FILES MISSING OR UNREACHABLE: ' + missing.length : 'All ' + files.length + ' files are present and reachable.');
-    missing.slice(0, 25).forEach(c => lines.push('  - ' + (c.name || '(no name)') + '  [' + ((subjects.get(c.subjectId) || {}).title || 'subject ' + c.subjectId) + ']'));
-    if (missing.length > 25) lines.push('  ... and ' + (missing.length - 25) + ' more');
 
     if (backupFile) {
       if (onProgress) onProgress('Reading the backup file...');
       let payload;
-      try { payload = JSON.parse(await backupFile.text()); } catch (e) { lines.push('', 'Backup file could not be read as JSON.'); return lines.join('\n'); }
-      if (!payload || !Array.isArray(payload.subjects) || !Array.isArray(payload.content)) { lines.push('', 'This file is not a Study Manager backup.'); return lines.join('\n'); }
-      const title = id => ((payload.subjects.find(s => s.id === id) || {}).title || '').trim().toLowerCase();
-      const keyOf = (t, c) => t + '|' + c.type + '|' + String(c.name || '').trim().toLowerCase();
-      const serverSubjects = new Set(sRows.map(s => String(s.title || '').trim().toLowerCase()));
+      try { payload = JSON.parse(await backupFile.text()); } catch (e) { R.backup = { error: 'The file could not be read as JSON.' }; return R; }
+      if (!payload || !Array.isArray(payload.subjects) || !Array.isArray(payload.content)) { R.backup = { error: 'This file is not a Study Manager backup.' }; return R; }
+      const norm = x => String(x || '').trim().toLowerCase();
+      const titleOf = id => norm((payload.subjects.find(s => s.id === id) || {}).title);
+      const keyOf = (t, c) => t + '|' + c.type + '|' + norm(c.name);
+      const serverSubjects = new Set(sRows.map(s => norm(s.title)));
       const serverKeys = new Map();
-      cRows.forEach(c => { const k = keyOf(String((subjects.get(c.subjectId) || {}).title || '').trim().toLowerCase(), c); serverKeys.set(k, (serverKeys.get(k) || 0) + 1); });
-      const missSubj = payload.subjects.filter(s => !serverSubjects.has(String(s.title || '').trim().toLowerCase()));
+      cRows.forEach(c => { const k = keyOf(norm((subjects.get(c.subjectId) || {}).title), c); serverKeys.set(k, (serverKeys.get(k) || 0) + 1); });
+      const missSubj = payload.subjects.filter(s => !serverSubjects.has(norm(s.title))).map(s => s.title);
       const missItems = []; const seen = new Map();
       payload.content.forEach(c => {
-        const k = keyOf(title(c.subjectId), c);
+        const k = keyOf(titleOf(c.subjectId), c);
         const used = (seen.get(k) || 0) + 1; seen.set(k, used);
-        if ((serverKeys.get(k) || 0) < used) missItems.push(c);
+        if ((serverKeys.get(k) || 0) < used) missItems.push({ name: c.name || '(no name)', subject: (payload.subjects.find(s => s.id === c.subjectId) || {}).title || '?' });
       });
-      lines.push('', 'Compared with the backup file:');
-      lines.push('  Backup has ' + payload.subjects.length + ' subjects and ' + payload.content.length + ' content items.');
-      lines.push(missSubj.length ? '  Subjects NOT on the server: ' + missSubj.length : '  Every subject in the backup is on the server.');
-      missSubj.slice(0, 15).forEach(s => lines.push('    - ' + s.title));
-      lines.push(missItems.length ? '  Items NOT on the server: ' + missItems.length : '  Every content item in the backup is on the server.');
-      missItems.slice(0, 25).forEach(c => lines.push('    - ' + (c.name || '(no name)') + '  [' + (title(c.subjectId) || '?') + ']'));
-      if (missItems.length > 25) lines.push('    ... and ' + (missItems.length - 25) + ' more');
+      R.backup = { subjects: payload.subjects.length, items: payload.content.length, missSubj, missItems };
     }
-    return lines.join('\n');
+    return R;
+  };
+  // plain-text version (used by tests)
+  CloudDB.check = async function (file, onProgress) {
+    const R = await CloudDB.checkData(file, onProgress), L = [];
+    L.push('Subjects: ' + R.subjects, 'Content items: ' + R.items + ' (' + Object.keys(R.byType).map(k => k + ': ' + R.byType[k]).join(', ') + ')', 'Total file size: ' + mb(R.bytes));
+    L.push(R.missing.length ? 'FILES MISSING OR UNREACHABLE: ' + R.missing.length : 'All ' + R.files + ' files are present and reachable.');
+    R.missing.forEach(m => L.push('  - ' + m.name + '  [' + m.subject + ']'));
+    if (R.backup) {
+      if (R.backup.error) L.push(R.backup.error);
+      else { L.push('Backup: ' + R.backup.subjects + ' subjects, ' + R.backup.items + ' items; not on server: ' + R.backup.missSubj.length + ' subjects, ' + R.backup.missItems.length + ' items'); }
+    }
+    return L.join('\n');
   };
 
-  // ── small dialogs for Offline storage and Data check ─────────────────────
-  function modal(id, title, bodyHtml) {
+  // ── bottom sheets (same look and behaviour as the Select Subjects sheet) ──
+  const esc = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function sheet(id, title) {
     let m = document.getElementById(id);
     if (!m) {
-      m = document.createElement('div');
-      m.className = 'modal'; m.id = id;
-      m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); });
-      m.innerHTML = '<div class="modal-content" style="max-width:480px"><div class="modal-header"><h2 class="modal-title"></h2><button class="close-btn" aria-label="Close"><i class="fas fa-times"></i><span style="display:none">x</span></button></div><div class="cloud-modal-body"></div></div>';
-      m.querySelector('.close-btn').addEventListener('click', () => m.classList.remove('show'));
+      m = document.createElement('div'); m.className = 'home-select-modal'; m.id = id;
+      m.innerHTML = '<div class="home-select-sheet"><div class="home-select-sheet-header"><div><div class="home-select-sheet-title"></div><div class="home-select-sheet-label"></div></div>' +
+        '<button class="home-select-sheet-close" aria-label="Close"><i class="fas fa-times"></i></button></div><div class="home-select-sheet-list"></div><div class="home-select-sheet-footer"></div></div>';
+      m.addEventListener('click', e => { if (e.target === m) closeSheet(m); });
+      m.querySelector('.home-select-sheet-close').addEventListener('click', () => closeSheet(m));
       document.body.appendChild(m);
     }
-    m.querySelector('.modal-title').textContent = title;
-    m.querySelector('.cloud-modal-body').innerHTML = bodyHtml;
-    m.classList.add('show');
+    m.querySelector('.home-select-sheet-title').textContent = title;
     return m;
   }
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const openSheet = m => { m.classList.remove('hiding'); m.classList.add('show'); };
+  function closeSheet(m) {
+    if (!m.classList.contains('show')) return;
+    m.classList.add('hiding'); m.classList.remove('show');
+    setTimeout(() => m.classList.remove('hiding'), 200);
+  }
+  const thumbHtml = (src, fallback) => src
+    ? '<img alt="" draggable="false" decoding="async" loading="lazy" src="' + esc(src) + '" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'home-select-sheet-item-thumb-fallback\',textContent:\'' + fallback + '\'}))">'
+    : '<span class="home-select-sheet-item-thumb-fallback">' + fallback + '</span>';
+  const CHECK = '<span class="cloud-badge"><i class="fas fa-check"></i></span>';
 
   const CloudUI = window.CloudUI = {};
+
   CloudUI.openOffline = async function () {
     injectUi();
-    const m = modal('cloudOfflineModal', 'Offline storage', '<div class="cr-sub">Loading...</div>');
-    const body = m.querySelector('.cloud-modal-body');
-    const render = async () => {
-      const rows = await CloudDB.offlineInfo();
-      const totB = rows.reduce((a, r) => a + r.bytes, 0), savB = rows.reduce((a, r) => a + r.savedBytes, 0);
-      body.innerHTML =
-        '<p class="cr-sub" style="margin-bottom:10px;line-height:1.5">Save files on this device so they open without internet. Files you open are also kept automatically.</p>' +
-        '<div class="cloud-row"><div class="cr-main"><div class="cr-title">Everything</div><div class="cr-sub">' + rows.length + ' subjects, ' + mb(totB) + ' - saved here: ' + mb(savB) + '</div></div>' +
-        '<button class="cloud-btn" data-all="1">Save all</button></div>' +
-        rows.map(r => '<div class="cloud-row"><div class="cr-main"><div class="cr-title">' + esc(r.title) + '</div><div class="cr-sub">' +
-          (r.files ? (r.saved >= r.files ? 'Saved (' + r.files + ' files)' : r.saved + ' of ' + r.files + ' files saved') + (r.bytes ? ' - ' + mb(r.bytes) : '') : 'No files') +
-          '</div></div>' + (r.files && r.saved < r.files ? '<button class="cloud-btn ghost" data-id="' + r.id + '">Save</button>' : '') + '</div>').join('') +
-        '<div style="margin-top:14px;display:flex;gap:10px;justify-content:space-between;align-items:center"><span id="cloudOffStatus" class="cr-sub"></span><button class="cloud-btn ghost" data-clear="1">Remove saved files</button></div>';
-      const status = body.querySelector('#cloudOffStatus');
-      const run = async ids => {
-        body.querySelectorAll('button').forEach(b => b.disabled = true);
+    const m = sheet('cloudOfflineSheet', 'Offline storage');
+    const list = m.querySelector('.home-select-sheet-list'), foot = m.querySelector('.home-select-sheet-footer'), label = m.querySelector('.home-select-sheet-label');
+    let rows = [], sel = new Set(), prog = null, note = '';
+    const usable = r => r.files > 0;
+    const state = r => !usable(r) ? 'none' : r.saved >= r.files ? 'saved' : r.saved > 0 ? 'part' : 'no';
+    const stateText = r => ({
+      none: 'No files',
+      saved: r.files + ' file' + (r.files === 1 ? '' : 's') + ' · ' + mb(r.bytes) + ' · <span class="cloud-ok">Saved</span>',
+      part: r.saved + ' of ' + r.files + ' saved · ' + mb(r.bytes) + ' · <span class="cloud-part">Partly saved</span>',
+      no: r.files + ' file' + (r.files === 1 ? '' : 's') + ' · ' + mb(r.bytes) + ' · <span class="cloud-no">Not saved</span>'
+    }[state(r)]);
+
+    function renderList() {
+      const total = rows.reduce((a, r) => a + r.bytes, 0), allSaved = rows.filter(usable).every(r => r.saved >= r.files);
+      const selectable = rows.filter(usable);
+      const allSel = selectable.length > 0 && selectable.every(r => sel.has(r.id));
+      const frag = document.createDocumentFragment();
+      const mk = (cls, html, onclick) => { const d = document.createElement('div'); d.className = 'home-select-sheet-item' + cls; d.innerHTML = html; if (onclick) d.addEventListener('click', onclick); return d; };
+      frag.appendChild(mk(allSel ? ' selected' : '',
+        '<div class="home-select-sheet-item-thumb cloud-logo' + (allSaved ? ' is-saved' : '') + '"><img alt="" src="icon-192-v2.png">' + (allSaved ? CHECK : '') + '</div>' +
+        '<div class="home-select-sheet-item-info"><span class="home-select-sheet-item-name">All subjects</span><span class="home-select-sheet-item-sub">' +
+        rows.length + ' subject' + (rows.length === 1 ? '' : 's') + ' · ' + mb(total) + (allSaved && rows.length ? ' · <span class="cloud-ok">All saved</span>' : '') + '</span></div>' +
+        '<div class="home-select-sheet-item-check"></div>',
+        () => { if (prog) return; if (allSel) sel.clear(); else selectable.forEach(r => sel.add(r.id)); renderList(); renderFoot(); }));
+      rows.forEach(r => {
+        const isSaving = prog && prog.ids.has(r.id);
+        const el = mk((sel.has(r.id) ? ' selected' : '') + (usable(r) ? '' : ' cloud-dim'),
+          '<div class="home-select-sheet-item-thumb">' + thumbHtml(r.image, '📚') + (state(r) === 'saved' ? CHECK : '') + '</div>' +
+          '<div class="home-select-sheet-item-info"><span class="home-select-sheet-item-name">' + esc(r.title) + '</span><span class="home-select-sheet-item-sub">' + stateText(r) + '</span></div>' +
+          '<div class="home-select-sheet-item-check' + (isSaving ? ' cloud-spin' : '') + '"></div>',
+          () => { if (prog || !usable(r)) return; if (sel.has(r.id)) sel.delete(r.id); else sel.add(r.id); renderList(); renderFoot(); });
+        frag.appendChild(el);
+      });
+      list.replaceChildren(frag);
+      const saved = rows.reduce((a, r) => a + r.savedBytes, 0);
+      label.textContent = note || (saved ? mb(saved) + ' saved on this device · Tap to select' : 'Tap to select');
+    }
+
+    function renderFoot() {
+      const unsaved = rows.filter(r => sel.has(r.id) && r.saved < r.files);
+      const savedSel = rows.filter(r => sel.has(r.id) && r.saved > 0);
+      const allSaved = rows.filter(usable).every(r => r.saved >= r.files);
+      const unsavedBytes = unsaved.reduce((a, r) => a + (r.bytes - r.savedBytes), 0);
+      let primary;
+      if (prog) {
+        const pct = prog.t ? Math.round(prog.d / prog.t * 100) : 0;
+        primary = '<button class="home-select-sheet-export-btn" disabled style="background:linear-gradient(to right,#0288d1 ' + pct + '%,#2a2a2a ' + pct + '%);color:#fff">Saving ' + prog.d + ' of ' + prog.t + ' · ' + mb(prog.bytes) + '</button>';
+      } else if (allSaved && rows.length) {
+        primary = '<div class="cloud-allsaved"><i class="fas fa-check-circle"></i> Everything is available offline</div>';
+      } else {
+        primary = '<button class="home-select-sheet-export-btn" id="csSave"' + (unsaved.length ? '' : ' disabled') + '>' +
+          (unsaved.length ? 'Save offline · ' + unsaved.length + ' subject' + (unsaved.length === 1 ? '' : 's') + (unsavedBytes ? ' · ' + mb(unsavedBytes) : '') : 'Save offline') + '</button>';
+      }
+      foot.innerHTML = primary + '<div class="home-select-sheet-row2"><button class="home-select-sheet-delete-btn" id="csRemove"' + ((savedSel.length && !prog) ? '' : ' disabled') + '>Remove' + (savedSel.length ? ' (' + savedSel.length + ')' : '') + '</button>' +
+        '<button class="home-select-sheet-cancel-btn" id="csClose">' + (prog ? 'Stop' : 'Close') + '</button></div>';
+      const $ = id => foot.querySelector(id);
+      $('#csClose').onclick = () => { if (prog) { CloudDB._stop = true; $('#csClose').textContent = 'Stopping...'; } else closeSheet(m); };
+      if ($('#csSave')) $('#csSave').onclick = async () => {
+        const ids = unsaved.map(r => r.id);
+        prog = { ids: new Set(ids), d: 0, t: 0, bytes: 0 }; note = ''; renderList(); renderFoot();
         try {
-          const res = await CloudDB.saveOffline(ids, (d, t, f) => { status.textContent = 'Saving ' + d + ' of ' + t + (f ? ' (' + f + ' failed)' : '') + '...'; });
-          status.textContent = res.failed ? 'Finished with ' + res.failed + ' failed file(s). Try again.' : 'Saved.';
-        } catch (e) { status.textContent = e.message; }
-        setTimeout(render, 900);
+          const res = await CloudDB.saveOffline(ids, (d, t, f, b) => { if (prog) { prog.d = d; prog.t = t; prog.bytes = b; renderFoot(); } });
+          note = res.stopped ? 'Stopped' : res.failed ? res.failed + ' file(s) could not be saved - try again' : '';
+        } catch (e) { note = e.message || 'Could not save'; }
+        prog = null; sel.clear(); await load();
       };
-      body.querySelector('[data-all]').onclick = () => run(rows.map(r => r.id));
-      body.querySelectorAll('[data-id]').forEach(b => b.onclick = () => run([Number(b.dataset.id)]));
-      body.querySelector('[data-clear]').onclick = async () => { await CloudDB.clearOffline(); render(); };
-    };
-    render();
+      if ($('#csRemove')) $('#csRemove').onclick = () => {
+        const ids = savedSel.map(r => r.id);
+        const msg = 'Remove ' + ids.length + ' subject' + (ids.length === 1 ? '' : 's') + ' from this device? Nothing is deleted from the server, and you can save them again any time.';
+        const go = async () => { await CloudDB.removeOffline(ids); sel.clear(); note = ''; await load(); };
+        if (typeof showConfirmDialog === 'function') showConfirmDialog('Remove from device', msg, 'Remove', go); else go();
+      };
+    }
+
+    async function load() { rows = await CloudDB.offlineInfo(); renderList(); renderFoot(); }
+    list.innerHTML = '<div class="home-select-sheet-item"><div class="home-select-sheet-item-info"><span class="home-select-sheet-item-sub">Loading...</span></div></div>';
+    foot.innerHTML = '';
+    openSheet(m);
+    await load();
   };
+
   CloudUI.openCheck = function () {
     injectUi();
-    const m = modal('cloudCheckModal', 'Check data',
-      '<p class="cr-sub" style="margin-bottom:10px;line-height:1.5">Counts what is on the server and checks that every file can be reached. Optionally choose a backup file to compare with.</p>' +
-      '<input type="file" id="cloudCheckFile" accept=".json,application/json" style="margin-bottom:12px;max-width:100%;color:#ddd">' +
-      '<div><button class="cloud-btn" id="cloudCheckGo">Run check</button></div><div id="cloudCheckOut" style="margin-top:12px"></div>');
-    const out = m.querySelector('#cloudCheckOut'), go = m.querySelector('#cloudCheckGo');
-    go.onclick = async () => {
-      go.disabled = true; out.innerHTML = '<div class="cr-sub" id="cloudCheckStatus">Starting...</div>';
-      try { await CloudDB.refresh(); } catch (e) {}
-      try {
-        const file = m.querySelector('#cloudCheckFile').files[0] || null;
-        const text = await CloudDB.check(file, s => { const el = m.querySelector('#cloudCheckStatus'); if (el) el.textContent = s; });
-        out.innerHTML = '<div class="cloud-pre">' + esc(text) + '</div>';
-      } catch (e) { out.innerHTML = '<div class="cloud-pre">Check failed: ' + esc(e.message || e) + '</div>'; }
-      go.disabled = false;
-    };
+    const m = sheet('cloudCheckSheet', 'Check data');
+    const list = m.querySelector('.home-select-sheet-list'), foot = m.querySelector('.home-select-sheet-footer'), label = m.querySelector('.home-select-sheet-label');
+    let file = null, R = null, busy = '';
+    const ICON = { ok: '<span class="cloud-mark ok"><i class="fas fa-check"></i></span>', bad: '<span class="cloud-mark bad"><i class="fas fa-exclamation"></i></span>', idle: '<span class="cloud-mark idle"></span>' };
+    const row = (icon, name, sub, extra) => '<div class="home-select-sheet-item cloud-static"><div class="home-select-sheet-item-info"><span class="home-select-sheet-item-name">' + name + '</span><span class="home-select-sheet-item-sub">' + sub + '</span>' + (extra || '') + '</div>' + icon + '</div>';
+    const more = (title, arr) => arr.length ? '<details class="cloud-more"><summary>' + title + '</summary>' + arr.slice(0, 40).map(x => '<div>' + esc(x) + '</div>').join('') + (arr.length > 40 ? '<div>... and ' + (arr.length - 40) + ' more</div>' : '') + '</details>' : '';
+    function render() {
+      label.textContent = busy || (file ? 'Backup: ' + file.name : 'Checks what is on the server');
+      if (!R) {
+        list.innerHTML = row(ICON.idle, 'Ready to check', 'Counts everything on the server and checks that every file can be opened. Choose your backup file as well to compare against it.');
+      } else {
+        let h = row(ICON.ok, 'Subjects', R.subjects + ' on the server');
+        h += row(ICON.ok, 'Content', R.items + ' items · ' + mb(R.bytes) + ' (' + Object.keys(R.byType).map(k => R.byType[k] + ' ' + k).join(', ') + ')');
+        h += R.missing.length
+          ? row(ICON.bad, 'Files reachable', '<span class="cloud-part">' + R.missing.length + ' of ' + R.files + ' missing</span>', more('Show missing files', R.missing.map(x => x.name + ' — ' + x.subject)))
+          : row(ICON.ok, 'Files reachable', 'All ' + R.files + ' files found');
+        if (R.backup) {
+          if (R.backup.error) h += row(ICON.bad, 'Backup comparison', '<span class="cloud-part">' + esc(R.backup.error) + '</span>');
+          else {
+            const miss = R.backup.missSubj.length + R.backup.missItems.length;
+            h += miss
+              ? row(ICON.bad, 'Backup comparison', '<span class="cloud-part">' + R.backup.missSubj.length + ' subjects and ' + R.backup.missItems.length + ' items not on the server</span>',
+                  more('Show what is missing', R.backup.missSubj.map(t => 'Subject: ' + t).concat(R.backup.missItems.map(x => x.name + ' — ' + x.subject))))
+              : row(ICON.ok, 'Backup comparison', 'Matches: all ' + R.backup.subjects + ' subjects and ' + R.backup.items + ' items are on the server');
+          }
+        }
+        list.innerHTML = h;
+      }
+      foot.innerHTML = '<button class="home-select-sheet-export-btn" id="ccRun"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Checking...' : R ? 'Run again' : 'Run check') + '</button>' +
+        '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="ccFile"' + (busy ? ' disabled' : '') + '>' + (file ? 'Change backup' : 'Choose backup') + '</button><button class="home-select-sheet-cancel-btn" id="ccClose">Close</button></div>' +
+        '<input type="file" id="ccInput" accept=".json,application/json" style="display:none">';
+      const $ = id => foot.querySelector(id);
+      $('#ccClose').onclick = () => closeSheet(m);
+      $('#ccFile').onclick = () => $('#ccInput').click();
+      $('#ccInput').onchange = e => { file = e.target.files[0] || null; R = null; render(); };
+      $('#ccRun').onclick = async () => {
+        busy = 'Starting...'; render();
+        try { await CloudDB.refresh(); } catch (e) {}
+        try { R = await CloudDB.checkData(file, s => { busy = s; label.textContent = s; }); }
+        catch (e) { R = null; list.innerHTML = row(ICON.bad, 'Check failed', esc(e.message || e)); }
+        busy = ''; render();
+      };
+    }
+    render(); openSheet(m);
   };
 
   // For backups: replace file URLs with data URLs so an export is self-contained
@@ -754,5 +894,5 @@
   // Re-read everything from the server (used by the data check and after errors)
   CloudDB.refresh = loadCaches;
 
-  document.addEventListener('DOMContentLoaded', injectUi);
+  document.addEventListener('DOMContentLoaded', () => { injectUi(); if (!online()) setTimeout(() => flashPill('Offline - showing saved data', 3500), 700); });
 })();
