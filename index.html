@@ -814,6 +814,9 @@
             /* sheets open in the middle of the screen instead of hugging the bottom edge */
             .home-select-modal { align-items:center; }
             .home-select-sheet { border-radius:20px; max-height:84vh; border:1px solid var(--border-pop); }
+            /* the 3-line menu drawer must open ABOVE the side bar (the bar sits at z-index 9999) */
+            .drawer-overlay { z-index:10000; }
+            .side-drawer { z-index:10001; }
             /* floating bars sit over the page area, not over the side bar */
             #cloudProg, #cloudDl { left:calc(var(--side) + 12px); }
             #cloudOffline { bottom:24px; left:calc(50% + var(--side) / 2); }
