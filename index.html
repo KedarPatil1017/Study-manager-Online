@@ -786,6 +786,38 @@
         html.visitor #viewerEditPopup > *:not([onclick^="viewerShare"]):not([onclick^="viewerDownload"]),
         html.visitor .subject-actions,
         html.visitor .content-select-action-btn.delete { display:none !important; }
+
+        /* ══ DESKTOP / LAPTOP LAYOUT ══
+           Only applies to wide screens used with a mouse or trackpad. Phones and tablets
+           (touch screens) never match this query, so the mobile layout stays exactly as it is. */
+        @media (min-width:1024px) and (pointer:fine) {
+            :root { --side:230px; }
+            body { padding-left:var(--side) !important; }
+            /* the bottom bar becomes a side bar */
+            .bottom-nav { top:0; bottom:0; right:auto; left:0; width:var(--side); min-height:0; flex-direction:column; justify-content:flex-start; align-items:stretch; gap:6px; padding:22px 12px; border-top:none; border-right:1px solid var(--border-dim); }
+            .bottom-nav::before { content:'Study Manager'; display:block; padding:2px 16px 18px; font-size:1.05rem; font-weight:700; color:var(--text-primary); letter-spacing:.2px; }
+            .nav-item { flex:0 0 auto; flex-direction:row; justify-content:flex-start; gap:14px; padding:11px 16px; max-width:none; min-height:46px; border-radius:10px; }
+            .nav-item i { font-size:1.1rem; width:22px; text-align:center; }
+            .nav-item span { font-size:.95rem; font-weight:500; }
+            .nav-item:hover { background:rgba(255,255,255,.05); }
+            .nav-item.active { background:rgba(79,195,247,.10); color:var(--accent); }
+            /* pages: centred, comfortable width, no room reserved for a bottom bar */
+            #homeView, #subjectDetailView, #materialsView { max-width:1240px; margin:0 auto; padding-bottom:40px; }
+            #subjectDetailView, #materialsView { max-width:1000px; }
+            .content { padding:12px 24px 24px; }
+            .subjects-grid { grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:20px; }
+            .subject-image { height:150px; }
+            .detail-hero-image-wrap { height:240px; border-radius:0 0 18px 18px; }
+            .materials-view { padding-bottom:40px; }
+            .materials-content { padding:0 24px; }
+            /* sheets open in the middle of the screen instead of hugging the bottom edge */
+            .home-select-modal { align-items:center; }
+            .home-select-sheet { border-radius:20px; max-height:84vh; border:1px solid var(--border-pop); }
+            /* floating bars sit over the page area, not over the side bar */
+            #cloudProg, #cloudDl { left:calc(var(--side) + 12px); }
+            #cloudOffline { bottom:24px; left:calc(50% + var(--side) / 2); }
+            #cloudProg, #cloudDl { bottom:24px; }
+        }
     </style>
 </head>
 <body>
@@ -2108,6 +2140,17 @@ function _setDisplayImage(imgEl, key, src, w, h) {
     const use = hit => { if (imgEl.getAttribute('src') !== hit.out) imgEl.src = hit.out; };
     const hit = _thumbCopies.get(key);
     if (hit && hit.sig === sig) { use(hit); return; }
+    // Online pictures: show the small copy stored next to the original (created on upload).
+    // If it does not exist yet, the full picture is used instead.
+    if (/^https?:/i.test(src) && window.CloudDB && CloudDB.thumbUrl) {
+        const t = CloudDB.thumbUrl(src);
+        if (t) {
+            if (!key.startsWith('subject')) { imgEl.loading = 'lazy'; imgEl.decoding = 'async'; }
+            imgEl.onerror = () => { imgEl.onerror = null; if (imgEl._wantedSrc === src) imgEl.src = src; };
+            if (imgEl.getAttribute('src') !== t) imgEl.src = t;
+            return;
+        }
+    }
     if (!/^data:image\/(?!svg|gif)/i.test(src)) { imgEl.src = src; return; }
     // The copy lives in memory only; nothing extra is written to the database.
     const cover = key.startsWith('subject');

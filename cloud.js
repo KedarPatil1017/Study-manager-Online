@@ -21,7 +21,7 @@
   const ADMIN_EMAIL  = 'kedarp8494@gmail.com';
   const BUCKET       = 'materials';
   const MAX_FILE     = 50 * 1024 * 1024;
-  const UPLOAD_PARALLEL = 4;
+  const UPLOAD_PARALLEL = 6;
   const FILE_CACHE   = 'sm-files-v1';
   // localStorage keys the app uses for shared settings (titles, icons, subject order)
   const SYNC_KEYS = ['subjectsOrder', 'materialsIconData', 'headerIconData', 'homePageTitle', 'materialsPageTitle'];
@@ -150,6 +150,37 @@
   const upAcquire = () => new Promise(res => { if (upActive < UPLOAD_PARALLEL) { upActive++; res(); } else upWait.push(res); });
   const upRelease = () => { const n = upWait.shift(); if (n) n(); else upActive--; };
 
+  // ── small copies (thumbnails) of pictures, stored next to the originals ──
+  // thumbs/<same path>.webp - the app shows these in lists and on the home screen
+  // and only fetches the full picture when it is opened.
+  const THUMB_SIDE = 640;
+  const THUMB_OK = /\.(jpe?g|png|webp|avif|bmp)$/i;
+  const thumbPathOf = path => 'thumbs/' + path.replace(/\.[^./]+$/, '') + '.webp';
+  CloudDB.thumbUrl = url => {
+    const p = pathFromUrl(url);
+    return p && !p.startsWith('thumbs/') && THUMB_OK.test(p) ? pubUrl(thumbPathOf(p)) : null;
+  };
+  async function makeThumb(blob) {
+    const bmp = await createImageBitmap(blob);
+    try {
+      const k = Math.min(1, THUMB_SIDE / Math.max(bmp.width, bmp.height));
+      const w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+      if (typeof OffscreenCanvas !== 'undefined') {
+        const c = new OffscreenCanvas(w, h); c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+        return await c.convertToBlob({ type: 'image/webp', quality: 0.78 });
+      }
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+      return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('no blob')), 'image/webp', 0.78));
+    } finally { bmp.close && bmp.close(); }
+  }
+  async function putThumb(path, blob) {
+    try {
+      const t = await makeThumb(blob);
+      await sb.storage.from(BUCKET).upload(thumbPathOf(path), t, { contentType: 'image/webp', upsert: true, cacheControl: '31536000' });
+      return true;
+    } catch (e) { return false; }     // a missing thumbnail is never fatal: the app falls back to the full picture
+  }
+
   async function uploadData(dataUrl, folder) {
     prog.total++; progRender();
     await upAcquire();
@@ -160,6 +191,7 @@
       const path = folder + '/' + rand() + '.' + ext;
       const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || 'application/octet-stream', upsert: false, cacheControl: '31536000' });
       if (error) throw fail('Upload failed: ' + error.message);
+      if (THUMB_OK.test(path) && blob.size > 30000) await putThumb(path, blob);
       prog.done++; prog.bytes += blob.size; progRender();
       return { path, size: blob.size };
     } catch (e) {
@@ -169,6 +201,7 @@
   }
   const removeFiles = paths => {
     paths = (paths || []).filter(Boolean);
+    paths = paths.concat(paths.filter(p => THUMB_OK.test(p)).map(thumbPathOf));
     if (paths.length) sb.storage.from(BUCKET).remove(paths).catch(() => {});
   };
 
@@ -643,7 +676,11 @@
     if (!cache) throw fail('This browser cannot store files for offline use.');
     try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
     const list = [];
-    ids.forEach(id => { filesOf(id).forEach(f => list.push(f)); const c = coverOf(id); if (c) list.push(c); });
+    const addThumb = u => { const t = CloudDB.thumbUrl(u); if (t) list.push({ url: t, size: 0, optional: true }); };
+    ids.forEach(id => {
+      filesOf(id).forEach(f => { list.push(f); addThumb(f.url); });
+      const c = coverOf(id); if (c) { list.push(c); addThumb(c.url); }
+    });
     let done = 0, failed = 0, i = 0, bytes = 0;
     CloudDB.saving = true; CloudDB._stop = false;
     const tick = () => { if (onProgress) onProgress(done, list.length, failed, bytes); dlRender(done, list.length, failed, false); };
@@ -658,7 +695,7 @@
             await cache.put(f.url, res);
           }
           bytes += f.size;
-        } catch (e) { failed++; }
+        } catch (e) { if (!f.optional) failed++; }
         done++; tick();
       }
     };
@@ -714,6 +751,44 @@
     }
     return R;
   };
+  // Pictures without a small copy yet (older uploads), and creating them
+  CloudDB.thumbsMissing = async function (onProgress) {
+    const items = [];
+    subjects.forEach(sv => { const p = pathFromUrl(sv.image || ''); if (p && THUMB_OK.test(p)) items.push(p); });
+    content.forEach(c => { if (c.type === 'image') { const p = pathFromUrl(c.content || ''); if (p && THUMB_OK.test(p)) items.push(p); } });
+    const uniq = [...new Set(items)], missing = []; let i = 0, n = 0;
+    const worker = async () => {
+      while (i < uniq.length) {
+        const p = uniq[i++];
+        let ok = false;
+        try { ok = (await fetch(pubUrl(thumbPathOf(p)), { method: 'HEAD', cache: 'no-store' })).ok; } catch (e) { ok = true; /* unknown: do not count */ }
+        if (!ok) missing.push(p);
+        n++; if (onProgress) onProgress('Checking pictures ' + n + ' of ' + uniq.length + '...');
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker(), worker(), worker()]);
+    return { total: uniq.length, missing };
+  };
+  CloudDB.createThumbs = async function (paths, onProgress) {
+    if (!CloudDB.isAdmin) throw fail('Only the admin can do this.');
+    if (!online()) throw fail('You are offline.');
+    let i = 0, done = 0, failed = 0;
+    const worker = async () => {
+      while (i < paths.length) {
+        const p = paths[i++];
+        try {
+          const r = await fetch(pubUrl(p), { cache: 'no-store' });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const ok = await putThumb(p, await r.blob());
+          if (!ok) throw new Error('thumb');
+        } catch (e) { failed++; }
+        done++; if (onProgress) onProgress(done, paths.length, failed);
+      }
+    };
+    await Promise.all([worker(), worker(), worker()]);
+    return { done, failed };
+  };
+
   // plain-text version (used by tests)
   CloudDB.check = async function (file, onProgress) {
     const R = await CloudDB.checkData(file, onProgress), L = [];
@@ -748,10 +823,12 @@
     m.classList.add('hiding'); m.classList.remove('show');
     setTimeout(() => m.classList.remove('hiding'), 200);
   }
-  const thumbHtml = (src, fallback) => src
-    ? '<img alt="" draggable="false" decoding="async" loading="lazy" src="' + esc(src) + '" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'home-select-sheet-item-thumb-fallback\',textContent:\'' + fallback + '\'}))">'
-    : '<span class="home-select-sheet-item-thumb-fallback">' + fallback + '</span>';
-  
+  const thumbHtml = (src, fallback) => {
+    if (!src) return '<span class="home-select-sheet-item-thumb-fallback">' + fallback + '</span>';
+    const t = CloudDB.thumbUrl(src) || src;
+    return '<img alt="" draggable="false" decoding="async" loading="lazy" src="' + esc(t) + '" data-full="' + esc(src) + '" ' +
+      'onerror="if(this.dataset.full&&this.src!==this.dataset.full){this.src=this.dataset.full}else{this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'home-select-sheet-item-thumb-fallback\',textContent:\'' + fallback + '\'}))}">';
+  };
   const TICK = '<i class="fas fa-check"></i>';
   const CloudUI = window.CloudUI = {};
 
@@ -842,20 +919,26 @@
     injectUi();
     const m = sheet('cloudCheckSheet', 'Check data');
     const list = m.querySelector('.home-select-sheet-list'), foot = m.querySelector('.home-select-sheet-footer'), label = m.querySelector('.home-select-sheet-label');
-    let file = null, R = null, busy = '';
+    let file = null, R = null, busy = '', T = null, made = '';
     const ICON = { ok: '<span class="cloud-mark ok"><i class="fas fa-check"></i></span>', bad: '<span class="cloud-mark bad"><i class="fas fa-exclamation"></i></span>', idle: '<span class="cloud-mark idle"></span>' };
     const row = (icon, name, sub, extra) => '<div class="home-select-sheet-item cloud-static"><div class="home-select-sheet-item-info"><span class="home-select-sheet-item-name">' + name + '</span><span class="home-select-sheet-item-sub">' + sub + '</span>' + (extra || '') + '</div>' + icon + '</div>';
     const more = (title, arr) => arr.length ? '<details class="cloud-more"><summary>' + title + '</summary>' + arr.slice(0, 40).map(x => '<div>' + esc(x) + '</div>').join('') + (arr.length > 40 ? '<div>... and ' + (arr.length - 40) + ' more</div>' : '') + '</details>' : '';
     function render() {
       label.textContent = busy || (file ? 'Backup: ' + file.name : 'Checks what is on the server');
       if (!R) {
-        list.innerHTML = row(ICON.idle, 'Ready to check', 'Counts everything on the server and checks that every file can be opened. Choose your backup file as well to compare against it.');
+        list.innerHTML = row('', 'Ready to check', 'Counts everything on the server and checks that every file can be opened. Choose your backup file as well to compare against it.');
       } else {
         let h = row(ICON.ok, 'Subjects', R.subjects + ' on the server');
         h += row(ICON.ok, 'Content', R.items + ' items · ' + mb(R.bytes) + ' (' + Object.keys(R.byType).map(k => R.byType[k] + ' ' + k).join(', ') + ')');
         h += R.missing.length
           ? row(ICON.bad, 'Files reachable', '<span class="cloud-part">' + R.missing.length + ' of ' + R.files + ' missing</span>', more('Show missing files', R.missing.map(x => x.name + ' — ' + x.subject)))
           : row(ICON.ok, 'Files reachable', 'All ' + R.files + ' files found');
+        if (T) {
+          h += T.missing.length
+            ? row(ICON.bad, 'Thumbnails', '<span class="cloud-part">' + T.missing.length + ' of ' + T.total + ' pictures have no small copy yet</span>')
+            : row(ICON.ok, 'Thumbnails', 'All ' + T.total + ' pictures have a small copy');
+        }
+        if (made) h += row(ICON.ok, 'Thumbnails created', esc(made));
         if (R.backup) {
           if (R.backup.error) h += row(ICON.bad, 'Backup comparison', '<span class="cloud-part">' + esc(R.backup.error) + '</span>');
           else {
@@ -869,10 +952,18 @@
         list.innerHTML = h;
       }
       foot.innerHTML = '<button class="home-select-sheet-export-btn" id="ccRun"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Checking...' : R ? 'Run again' : 'Run check') + '</button>' +
-        '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="ccFile"' + (busy ? ' disabled' : '') + '>' + (file ? 'Change backup' : 'Choose backup') + '</button><button class="home-select-sheet-cancel-btn" id="ccClose">Close</button></div>' +
+        (T && T.missing.length && !busy ? '<button class="home-select-sheet-export-btn" id="ccThumb" style="margin-bottom:8px">Create ' + T.missing.length + ' thumbnails</button>' : '') + '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="ccFile"' + (busy ? ' disabled' : '') + '>' + (file ? 'Change backup' : 'Choose backup') + '</button><button class="home-select-sheet-cancel-btn" id="ccClose">Close</button></div>' +
         '<input type="file" id="ccInput" accept=".json,application/json" style="display:none">';
       const $ = id => foot.querySelector(id);
       $('#ccClose').onclick = () => closeSheet(m);
+      if ($('#ccThumb')) $('#ccThumb').onclick = async () => {
+        const list = T.missing.slice(); busy = 'Creating thumbnails...'; render();
+        try { const r = await CloudDB.createThumbs(list, (d, t, f) => { busy = 'Creating thumbnails ' + d + ' of ' + t + (f ? ' (' + f + ' failed)' : ''); label.textContent = busy; }); made = r.done - r.failed + ' created' + (r.failed ? ', ' + r.failed + ' failed' : ''); }
+        catch (e) { made = e.message || 'Failed'; }
+        busy = 'Checking...'; render();
+        try { T = await CloudDB.thumbsMissing(); } catch (e) {}
+        busy = ''; render();
+      };
       $('#ccFile').onclick = () => $('#ccInput').click();
       $('#ccInput').onchange = e => { file = e.target.files[0] || null; R = null; render(); };
       $('#ccRun').onclick = async () => {
@@ -880,7 +971,8 @@
         try { await CloudDB.refresh(); } catch (e) {}
         try { R = await CloudDB.checkData(file, s => { busy = s; label.textContent = s; }); }
         catch (e) { R = null; list.innerHTML = row(ICON.bad, 'Check failed', esc(e.message || e)); }
-        busy = ''; render();
+        try { T = await CloudDB.thumbsMissing(s => { busy = s; label.textContent = s; }); } catch (e) { T = null; }
+        made = ''; busy = ''; render();
       };
     }
     render(); openSheet(m);
