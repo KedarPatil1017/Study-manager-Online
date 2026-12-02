@@ -790,12 +790,12 @@
 
 
         /* ══ iOS-style side menu ══ */
-        .side-drawer { background:#0b0b0d; box-sizing:border-box; padding-bottom:calc(70px + var(--safe-bottom)); } /* the bottom tab bar sits over the menu on phones */
+        .side-drawer { background:#0b0b0d; box-sizing:border-box; padding-bottom:calc(58px + var(--safe-bottom)); } /* the bottom tab bar sits over the menu on phones */
         .side-drawer .drawer-header { padding:calc(var(--safe-top) + 22px) 20px 0; border-bottom:none; }
         .side-drawer .drawer-header::after { content:''; display:block; height:1px; background:rgba(255,255,255,.09); margin-top:16px; }
         .side-drawer .drawer-header h2 { font-size:1.4rem; font-weight:700; letter-spacing:-.4px; }
         .side-drawer .drawer-header p { font-size:.78rem; margin-top:2px; }
-        .side-drawer .drawer-menu { flex:1; min-height:0; overflow-y:auto; padding:16px 12px 10px; -webkit-overflow-scrolling:touch; }
+        .side-drawer .drawer-menu { flex:0 1 auto; min-height:0; overflow-y:auto; padding:16px 12px 6px; -webkit-overflow-scrolling:touch; }
         .dm-credit { color:#6b6b74; }
         .dm-sec { margin-bottom:14px; }
         .dm-sec-title { font-size:.66rem; font-weight:600; letter-spacing:.8px; text-transform:uppercase; color:#6b6b74; padding:0 10px 6px; }
@@ -821,7 +821,7 @@
         .side-drawer .drawer-submenu-item .dm-ic { margin-left:0; }
         .side-drawer .drawer-submenu.open { max-height:90px; }
         .side-drawer .am-badge { margin-left:auto; }
-        .dm-account { margin:0 12px; background:#1b1b1e; border-radius:12px; overflow:hidden; flex-shrink:0; }
+        .dm-account { margin:6px 12px 0; background:#1b1b1e; border-radius:12px; overflow:hidden; flex-shrink:0; }
         .dm-who { display:flex; align-items:center; gap:11px; padding:10px 12px; border-bottom:1px solid rgba(255,255,255,.07); }
         .dm-av { width:34px; height:34px; border-radius:50%; background:#2c2c31; border:1px solid rgba(255,255,255,.1); color:#f2f2f7; font-weight:700; font-size:.8rem; display:flex; align-items:center; justify-content:center; flex-shrink:0; letter-spacing:.3px; }
         .dm-who-text { display:flex; flex-direction:column; min-width:0; }
@@ -829,7 +829,7 @@
         .dm-who-text small { font-size:.7rem; color:#8d8d97; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .dm-login::before { display:none !important; }
         .dm-login .ic-out { display:none; } .dm-login.out .ic-in { display:none; } .dm-login.out .ic-out { display:inline-flex; }
-        .side-drawer .drawer-footer { display:flex; flex-direction:column; gap:3px; border-top:none; text-align:center; padding:8px 20px calc(var(--safe-bottom) + 10px); font-size:.66rem; color:#55555e; }
+        .side-drawer .drawer-footer { display:flex; flex-direction:column; gap:3px; border-top:none; text-align:center; padding:10px 20px 4px; font-size:.66rem; color:#55555e; }
 
         /* ══ DESKTOP / LAPTOP LAYOUT ══
            Only applies to wide screens used with a mouse or trackpad. Phones and tablets
@@ -841,6 +841,8 @@
             .bottom-nav, .drawer-overlay { display:none !important; }
             .side-drawer { transform:none !important; transition:none !important; width:var(--side); z-index:9999; padding-bottom:0; border-right:1px solid var(--border-dim); box-shadow:none; }
             .side-drawer .drawer-header { padding-top:22px; }
+            .side-drawer .drawer-menu { flex:1 1 auto; }     /* tall, steady screen: account card sits at the bottom of the panel */
+            .side-drawer .drawer-footer { padding-bottom:12px; }
             .header-action-btn[onclick="openDrawer()"] { display:none !important; }
             /* pages: centred, comfortable width, no room reserved for a bottom bar */
             #homeView, #subjectDetailView, #materialsView { max-width:1240px; margin:0 auto; padding-bottom:40px; }
@@ -894,7 +896,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.14</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.15</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
