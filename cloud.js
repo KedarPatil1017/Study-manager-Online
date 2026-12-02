@@ -27,7 +27,16 @@
   const SYNC_KEYS = ['subjectsOrder', 'materialsIconData', 'headerIconData', 'homePageTitle', 'materialsPageTitle'];
 
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    auth: {
+      persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
+      // If another tab or the installed app window holds the login lock for too long, carry on instead of freezing
+      lock: async (name, acquireTimeout, fn) => {
+        if (!navigator.locks) return fn();
+        const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 3000);
+        try { return await navigator.locks.request(name, { signal: ac.signal }, async () => { clearTimeout(t); return fn(); }); }
+        catch (e) { clearTimeout(t); if (e && e.name === 'AbortError') return fn(); throw e; }
+      }
+    }
   });
 
   const CloudDB = { sb, isAdmin: false, email: null, ready: false, onChange: null, FILE_CACHE };
@@ -335,13 +344,14 @@
     const main = k === 'main';
     const working = main || (k === 'admin' && !role.must_change);
     CloudDB.role = role; CloudDB.isMain = main; CloudDB.isAdmin = working;
-    CloudDB.perms = { add: main || (working && !!role.add), edit: main || (working && !!role.edit), delete: main || (working && !!role.delete), request: !main && working && !!role.request };
+    CloudDB.perms = { add: main || (working && !!role.add), addsubject: main || (working && (role.add_subject != null ? !!role.add_subject : !!role.add)), edit: main || (working && !!role.edit), delete: main || (working && !!role.delete), request: !main && working && !!role.request };
     CloudDB.limited = working && !main && role.all_subjects === false;
     CloudDB.mySubjects = new Set((role.subject_ids || []).map(Number));
     CloudDB.canSettings = main || (working && !!role.edit && role.all_subjects !== false);
     html.classList.toggle('visitor', !working);
     html.classList.toggle('not-main', !main);
     html.classList.toggle('no-add', !CloudDB.perms.add);
+    html.classList.toggle('no-addsubject', !CloudDB.perms.addsubject);
     html.classList.toggle('no-edit', !CloudDB.perms.edit);
     html.classList.toggle('no-delete', !CloudDB.perms.delete);
     html.classList.toggle('limited', CloudDB.limited);
@@ -361,8 +371,12 @@
     const cached = () => { try { const c = JSON.parse(localStorage.getItem(ROLE_KEY) || 'null'); return c && c.uid === session.user.id ? c.role : null; } catch (e) { return null; } };
     if (!online()) return cached() || legacy();
     try {
-      const { data, error } = await sb.rpc('my_role');
-      if (error || !data || !data.kind) return legacy();
+      let { data, error } = await sb.rpc('my_role');
+      if (error && /jwt|token|expired|401/i.test((error.message || '') + (error.code || '') + (error.status || ''))) {
+        // the login token ran out: renew it quietly and ask again
+        try { await sb.auth.refreshSession(); ({ data, error } = await sb.rpc('my_role')); } catch (e) { /* keep going */ }
+      }
+      if (error || !data || !data.kind) return cached() || legacy();   // not a clear answer: keep what we knew
       try { origSet.call(localStorage, ROLE_KEY, JSON.stringify({ uid: session.user.id, role: data })); } catch (e) {}
       return data;
     } catch (e) { return cached() || legacy(); }
@@ -418,7 +432,25 @@
     }
     location.reload();
   };
-  CloudDB.logout = async () => { await sb.auth.signOut(); location.reload(); };
+  function wipeLocalLogin() {
+    try { Object.keys(localStorage).filter(k => /^sb-.*-auth-token/.test(k) || k === ROLE_KEY).forEach(k => origRemove.call(localStorage, k)); } catch (e) {}
+  }
+  CloudDB.logout = async () => {
+    loggingOut = true;
+    try { await Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise(r => setTimeout(r, 2500))]); } catch (e) { /* ignore: we wipe it ourselves below */ }
+    wipeLocalLogin();      // even if the server could not be reached, this device is logged out
+    location.reload();
+  };
+  let loggingOut = false;
+  // the session ended in another tab, or could not be renewed: show the visitor view and say so (no silent half-logged-in state)
+  sb.auth.onAuthStateChange((event) => {
+    if (event !== 'SIGNED_OUT' || loggingOut || !CloudDB.email) return;
+    wipeLocalLogin();
+    CloudDB.email = null;
+    applyRole({ kind: 'visitor' });
+    try { fireChange(); window.dispatchEvent(new CustomEvent('cloud-role', { detail: { role: { kind: 'visitor' } } })); } catch (e) {}
+    try { showInfoDialog('Logged out', 'You were logged out on this device. Log in again to continue.'); } catch (e) {}
+  });
 
   // ── IndexedDB-compatible request / transaction / store ───────────────────
   class Req {

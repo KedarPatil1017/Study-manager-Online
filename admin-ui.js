@@ -61,8 +61,8 @@
     .am-empty{padding:34px 20px;text-align:center;color:#777;font-size:.9rem}
     .am-warn{margin:14px 16px;padding:12px 14px;border-radius:10px;background:rgba(255,183,77,.12);color:#ffb74d;font-size:.85rem;line-height:1.45}
     .am-hist{padding:11px 16px;border-bottom:1px solid #222;font-size:.86rem;line-height:1.4}.am-hist small{display:block;color:#777;font-size:.74rem;margin-top:2px}
-    .am-sub{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #1f1f1f;cursor:pointer}
-    .am-sub img,.am-sub .ph{width:34px;height:34px;border-radius:8px;object-fit:cover;background:#222;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+    .am-sub{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #1f1f1f;cursor:pointer}
+    .am-sub img,.am-sub .ph{width:48px;height:48px;border-radius:10px;object-fit:cover;background:#222;flex-shrink:0;display:flex;align-items:center;justify-content:center}
     .am-chk{width:22px;height:22px;border-radius:50%;border:2px solid #444;margin-left:auto;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#000}
     .am-sub.on .am-chk{background:var(--accent,#4fc3f7);border-color:var(--accent,#4fc3f7)}
     #cloudAdminSheet .home-select-sheet,#cloudAdminForm .home-select-sheet,#cloudRequestSheet .home-select-sheet{max-width:560px}
@@ -72,7 +72,7 @@
     /* parts of the app an admin may not use (the server also refuses them) */
     html.not-main .main-only{display:none!important}
     html.not-main #importDirectBtn,html.not-main #exportAccordionBtn,html.not-main #exportSubmenu{display:none!important}
-    html.no-add button[onclick="openAddContentMenu()"],html.no-add [data-testid="header-add-btn"]{display:none!important}
+    html.no-add button[onclick="openAddContentMenu()"],html.no-addsubject [data-testid="header-add-btn"]{display:none!important}
     html.no-edit #headerPencilBtn,html.no-edit #matPencilBtn,html.no-edit .detail-overlay-btn[title="Edit subject"],
     html.no-edit .drag-handle,html.no-edit .drag-handle-card,html.no-edit .subject-actions,
     html.no-edit .edit-action-panel > *:not([onclick^="downloadContent"]):not(.edit-panel-rename-row),
@@ -298,7 +298,18 @@
   // ── add / edit an admin ───────────────────────────────────────────────
   const genPassword = () => { const c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let p = ''; const r = crypto.getRandomValues(new Uint32Array(12)); r.forEach(x => { p += c[x % c.length]; }); return p; };
   const redirectUrl = () => location.origin + location.pathname.replace(/[^/]*$/, '');
-  const PRESETS = { trial: { add: true, edit: false, delete: false, request: false }, full: { add: true, edit: true, delete: true, request: true } };
+  const PRESETS = { trial: { addsub: true, add: true, edit: false, delete: false, request: false }, full: { addsub: true, add: true, edit: true, delete: true, request: true } };
+
+  // neutral picture shown when a subject has no cover, or its cover cannot be loaded (no emoji, so it looks the same everywhere)
+  const PH = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#26262b"/><path d="M13 14h9c1.7 0 2 .6 2 2v18c0-1-.8-2-2-2h-9zM35 14h-9c-1.7 0-2 .6-2 2v18c0-1 .8-2 2-2h9z" fill="none" stroke="#7d7d86" stroke-width="2" stroke-linejoin="round"/></svg>');
+  function imgFallback(root) {
+    root.addEventListener('error', ev => {
+      const im = ev.target; if (!im || im.tagName !== 'IMG' || !im.closest('.am-sub')) return;
+      const full = im.dataset.full;
+      if (full && im.src !== full && !im.dataset.tried) { im.dataset.tried = '1'; im.src = full; }   // thumbnail missing: use the full picture
+      else if (im.src !== PH) im.src = PH;
+    }, true);
+  }
 
   function openForm(a, req) {
     const edit = !!a;
@@ -306,8 +317,9 @@
     const list = $(m, '.home-select-sheet-list'), foot = $(m, '.home-select-sheet-footer'), label = $(m, '.home-select-sheet-label');
     label.textContent = edit ? a.name + ' · ' + a.email : 'Choose how they get in and what they may do';
     const f = { method: 'invite', pw: genPassword(), mail: false, preset: edit ? a.preset : 'trial', all: edit ? a.all_subjects : true, subs: new Set(edit ? a.subject_ids : []), name: edit ? a.name : (req ? req.name : ''), email: edit ? a.email : (req ? req.email : ''),
-      add: edit ? a.can_add : true, editp: edit ? a.can_edit : false, del: edit ? a.can_delete : false, request: edit ? a.can_request : false };
+      addsub: edit ? (a.can_add_subject != null ? a.can_add_subject : a.can_add) : true, add: edit ? a.can_add : true, editp: edit ? a.can_edit : false, del: edit ? a.can_delete : false, request: edit ? a.can_request : false };
     const subjects = D.subjectList();
+    imgFallback(list);
     function draw() {
       const sw = (k, t, s) => '<div class="am-sw"><span>' + t + '<small>' + s + '</small></span><button class="am-toggle' + (f[k] ? ' on' : '') + '" data-k="' + k + '" aria-label="' + t + '"></button></div>';
       list.innerHTML = '<div class="am-pad">' +
@@ -319,9 +331,9 @@
             ? '<p class="am-note"><b>Recommended.</b> You get a link to send them. They open it and choose their own password, so you never handle it.</p><div class="am-sw" style="border:none"><span>Also send it by email<small>Needs an email service set up in Supabase. Otherwise copy the link.</small></span><button class="am-toggle' + (f.mail ? ' on' : '') + '" data-k="mail"></button></div>'
             : '<p class="am-note">You create the login using their email and a temporary password. They must choose a new password the first time they log in.</p><div class="am-row2" style="margin-top:6px"><input class="am-input" id="fmPw" value="' + esc(f.pw) + '" style="flex:3"><button class="am-btn" id="fmGen" style="flex:1">New</button></div>')) +
         '<label class="am-label">Permissions</label><div class="am-seg">' + ['trial:Trial', 'full:Full', 'custom:Custom'].map(x => { const [k, t] = x.split(':'); return '<button data-p="' + k + '" class="' + (f.preset === k ? 'on' : '') + '">' + t + '</button>'; }).join('') + '</div>' +
-        '<div style="margin-top:6px">' + sw('add', 'Add', 'Add subjects and upload material') + sw('editp', 'Rename and edit', 'Change titles, pictures and details') + sw('del', 'Delete', 'Remove subjects or material (goes to your Trash)') + sw('request', 'Request new admins', 'Suggest people for you to approve') + '</div>' +
+        '<div style="margin-top:6px">' + sw('addsub', 'Add subjects', 'Create new subjects') + sw('add', 'Add material', 'Upload files and add notes inside subjects') + sw('editp', 'Rename and edit', 'Change titles, pictures and details') + sw('del', 'Delete', 'Remove subjects or material (goes to your Trash)') + sw('request', 'Request new admins', 'Suggest people for you to approve') + '</div>' +
         '<label class="am-label">Subjects</label><div class="am-seg"><button data-s="all" class="' + (f.all ? 'on' : '') + '">All subjects</button><button data-s="some" class="' + (!f.all ? 'on' : '') + '">Chosen subjects</button></div>' +
-        (f.all ? '' : '<div style="margin-top:8px">' + (subjects.length ? subjects.map(s => '<div class="am-sub' + (f.subs.has(s.id) ? ' on' : '') + '" data-sid="' + s.id + '">' + (s.image ? '<img alt="" loading="lazy" src="' + esc(D.thumbUrl(s.image) || s.image) + '">' : '<span class="ph">📚</span>') + '<span>' + esc(s.title) + '</span><span class="am-chk">' + (f.subs.has(s.id) ? '✓' : '') + '</span></div>').join('') : '<p class="am-note">No subjects yet.</p>') + '</div>') +
+        (f.all ? '' : '<div style="margin-top:8px">' + (subjects.length ? subjects.map(s => '<div class="am-sub' + (f.subs.has(s.id) ? ' on' : '') + '" data-sid="' + s.id + '">' + '<img alt="" decoding="async" data-full="' + esc(s.image || '') + '" src="' + esc(s.image ? (D.thumbUrl(s.image) || s.image) : PH) + '">' + '<span>' + esc(s.title) + '</span><span class="am-chk">' + (f.subs.has(s.id) ? '✓' : '') + '</span></div>').join('') : '<p class="am-note">No subjects yet.</p>') + '</div>') +
         '<p class="am-note">Import and Export, approving admins, and managing other admins always stay with you alone.</p></div>';
       const keep = () => { const n = $(list, '#fmName'), e = $(list, '#fmEmail'), p = $(list, '#fmPw'); if (n) f.name = n.value; if (e) f.email = e.value; if (p) f.pw = p.value; };
       list.onclick = ev => {
@@ -329,7 +341,7 @@
         if (t.id === 'fmGen') f.pw = genPassword();
         else if (t.dataset.k) { f[t.dataset.k] = !f[t.dataset.k]; if (t.dataset.k !== 'mail') f.preset = 'custom'; }
         else if (t.dataset.m) f.method = t.dataset.m;
-        else if (t.dataset.p) { f.preset = t.dataset.p; if (PRESETS[f.preset]) { const p = PRESETS[f.preset]; f.add = p.add; f.editp = p.edit; f.del = p.delete; f.request = p.request; f.all = true; } }
+        else if (t.dataset.p) { f.preset = t.dataset.p; if (PRESETS[f.preset]) { const p = PRESETS[f.preset]; f.addsub = p.addsub; f.add = p.add; f.editp = p.edit; f.del = p.delete; f.request = p.request; f.all = true; } }
         else if (t.dataset.s) { f.all = t.dataset.s === 'all'; if (!f.all) f.preset = 'custom'; }
         else if (t.dataset.sid) { const id = Number(t.dataset.sid); f.subs.has(id) ? f.subs.delete(id) : f.subs.add(id); }
         draw();
@@ -342,10 +354,10 @@
       const n = $(list, '#fmName'), e = $(list, '#fmEmail'), p = $(list, '#fmPw'); if (n) f.name = n.value; if (e) f.email = e.value; if (p) f.pw = p.value;
       if (!f.all && f.subs.size === 0) { info('Choose subjects', 'Pick at least one subject, or switch to "All subjects".'); return; }
       const btn = $(foot, '#fmGo'); btn.disabled = true; const label0 = btn.textContent; btn.textContent = 'Working...';
-      const flags = { can_add: f.add, can_edit: f.editp, can_delete: f.del, can_request: f.request, all_subjects: f.all, subject_ids: [...f.subs] };
+      const flags = { can_add_subject: f.addsub, can_add: f.add, can_edit: f.editp, can_delete: f.del, can_request: f.request, all_subjects: f.all, subject_ids: [...f.subs] };
       try {
         if (edit) {
-          const { error } = await sb.rpc('set_admin_permissions', { p_id: a.id, p_preset: f.preset, p_add: f.add, p_edit: f.editp, p_delete: f.del, p_request: f.request, p_all: f.all, p_subjects: [...f.subs] });
+          const { error } = await sb.rpc('set_admin_permissions', { p_id: a.id, p_preset: f.preset, p_add: f.add, p_add_subject: f.addsub, p_edit: f.editp, p_delete: f.del, p_request: f.request, p_all: f.all, p_subjects: [...f.subs] });
           if (error) throw new Error(rpcErr(error));
           closeSheet(m); D.ui.flashPill('Saved', 1800); if (D._amRender) D._amRender();
         } else {
