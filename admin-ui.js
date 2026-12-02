@@ -32,7 +32,7 @@
 
   // ── small helpers ─────────────────────────────────────────────────────
   const CSS = `
-    .am-tabs{display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid var(--border-pop,#2a2a2a);overflow-x:auto}
+    .am-tabs{flex:0 0 auto;min-height:44px;display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid var(--border-pop,#2a2a2a);overflow-x:auto}
     .am-tab{flex:1;white-space:nowrap;background:none;border:none;color:#888;font:inherit;font-size:.85rem;font-weight:600;padding:10px 6px;border-bottom:2px solid transparent;cursor:pointer;position:relative}
     .am-tab.on{color:var(--accent,#4fc3f7);border-bottom-color:var(--accent,#4fc3f7)}
     .am-badge{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#e53935;color:#fff;font-size:.68rem;text-align:center;margin-left:5px;padding:0 5px}
