@@ -27,7 +27,7 @@
   const SYNC_KEYS = ['subjectsOrder', 'materialsIconData', 'headerIconData', 'homePageTitle', 'materialsPageTitle'];
 
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
 
   const CloudDB = { sb, isAdmin: false, email: null, ready: false, onChange: null, FILE_CACHE };
@@ -47,6 +47,12 @@
   const fail = msg => { const e = new Error(msg); e.name = 'CloudError'; return e; };
   const mb = n => (n / 1048576).toFixed(n >= 10485760 ? 0 : 1) + ' MB';
   const online = () => navigator.onLine !== false;
+  // turn server refusals into plain words
+  const why = e => {
+    const m = (e && e.message) || String(e || '');
+    if (/row-level security|permission denied|not allowed/i.test(m)) return "You don't have permission to do that.";
+    return m;
+  };
 
   // ── upload progress (bar at the bottom while files are going up) ──────────
   const prog = { total: 0, done: 0, failed: 0, bytes: 0 };
@@ -156,6 +162,7 @@
   const THUMB_SIDE = 640;
   const THUMB_OK = /\.(jpe?g|png|webp|avif|bmp)$/i;
   const thumbPathOf = path => 'thumbs/' + path.replace(/\.[^./]+$/, '') + '.webp';
+  CloudDB.thumbPathOf = thumbPathOf;
   CloudDB.thumbUrl = url => {
     const p = pathFromUrl(url);
     return p && !p.startsWith('thumbs/') && THUMB_OK.test(p) ? pubUrl(thumbPathOf(p)) : null;
@@ -190,7 +197,7 @@
       const ext = EXT[blob.type] || (blob.type.split('/')[1] || 'bin').replace(/[^a-z0-9]/gi, '');
       const path = folder + '/' + rand() + '.' + ext;
       const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || 'application/octet-stream', upsert: false, cacheControl: '31536000' });
-      if (error) throw fail('Upload failed: ' + error.message);
+      if (error) throw fail('Upload failed: ' + why(error));
       if (THUMB_OK.test(path) && blob.size > 30000) await putThumb(path, blob);
       prog.done++; prog.bytes += blob.size; progRender();
       return { path, size: blob.size };
@@ -273,7 +280,7 @@
   const dirtyAdd = k => { const l = dirtyGet(); if (!l.includes(k)) { l.push(k); dirtySet(l); } };
   const dirtyDel = k => dirtySet(dirtyGet().filter(x => x !== k));
   function pushSetting(key, value) {
-    if (!CloudDB.isAdmin) return;
+    if (!CloudDB.canSettings) return;
     dirtyAdd(key);
     clearTimeout(pushTimers[key]);
     pushTimers[key] = setTimeout(() => sendSetting(key, value), 500);
@@ -285,7 +292,7 @@
     else { if (localStorage.getItem(key) === value || (value === null && localStorage.getItem(key) === null)) dirtyDel(key); }
   }
   function flushSettings() {
-    if (!CloudDB.isAdmin || !online()) return;
+    if (!CloudDB.canSettings || !online()) return;
     dirtyGet().forEach(k => { const v = localStorage.getItem(k); sendSetting(k, v === null ? null : v); });
   }
   CloudDB.flushSettings = flushSettings;
@@ -304,7 +311,7 @@
     if (error) throw error;
     (data || []).forEach(r => {
       if (!SYNC_KEYS.includes(r.key)) return;
-      if (CloudDB.isAdmin && dirtyGet().includes(r.key)) return;   // our newer change has not reached the server yet
+      if (CloudDB.canSettings && dirtyGet().includes(r.key)) return;   // our newer change has not reached the server yet
       const cur = localStorage.getItem(r.key);
       if (r.value && typeof r.value.v === 'string') { if (cur !== r.value.v) { origSet.call(localStorage, r.key, r.value.v); changed = true; } }
       else if (cur !== null) { origRemove.call(localStorage, r.key); changed = true; }
@@ -314,15 +321,83 @@
     return changed;
   }
 
+  // ── who is logged in, and what may they do ─────────────────────────────
+  // The server (my_role) decides. If the admin system has not been installed on the server yet,
+  // the old rule applies: the Main Admin's email is the only admin.
+  CloudDB.role = { kind: 'visitor' };
+  CloudDB.isMain = false; CloudDB.canSettings = false; CloudDB.limited = false;
+  CloudDB.perms = { add: false, edit: false, delete: false, request: false };
+  CloudDB.mySubjects = new Set();
+  const html = document.documentElement;
+  const ROLE_KEY = 'smRole';
+  function applyRole(role) {
+    const k = role.kind;
+    const main = k === 'main';
+    const working = main || (k === 'admin' && !role.must_change);
+    CloudDB.role = role; CloudDB.isMain = main; CloudDB.isAdmin = working;
+    CloudDB.perms = { add: main || (working && !!role.add), edit: main || (working && !!role.edit), delete: main || (working && !!role.delete), request: !main && working && !!role.request };
+    CloudDB.limited = working && !main && role.all_subjects === false;
+    CloudDB.mySubjects = new Set((role.subject_ids || []).map(Number));
+    CloudDB.canSettings = main || (working && !!role.edit && role.all_subjects !== false);
+    html.classList.toggle('visitor', !working);
+    html.classList.toggle('not-main', !main);
+    html.classList.toggle('no-add', !CloudDB.perms.add);
+    html.classList.toggle('no-edit', !CloudDB.perms.edit);
+    html.classList.toggle('no-delete', !CloudDB.perms.delete);
+    html.classList.toggle('limited', CloudDB.limited);
+  }
+  // may I do <act> on subject <sid>?  (the server checks again; this only decides what the app shows)
+  CloudDB.can = (act, sid) => {
+    if (!CloudDB.isAdmin) return false;
+    if (CloudDB.isMain) return true;
+    if (act === 'request') return CloudDB.perms.request;
+    if (!CloudDB.perms[act]) return false;
+    return sid == null || !CloudDB.limited || CloudDB.mySubjects.has(Number(sid));
+  };
+  async function loadRole(session) {
+    const email = session && session.user ? (session.user.email || '').toLowerCase() : null;
+    const legacy = () => (email === ADMIN_EMAIL ? { kind: 'main', legacy: true, name: 'Main Admin', email } : { kind: 'visitor' });
+    if (!session) { try { localStorage.removeItem(ROLE_KEY); } catch (e) {} return { kind: 'visitor' }; }
+    const cached = () => { try { const c = JSON.parse(localStorage.getItem(ROLE_KEY) || 'null'); return c && c.uid === session.user.id ? c.role : null; } catch (e) { return null; } };
+    if (!online()) return cached() || legacy();
+    try {
+      const { data, error } = await sb.rpc('my_role');
+      if (error || !data || !data.kind) return legacy();
+      try { origSet.call(localStorage, ROLE_KEY, JSON.stringify({ uid: session.user.id, role: data })); } catch (e) {}
+      return data;
+    } catch (e) { return cached() || legacy(); }
+  }
+  // check again from time to time: access can be taken away while the app is open
+  let roleBusy = false;
+  CloudDB.refreshRole = async function () {
+    if (roleBusy || !online() || !CloudDB.email) return;
+    roleBusy = true;
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const before = JSON.stringify([CloudDB.role.kind, CloudDB.role.must_change, CloudDB.perms, [...CloudDB.mySubjects], CloudDB.limited]);
+      const role = await loadRole(session);
+      applyRole(role);
+      const after = JSON.stringify([CloudDB.role.kind, CloudDB.role.must_change, CloudDB.perms, [...CloudDB.mySubjects], CloudDB.limited]);
+      if (before !== after) {
+        fireChange();
+        window.dispatchEvent(new CustomEvent('cloud-role', { detail: { role } }));
+      }
+    } catch (e) { /* offline or busy: keep what we have */ }
+    finally { roleBusy = false; }
+  };
+  setInterval(() => { if (document.visibilityState === 'visible') CloudDB.refreshRole(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') CloudDB.refreshRole(); });
+
   let preloadPromise = null;
   CloudDB.preload = function () {
     if (!preloadPromise) preloadPromise = (async () => {
+      let session = null;
       try {
-        const { data: { session } } = await sb.auth.getSession();
+        ({ data: { session } } = await sb.auth.getSession());
         CloudDB.email = session && session.user ? (session.user.email || '').toLowerCase() : null;
-        CloudDB.isAdmin = CloudDB.email === ADMIN_EMAIL;
-      } catch (e) { CloudDB.isAdmin = false; }
-      document.documentElement.classList.toggle('visitor', !CloudDB.isAdmin);
+      } catch (e) { session = null; }
+      applyRole(await loadRole(session));
+      if (CloudDB.isAdmin && online()) sb.rpc('touch_admin').then(() => {}, () => {});
       let seen = null; try { seen = localStorage.getItem('smSettingsSeen'); } catch (e) {}
       if (!online()) return;
       if (seen) {
@@ -337,7 +412,10 @@
 
   CloudDB.login = async (email, password) => {
     const { error } = await sb.auth.signInWithPassword({ email: String(email).trim(), password });
-    if (error) throw error;
+    if (error) {
+      if (/banned|suspend/i.test(error.message)) throw new Error('This account is suspended. Please contact the Main Admin.');
+      throw error;
+    }
     location.reload();
   };
   CloudDB.logout = async () => { await sb.auth.signOut(); location.reload(); };
@@ -361,7 +439,7 @@
       setTimeout(async () => {
         if (this._inflight > 0 || this._done) return;
         this._done = true;
-        if (this._needBump) { try { await sb.rpc('bump_sequences'); } catch (e) {} }
+        if (this._needBump && CloudDB.isMain) { try { await sb.rpc('bump_sequences'); } catch (e) {} }
         if (this.oncomplete) try { this.oncomplete({ target: this }); } catch (e) { console.error(e); }
       }, 0);
     }
@@ -447,20 +525,21 @@
       return this._req(() => enqueue(() => (this.name === 'subjects' ? putSubject(rec, isAdd, tx, prep) : putContent(rec, isAdd, tx, prep))), true);
     }
     async _delete(id) {
+      const toTrash = !CloudDB.isMain && !CloudDB.role.legacy;   // everyone except the Main Admin: trash, not gone for good
       if (this.name === 'subjects') {
         const paths = [(meta.subjects.get(id) || {}).path];
         content.forEach(c => { if (c.subjectId === id) paths.push((meta.content.get(c.id) || {}).path); });
-        const { error } = await sb.from('subjects').delete().eq('id', id);
-        if (error) throw fail('Could not delete: ' + error.message);
+        const { error } = toTrash ? await sb.rpc('trash_delete', { p_kind: 'subject', p_id: id }) : await sb.from('subjects').delete().eq('id', id);
+        if (error) throw fail('Could not delete: ' + why(error));
         subjects.delete(id); meta.subjects.delete(id);
         [...content.values()].forEach(c => { if (c.subjectId === id) { content.delete(c.id); meta.content.delete(c.id); } });
-        removeFiles(paths);
+        if (!toTrash) removeFiles(paths);          // files of trashed items are kept so they can be restored
       } else {
         const path = (meta.content.get(id) || {}).path;
-        const { error } = await sb.from('content').delete().eq('id', id);
-        if (error) throw fail('Could not delete: ' + error.message);
+        const { error } = toTrash ? await sb.rpc('trash_delete', { p_kind: 'content', p_id: id }) : await sb.from('content').delete().eq('id', id);
+        if (error) throw fail('Could not delete: ' + why(error));
         content.delete(id); meta.content.delete(id);
-        removeFiles([path]);
+        if (!toTrash) removeFiles([path]);
       }
     }
   }
@@ -515,12 +594,12 @@
     let newId = id;
     if (id === undefined || id === null) {
       const { data, error } = await sb.from('subjects').insert(row).select('*').single();
-      if (error) { if (isData(image)) removeFiles([path]); throw fail('Could not save subject: ' + error.message); }
+      if (error) { if (isData(image)) removeFiles([path]); throw fail('Could not save subject: ' + why(error)); }
       subjects.set(data.id, subjectFromRow(data)); newId = data.id;
     } else {
       if (!subjects.has(id)) tx._needBump = true;
       const { data, error } = await sb.from('subjects').upsert(Object.assign({ id }, row)).select('*').single();
-      if (error) { if (isData(image)) removeFiles([path]); throw fail('Could not save subject: ' + error.message); }
+      if (error) { if (isData(image)) removeFiles([path]); throw fail('Could not save subject: ' + why(error)); }
       subjects.set(id, subjectFromRow(data));
     }
     if (oldPath && oldPath !== path) removeFiles([oldPath]);
@@ -543,12 +622,12 @@
     let newId = id;
     if (id === undefined || id === null) {
       const { data, error } = await sb.from('content').insert(row).select('*').single();
-      if (error) { if (uploaded) removeFiles([path]); throw fail('Could not save: ' + error.message); }
+      if (error) { if (uploaded) removeFiles([path]); throw fail('Could not save: ' + why(error)); }
       content.set(data.id, contentFromRow(data)); newId = data.id;
     } else {
       if (!content.has(id)) tx._needBump = true;
       const { data, error } = await sb.from('content').upsert(Object.assign({ id }, row)).select('*').single();
-      if (error) { if (uploaded) removeFiles([path]); throw fail('Could not save: ' + error.message); }
+      if (error) { if (uploaded) removeFiles([path]); throw fail('Could not save: ' + why(error)); }
       content.set(id, contentFromRow(data));
     }
     if (oldPath && oldPath !== path) removeFiles([oldPath]);
@@ -831,6 +910,11 @@
   };
   const TICK = '<i class="fas fa-check"></i>';
   const CloudUI = window.CloudUI = {};
+  CloudDB.ui = { sheet, openSheet, closeSheet, esc, mb, flashPill };
+  CloudDB.subjectList = () => [...subjects.values()].sort(cmpId).map(x => ({ id: x.id, title: x.title, image: x.image || '' }));
+  CloudDB.subjectOfContent = id => { const c = content.get(Number(id)); return c ? c.subjectId : null; };
+  CloudDB.thumbsOf = (url) => CloudDB.thumbUrl(url);
+  CloudDB.removePaths = paths => removeFiles(paths);
 
   CloudUI.openOffline = async function () {
     injectUi();

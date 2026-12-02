@@ -22,6 +22,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" async></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="cloud.js"></script>
+    <script src="admin-ui.js" defer></script>
     <script>
     // Offline icon fallback detector — self-contained, doesn't touch any other init logic.
     // Checks whether the Font Awesome stylesheet actually loaded by inspecting computed
@@ -830,8 +831,11 @@
         <button class="drawer-menu-item" onclick="closeDrawer();materialsTabHandler();" data-testid="drawer-materials"><i class="fas fa-folder"></i> Materials</button>
 
         <button class="drawer-menu-item" onclick="closeDrawer();CloudUI.openOffline()"><i class="fas fa-download"></i> Offline storage</button>
-        <button class="drawer-menu-item admin-only" onclick="closeDrawer();CloudUI.openCheck()"><i class="fas fa-clipboard-check"></i> Check data</button>
+        <button class="drawer-menu-item admin-only main-only" onclick="closeDrawer();CloudUI.openCheck()"><i class="fas fa-clipboard-check"></i> Check data</button>
+        <button class="drawer-menu-item" id="manageAdminsBtn" style="display:none" onclick="closeDrawer();AdminUI.openManage()"><i class="fas fa-user-shield"></i> Manage admins</button>
+        <button class="drawer-menu-item" id="adminRequestsBtn" style="display:none" onclick="closeDrawer();AdminUI.openRequests()"><i class="fas fa-user-plus"></i> Request an admin</button>
         <button class="drawer-menu-item" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><i class="fas fa-lock"></i> <span id="adminLoginBtnText">Admin login</span></button>
+        <div id="adminWhoLine" style="display:none;padding:2px 20px 10px;font-size:0.75rem;color:#777;word-break:break-all;"></div>
 
         <!-- Import (direct, no accordion) -->
         <button class="drawer-menu-item" id="importDirectBtn" onclick="_triggerImportFilePicker()" data-testid="drawer-import">
@@ -1053,6 +1057,7 @@
             <div class="form-group"><label class="form-label">Password</label><input type="password" class="form-input" id="adminPassword" autocomplete="current-password" required></div>
             <div id="adminLoginError" style="color:#ff6b6b;font-size:0.85rem;margin-bottom:10px;display:none;"></div>
             <button type="submit" class="btn btn-primary" id="adminLoginSubmit">Log in</button>
+            <p style="color:#777;font-size:0.78rem;margin:12px 0 0;line-height:1.4;">Forgot your password? Ask the Main Admin to reset it for you.</p>
         </form>
     </div>
 </div>
@@ -1729,7 +1734,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 // ── Admin login ────────────────────────────────────────────────────────
 function openAdminLogin() {
-    if (CloudDB.isAdmin) { showConfirmDialog('Log out', 'Log out of admin mode on this device?', 'Log out', () => CloudDB.logout()); return; }
+    if (CloudDB.email) { showConfirmDialog('Log out', 'Log out of this account on this device?', 'Log out', () => CloudDB.logout()); return; }
     _el('adminLoginError').style.display = 'none';
     _el('adminLoginModal').classList.add('show');
     setTimeout(() => { const e = _el('adminEmail'); if (e) e.focus(); }, 150);
@@ -1757,7 +1762,7 @@ window.addEventListener('cloud-error', ev => {
     try { showInfoDialog('Not saved', m); } catch (e) { alert(m); }
 });
 document.addEventListener('DOMContentLoaded', () => {
-    CloudDB.preload().then(() => { const t = document.getElementById('adminLoginBtnText'); if (t) t.textContent = CloudDB.isAdmin ? 'Log out (admin)' : 'Admin login'; });
+    CloudDB.preload().then(() => { const t = document.getElementById('adminLoginBtnText'); if (t) t.textContent = CloudDB.email ? (CloudDB.isMain ? 'Log out (admin)' : 'Log out') : 'Admin login'; });
 });
 
 // ── Drawer ─────────────────────────────────────────────────────────────────────
