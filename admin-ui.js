@@ -149,6 +149,7 @@
     }
     const t = document.getElementById('adminLoginBtnText'); if (t) t.textContent = D.email ? 'Log out' : 'Admin login';
     const lb = document.getElementById('adminLoginBtn'); if (lb) lb.classList.toggle('out', !!D.email);
+    try { if (window._dmTidy) _dmTidy(); } catch (e) { /* menu tidy is cosmetic */ }
   }
 
   // ── "foreign" subjects: ones this admin may not manage ────────────────
