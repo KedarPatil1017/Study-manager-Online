@@ -788,6 +788,50 @@
         html.visitor .subject-actions,
         html.visitor .content-select-action-btn.delete { display:none !important; }
 
+
+        /* ══ iOS-style side menu ══ */
+        .side-drawer { background:#0b0b0d; box-sizing:border-box; padding-bottom:calc(70px + var(--safe-bottom)); } /* the bottom tab bar sits over the menu on phones */
+        .side-drawer .drawer-header { padding:calc(var(--safe-top) + 26px) 22px 14px; border-bottom:none; }
+        .side-drawer .drawer-header h2 { font-size:1.65rem; font-weight:700; letter-spacing:-.5px; }
+        .side-drawer .drawer-header p { font-size:.85rem; margin-top:3px; }
+        .side-drawer .drawer-menu { flex:1; min-height:0; overflow-y:auto; padding:8px 14px 12px; -webkit-overflow-scrolling:touch; }
+        .dm-group { background:#1b1b1e; border-radius:14px; margin-bottom:18px; overflow:hidden; }
+        .side-drawer .drawer-menu-item { position:relative; gap:13px; padding:0 14px 0 14px; min-height:52px; font-size:.98rem; font-weight:500; color:#f2f2f7; border-radius:0; align-items:center; transition:background .15s; }
+        .side-drawer .drawer-menu-item:hover { background:rgba(255,255,255,.04); }
+        .side-drawer .drawer-menu-item:active { background:rgba(255,255,255,.08); transform:none; }
+        .side-drawer .drawer-menu-item.active { background:rgba(79,195,247,.13); color:#fff; }
+        .side-drawer .drawer-menu-item:not(.dm-first)::before { content:''; position:absolute; top:0; left:56px; right:0; height:1px; background:rgba(255,255,255,.07); }
+        .dm-ic { width:30px; height:30px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; color:#fff; }
+        .dm-ic svg { width:18px; height:18px; display:block; }
+        .dm-ic.sm { width:26px; height:26px; border-radius:7px; } .dm-ic.sm svg { width:15px; height:15px; }
+        .c-blue { background:linear-gradient(160deg,#5ccfff,#1e9bd8); } .c-orange { background:linear-gradient(160deg,#ffb04a,#f0831c); }
+        .c-green { background:linear-gradient(160deg,#5fdc7f,#2fb257); } .c-purple { background:linear-gradient(160deg,#b98cff,#8458e0); }
+        .c-indigo { background:linear-gradient(160deg,#7f8cff,#4f5bd8); } .c-teal { background:linear-gradient(160deg,#4fd8d0,#1fa9a3); }
+        .c-mint { background:linear-gradient(160deg,#58d9a8,#25a97b); } .c-sky { background:linear-gradient(160deg,#6cc4ff,#2f86e0); }
+        .c-gray { background:linear-gradient(160deg,#8e8e98,#62626b); }
+        .dm-label { flex:1; text-align:left; display:flex; align-items:center; gap:8px; min-width:0; }
+        .dm-chev { width:15px; height:15px; color:#5c5c66; flex-shrink:0; transition:transform .22s var(--anim-ease); }
+        .side-drawer .drawer-menu-item.active .dm-chev { color:var(--accent); }
+        .side-drawer .drawer-menu-item.has-submenu.expanded { background:transparent; color:#f2f2f7; }
+        .side-drawer .drawer-menu-item.has-submenu.expanded .dm-chev { transform:rotate(90deg); }
+        .side-drawer .drawer-submenu-card { background:rgba(255,255,255,.025); border:none; }
+        .side-drawer .drawer-submenu-item { position:relative; gap:15px; padding:0 14px 0 16px; min-height:46px; font-size:.9rem; color:#d4d4da; border-bottom:none; }
+        .side-drawer .drawer-submenu-item::before { content:''; position:absolute; top:0; left:56px; right:0; height:1px; background:rgba(255,255,255,.07); }
+        .side-drawer .drawer-submenu-item .dm-ic { margin-left:0; }
+        .side-drawer .drawer-submenu.open { max-height:100px; }
+        .side-drawer .am-badge { margin-left:auto; }
+        .dm-account { margin:0 14px; background:#1b1b1e; border-radius:14px; overflow:hidden; flex-shrink:0; }
+        .dm-who { display:flex; align-items:center; gap:12px; padding:12px 14px; border-bottom:1px solid rgba(255,255,255,.07); }
+        .dm-av { width:40px; height:40px; border-radius:50%; background:linear-gradient(160deg,#5ccfff,#2f86e0); color:#fff; font-weight:700; font-size:.95rem; display:flex; align-items:center; justify-content:center; flex-shrink:0; letter-spacing:.3px; }
+        .dm-who-text { display:flex; flex-direction:column; min-width:0; }
+        .dm-who-text b { font-size:.95rem; font-weight:600; color:#f2f2f7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .dm-who-text small { font-size:.75rem; color:#8d8d97; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .dm-login::before { display:none !important; }
+        .dm-login .ic-out { display:none; } .dm-login.out .ic-in { display:none; } .dm-login.out .ic-out { display:inline-flex; }
+        .dm-login.out .dm-label { color:#ff6b6b; }
+        .dm-login.out .dm-ic { background:linear-gradient(160deg,#ff7b72,#e0443a); }
+        .side-drawer .drawer-footer { border-top:none; text-align:center; padding:10px 20px calc(var(--safe-bottom) + 12px); font-size:.7rem; color:#55555e; }
+
         /* ══ DESKTOP / LAPTOP LAYOUT ══
            Only applies to wide screens used with a mouse or trackpad. Phones and tablets
            (touch screens) never match this query, so the mobile layout stays exactly as it is. */
@@ -816,6 +860,7 @@
             .home-select-sheet { border-radius:20px; max-height:84vh; border:1px solid var(--border-pop); }
             /* the 3-line menu drawer must open ABOVE the side bar (the bar sits at z-index 9999) */
             .drawer-overlay { z-index:10000; }
+            .side-drawer { padding-bottom:0; }
             .side-drawer { z-index:10001; }
             /* floating bars sit over the page area, not over the side bar */
             #cloudProg, #cloudDl { left:calc(var(--side) + 12px); }
@@ -830,31 +875,28 @@
 <div class="side-drawer" id="sideDrawer" onclick="handleDrawerBgClick(event)">
     <div class="drawer-header"><h2>Study Manager</h2><p>Organize your studies</p></div>
     <div class="drawer-menu">
-        <button class="drawer-menu-item active" onclick="closeDrawer();homeNavHandler();" data-testid="drawer-home"><i class="fas fa-home"></i> Home</button>
-        <button class="drawer-menu-item" onclick="closeDrawer();materialsTabHandler();" data-testid="drawer-materials"><i class="fas fa-folder"></i> Materials</button>
-
-        <button class="drawer-menu-item" onclick="closeDrawer();CloudUI.openOffline()"><i class="fas fa-download"></i> Offline storage</button>
-        <button class="drawer-menu-item admin-only main-only" onclick="closeDrawer();CloudUI.openCheck()"><i class="fas fa-clipboard-check"></i> Check data</button>
-        <button class="drawer-menu-item" id="manageAdminsBtn" style="display:none" onclick="closeDrawer();AdminUI.openManage()"><i class="fas fa-user-shield"></i> Manage admins</button>
-        <button class="drawer-menu-item" id="adminRequestsBtn" style="display:none" onclick="closeDrawer();AdminUI.openRequests()"><i class="fas fa-user-plus"></i> Request an admin</button>
-        <button class="drawer-menu-item" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><i class="fas fa-lock"></i> <span id="adminLoginBtnText">Admin login</span></button>
-        <div id="adminWhoLine" style="display:none;padding:2px 20px 10px;font-size:0.75rem;color:#777;word-break:break-all;"></div>
-
-        <!-- Import (direct, no accordion) -->
-        <button class="drawer-menu-item" id="importDirectBtn" onclick="_triggerImportFilePicker()" data-testid="drawer-import">
-            <i class="fas fa-upload"></i> Import Data
-        </button>
-
-        <!-- Export accordion (no chevron) -->
-        <button class="drawer-menu-item has-submenu" id="exportAccordionBtn" onclick="toggleDrawerSubmenu('export')" data-testid="drawer-export">
-            <span class="drawer-item-left"><i class="fas fa-download"></i> Export Data</span>
-        </button>
-        <div class="drawer-submenu" id="exportSubmenu">
-            <div class="drawer-submenu-card">
-                <button class="drawer-submenu-item" onclick="closeDrawer();exportAllData();"><i class="fas fa-database"></i> Export all data</button>
-                <button class="drawer-submenu-item" onclick="closeDrawer();openExportSelectModal();"><i class="fas fa-filter"></i> Export specific subjects</button>
+        <div class="dm-group">
+            <button class="drawer-menu-item active" onclick="closeDrawer();homeNavHandler();" data-testid="drawer-home"><span class="dm-ic c-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.8 12 3.8l8.5 7V19a1.5 1.5 0 0 1-1.5 1.5h-3.8v-5.6H8.8v5.6H5A1.5 1.5 0 0 1 3.5 19z"/></svg></span><span class="dm-label">Home</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dm-chev"><path d="m9.500 6 6 6-6 6"/></svg></button>
+            <button class="drawer-menu-item" onclick="closeDrawer();materialsTabHandler();" data-testid="drawer-materials"><span class="dm-ic c-orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h3.6l2 2h7.4a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span><span class="dm-label">Materials</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dm-chev"><path d="m9.500 6 6 6-6 6"/></svg></button>
+            <button class="drawer-menu-item" onclick="closeDrawer();CloudUI.openOffline()"><span class="dm-ic c-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v8M8.6 12.4 12 15.8l3.4-3.4"/></svg></span><span class="dm-label">Offline storage</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dm-chev"><path d="m9.500 6 6 6-6 6"/></svg></button>
+        </div>
+        <div class="dm-group">
+            <button class="drawer-menu-item admin-only main-only" onclick="closeDrawer();CloudUI.openCheck()"><span class="dm-ic c-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.5h6a1 1 0 0 1 1 1V7H8V5.5a1 1 0 0 1 1-1z"/><path d="M8 6H6.5a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 17.5 6H16"/><path d="m9.2 14.2 2 2 3.8-4"/></svg></span><span class="dm-label">Check data</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dm-chev"><path d="m9.500 6 6 6-6 6"/></svg></button>
+            <button class="drawer-menu-item" id="manageAdminsBtn" style="display:none" onclick="closeDrawer();AdminUI.openManage()"><span class="dm-ic c-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2 19.5 6v5.6c0 4.2-3 7.4-7.5 9.2-4.5-1.8-7.5-5-7.5-9.2V6z"/><path d="m9 12 2.2 2.2L15.2 10"/></svg></span><span class="dm-label">Manage admins<span class="am-badge" id="amBadge" style="display:none"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dm-chev"><path d="m9.500 6 6 6-6 6"/></svg></button>
+            <button class="drawer-menu-item" id="adminRequestsBtn" style="display:none" onclick="closeDrawer();AdminUI.openRequests()"><span class="dm-ic c-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="8.3" r="3.3"/><path d="M3.5 19.5c.4-3.2 3-5 6-5s5.600 1.800 6 5"/><path d="M18.5 8.5v5M16 11h5"/></svg></span><span class="dm-label">Request an admin</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dm-chev"><path d="m9.500 6 6 6-6 6"/></svg></button>
+            <button class="drawer-menu-item" id="importDirectBtn" onclick="_triggerImportFilePicker()" data-testid="drawer-import"><span class="dm-ic c-mint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.8 10.8 12 15l4.2-4.2"/><path d="M5 19.5h14"/></svg></span><span class="dm-label">Import Data</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dm-chev"><path d="m9.500 6 6 6-6 6"/></svg></button>
+            <button class="drawer-menu-item has-submenu" id="exportAccordionBtn" onclick="toggleDrawerSubmenu('export')" data-testid="drawer-export"><span class="dm-ic c-sky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.5V4.5M7.8 8.700 12 4.500l4.200 4.200"/><path d="M5 19.5h14"/></svg></span><span class="dm-label">Export Data</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dm-chev"><path d="m9.500 6 6 6-6 6"/></svg></button>
+            <div class="drawer-submenu" id="exportSubmenu">
+                <div class="drawer-submenu-card">
+                    <button class="drawer-submenu-item" onclick="closeDrawer();exportAllData();"><span class="dm-ic sm c-sky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6.500" rx="7" ry="2.800"/><path d="M5 6.500v11c0 1.500 3.100 2.800 7 2.800s7-1.300 7-2.800v-11"/><path d="M5 12c0 1.500 3.100 2.800 7 2.800s7-1.300 7-2.800"/></svg></span>Export all data</button>
+                    <button class="drawer-submenu-item" onclick="closeDrawer();openExportSelectModal();"><span class="dm-ic sm c-sky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10.500 18h3"/></svg></span>Export specific subjects</button>
+                </div>
             </div>
         </div>
+    </div>
+    <div class="dm-account">
+        <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
+        <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
     <div class="drawer-footer">Study Manager v1.0</div>
 </div>
@@ -1769,7 +1811,8 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ── Drawer ─────────────────────────────────────────────────────────────────────
-function openDrawer()  { _el('sideDrawer').classList.add('open');    _el('drawerOverlay').classList.add('open'); }
+function _dmTidy() { document.querySelectorAll('#sideDrawer .dm-group').forEach(g => { let first = true, any = false; g.querySelectorAll(':scope > .drawer-menu-item').forEach(b => { const vis = getComputedStyle(b).display !== 'none'; b.classList.toggle('dm-first', vis && first); if (vis) { first = false; any = true; } }); g.style.display = any ? '' : 'none'; }); }
+function openDrawer()  { _dmTidy(); _el('sideDrawer').classList.add('open');    _el('drawerOverlay').classList.add('open'); }
 function closeDrawer() { _el('sideDrawer').classList.remove('open'); _el('drawerOverlay').classList.remove('open'); }
 
 // ── Import file picker — triggered after drawer has fully animated closed ──────
@@ -4137,9 +4180,43 @@ function _savePartialFilterOrder() {}
 
 // ── Lightweight filter: show/hide already-rendered sections — zero re-render ──
 // Called by chip taps. Never touches IDB or rebuilds DOM.
+// How well does a file name match what was typed? lower number = better
+function _matchRank(name, q) {
+    if (name === q) return 0;                                              // exactly what was typed
+    if (name.startsWith(q)) return /[a-z0-9]/.test(name.charAt(q.length) || ' ') ? 2 : 1;   // starts with it (1 = as a whole word)
+    if (new RegExp('(^|[^a-z0-9])' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(name)) return 3;  // a later word starts with it
+    return 4;                                                              // it appears somewhere inside
+}
+const _natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+// While searching: best matches first, then alphabetical. Clearing the search puts everything back as it was.
+function _orderForSearch(mc) {
+    const secs = [...mc.querySelectorAll('.material-section[data-mat-subject-id]')];
+    secs.forEach((s, i) => { if (s.dataset.o === undefined) s.dataset.o = i; s.querySelectorAll('.material-item').forEach((it, j) => { if (it.dataset.o === undefined) it.dataset.o = j; }); });
+    const q = currentSearchQuery;
+    const place = (parent, nodes) => { const cur = [...parent.children].filter(c => nodes.includes(c)); if (cur.some((c, i) => c !== nodes[i])) nodes.forEach(n => parent.appendChild(n)); };
+    if (!q) {
+        if (mc.dataset.searchSorted !== '1') return;
+        mc.dataset.searchSorted = '';
+        secs.forEach(s => { const its = [...s.querySelectorAll('.material-item')]; if (its.length) place(its[0].parentNode, its.sort((a, b) => a.dataset.o - b.dataset.o)); });
+        place(mc, secs.sort((a, b) => a.dataset.o - b.dataset.o));
+        return;
+    }
+    mc.dataset.searchSorted = '1';
+    const best = new Map();
+    secs.forEach(s => {
+        const its = [...s.querySelectorAll('.material-item')].map(it => ({ it, n: it.dataset.name || '', r: _matchRank(it.dataset.name || '', q) }));
+        its.sort((a, b) => a.r - b.r || _natural(a.n, b.n));
+        if (its.length) place(its[0].it.parentNode, its.map(x => x.it));
+        best.set(s, its.length ? Math.min(...its.filter(x => x.n.indexOf(q) !== -1).map(x => x.r), 9) : 9);
+    });
+    const title = s => (s.querySelector('.material-section-title') || {}).textContent || '';
+    place(mc, secs.sort((a, b) => best.get(a) - best.get(b) || _natural(title(a), title(b))));
+}
+
 function _applyMaterialsFilter() {
     const mc = _el('materialsContent'), em = _el('emptyMaterials');
     if (!mc) return;
+    _orderForSearch(mc);
 
     // Update chip active states
     const wrap = _el('materialsFilterChips');

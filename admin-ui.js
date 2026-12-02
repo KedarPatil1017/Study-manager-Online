@@ -129,13 +129,26 @@
 
   // ── what the person sees in the menu ──────────────────────────────────
   function syncDrawer() {
-    const r = D.role, set = (id, show, html) => { const el = document.getElementById(id); if (!el) return; el.style.display = show ? '' : 'none'; if (html != null) el.innerHTML = html; };
+    const r = D.role, show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
     const manage = D.isMain && !r.legacy;
-    set('manageAdminsBtn', manage, '<i class="fas fa-user-shield"></i> Manage admins' + (r.pending ? '<span class="am-badge">' + r.pending + '</span>' : ''));
-    set('adminRequestsBtn', D.isAdmin && !D.isMain && D.perms.request, null);
+    show('manageAdminsBtn', manage);
+    const badge = document.getElementById('amBadge');
+    if (badge) { badge.style.display = manage && r.pending ? '' : 'none'; badge.textContent = r.pending || ''; }
+    show('adminRequestsBtn', D.isAdmin && !D.isMain && D.perms.request);
+    // the account card at the bottom of the menu
     const who = document.getElementById('adminWhoLine');
-    if (who) { who.style.display = D.email ? '' : 'none'; who.textContent = D.email ? (D.isMain ? 'Main Admin' : (r.kind === 'admin' ? (r.name || 'Admin') + ' · Admin' : r.kind === 'suspended' ? 'Suspended' : r.kind === 'revoked' ? 'No admin access' : 'Logged in')) + ' · ' + D.email : ''; }
-    const t = document.getElementById('adminLoginBtnText'); if (t) t.textContent = D.email ? (D.isMain ? 'Log out (admin)' : 'Log out') : 'Admin login';
+    if (who) {
+      who.style.display = D.email ? '' : 'none';
+      if (D.email) {
+        const name = D.isMain ? (r.name && r.name !== 'Main Admin' ? r.name : 'Main Admin') : (r.name || D.email.split('@')[0]);
+        const role = D.isMain ? 'Main Admin' : (r.kind === 'admin' ? 'Admin' : r.kind === 'suspended' ? 'Suspended' : r.kind === 'revoked' ? 'No admin access' : 'Logged in');
+        const ini = (name.match(/[A-Za-z0-9]+/g) || ['?']).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+        const set = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+        set('dmAvatar', ini); set('dmName', name); set('dmSub', role + ' · ' + D.email);
+      }
+    }
+    const t = document.getElementById('adminLoginBtnText'); if (t) t.textContent = D.email ? 'Log out' : 'Admin login';
+    const lb = document.getElementById('adminLoginBtn'); if (lb) lb.classList.toggle('out', !!D.email);
   }
 
   // ── "foreign" subjects: ones this admin may not manage ────────────────
