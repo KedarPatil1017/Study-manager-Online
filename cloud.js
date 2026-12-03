@@ -371,7 +371,7 @@
     const cached = () => { try { const c = JSON.parse(localStorage.getItem(ROLE_KEY) || 'null'); return c && c.uid === session.user.id ? c.role : null; } catch (e) { return null; } };
     if (!online()) return cached() || legacy();
     try {
-      let { data, error } = await sb.rpc('my_role');
+      let { data, error } = await Promise.race([sb.rpc('my_role'), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 3500))]);
       if (error && /jwt|token|expired|401/i.test((error.message || '') + (error.code || '') + (error.status || ''))) {
         // the login token ran out: renew it quietly and ask again
         try { await sb.auth.refreshSession(); ({ data, error } = await sb.rpc('my_role')); } catch (e) { /* keep going */ }
@@ -402,14 +402,46 @@
   setInterval(() => { if (document.visibilityState === 'visible') CloudDB.refreshRole(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') CloudDB.refreshRole(); });
 
+  // An invitation link looks like  <site>/?invite=<code> (valid 7 days). The code signs the new admin in; the page then asks them to choose a password.
+  async function acceptInvite() {
+    const u = new URL(location.href), tok = u.searchParams.get('invite');
+    if (!tok) return;
+    if (!online()) { CloudDB.inviteError = 'Internet connection is required to open this invitation. Please connect to the internet and open the link again.'; return; }
+    u.searchParams.delete('invite');
+    try { history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}
+    try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+    wipeLocalLogin();
+    const expired = 'This invitation link has expired or was already used. Please ask the Main Admin for a new one.';
+    try {
+      // the link's code (valid 7 days) is swapped on the server for a fresh one-time login
+      const { data, error } = await sb.functions.invoke('admin-manage', { body: { action: 'accept_invite', code: tok } });
+      if (error || !data || !data.token) { CloudDB.inviteError = expired; return; }
+      const r = await sb.auth.verifyOtp({ token_hash: data.token, type: 'magiclink' });
+      if (r.error) CloudDB.inviteError = expired; else CloudDB.invited = true;
+    } catch (e) { CloudDB.inviteError = 'Internet connection is required to open this invitation. Please connect to the internet and open the link again.'; }
+  }
+  // the login Supabase keeps in this browser (read straight from storage, no network)
+  function storedSession() {
+    try {
+      const k = Object.keys(localStorage).find(x => /^sb-.*-auth-token$/.test(x));
+      const o = k && JSON.parse(localStorage.getItem(k) || 'null');
+      return o && o.user && o.user.id ? o : null;
+    } catch (e) { return null; }
+  }
   let preloadPromise = null;
   CloudDB.preload = function () {
     if (!preloadPromise) preloadPromise = (async () => {
       let session = null;
+      await acceptInvite();
+      // Starting must never wait for the network: with no connection (or a dead one) Supabase's own session check can
+      // spend up to 30 seconds trying to renew an old login. Use the login saved on this device and carry on.
       try {
-        ({ data: { session } } = await sb.auth.getSession());
-        CloudDB.email = session && session.user ? (session.user.email || '').toLowerCase() : null;
-      } catch (e) { session = null; }
+        if (online()) {
+          const got = await Promise.race([sb.auth.getSession().then(r => r && r.data && r.data.session), new Promise(res => setTimeout(() => res(undefined), 2500))]);
+          session = got === undefined ? storedSession() : got;          // undefined = too slow: use the saved login
+        } else session = storedSession();
+      } catch (e) { session = storedSession(); }
+      CloudDB.email = session && session.user ? (session.user.email || '').toLowerCase() : null;
       applyRole(await loadRole(session));
       if (CloudDB.isAdmin && online()) sb.rpc('touch_admin').then(() => {}, () => {});
       let seen = null; try { seen = localStorage.getItem('smSettingsSeen'); } catch (e) {}
@@ -425,7 +457,13 @@
   };
 
   CloudDB.login = async (email, password) => {
-    const { error } = await sb.auth.signInWithPassword({ email: String(email).trim(), password });
+    const NO_NET = 'Internet connection is required to log in. Please connect and try again.';
+    if (!online()) throw new Error(NO_NET);
+    let res;
+    try { res = await sb.auth.signInWithPassword({ email: String(email).trim(), password }); }
+    catch (e) { throw new Error(NO_NET); }
+    const error = res.error;
+    if (error && /failed to fetch|networkerror|load failed|network request failed|retryable/i.test(error.message || '')) throw new Error(NO_NET);
     if (error) {
       if (/banned|suspend/i.test(error.message)) throw new Error('This account is suspended. Please contact the Main Admin.');
       throw error;

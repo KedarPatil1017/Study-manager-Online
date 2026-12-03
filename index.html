@@ -821,7 +821,8 @@
         .side-drawer .drawer-submenu-item .dm-ic { margin-left:0; }
         .side-drawer .drawer-submenu.open { max-height:90px; }
         .side-drawer .am-badge { margin-left:auto; }
-        .dm-account { margin:6px 12px 0; background:#1b1b1e; border-radius:12px; overflow:hidden; flex-shrink:0; }
+        .dm-acc-title { margin:6px 12px 0; padding:0 10px 6px; }
+        .dm-account { margin:0 12px; background:#1b1b1e; border-radius:12px; overflow:hidden; flex-shrink:0; }
         .dm-who { display:flex; align-items:center; gap:11px; padding:10px 12px; border-bottom:1px solid rgba(255,255,255,.07); }
         .dm-av { width:34px; height:34px; border-radius:50%; background:#2c2c31; border:1px solid rgba(255,255,255,.1); color:#f2f2f7; font-weight:700; font-size:.8rem; display:flex; align-items:center; justify-content:center; flex-shrink:0; letter-spacing:.3px; }
         .dm-who-text { display:flex; flex-direction:column; min-width:0; }
@@ -829,7 +830,7 @@
         .dm-who-text small { font-size:.7rem; color:#8d8d97; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .dm-login::before { display:none !important; }
         .dm-login .ic-out { display:none; } .dm-login.out .ic-in { display:none; } .dm-login.out .ic-out { display:inline-flex; }
-        .side-drawer .drawer-footer { display:flex; flex-direction:column; gap:3px; border-top:none; text-align:center; padding:10px 20px 4px; font-size:.66rem; color:#55555e; }
+        .side-drawer .drawer-footer { display:flex; flex-direction:column; gap:3px; margin-top:auto; border-top:none; text-align:center; padding:14px 20px 10px; font-size:.66rem; color:#55555e; }
 
         /* ══ DESKTOP / LAPTOP LAYOUT ══
            Only applies to wide screens used with a mouse or trackpad. Phones and tablets
@@ -842,7 +843,7 @@
             .side-drawer { transform:none !important; transition:none !important; width:var(--side); z-index:9999; padding-bottom:0; border-right:1px solid var(--border-dim); box-shadow:none; }
             .side-drawer .drawer-header { padding-top:22px; }
             .side-drawer .drawer-menu { flex:1 1 auto; }     /* tall, steady screen: account card sits at the bottom of the panel */
-            .side-drawer .drawer-footer { padding-bottom:12px; }
+            .side-drawer .drawer-footer { padding-bottom:14px; }
             .header-action-btn[onclick="openDrawer()"] { display:none !important; }
             /* pages: centred, comfortable width, no room reserved for a bottom bar */
             #homeView, #subjectDetailView, #materialsView { max-width:1240px; margin:0 auto; padding-bottom:40px; }
@@ -892,11 +893,12 @@
             </div>
         </div></div>
     </div>
+    <div class="dm-sec-title dm-acc-title" id="dmAccTitle">Account</div>
     <div class="dm-account">
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.15</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.19</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1811,6 +1813,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // ── Drawer ─────────────────────────────────────────────────────────────────────
 function _dmTidy() { document.querySelectorAll('#sideDrawer .dm-sec').forEach(sec => { let first = true, any = false; sec.querySelectorAll(':scope > .dm-group > .drawer-menu-item').forEach(b => { const vis = getComputedStyle(b).display !== 'none'; b.classList.toggle('dm-first', vis && first); if (vis) { first = false; any = true; } }); sec.style.display = any ? '' : 'none'; }); }
 (function () { const go = () => { _dmTidy(); new MutationObserver(() => requestAnimationFrame(_dmTidy)).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); })();
+function _netOr(m) { return navigator.onLine === false ? 'Internet connection is required. Please connect to the internet and try again.' : m; }
 function openDrawer()  { _dmTidy(); _el('sideDrawer').classList.add('open');    _el('drawerOverlay').classList.add('open'); }
 function closeDrawer() { _el('sideDrawer').classList.remove('open'); _el('drawerOverlay').classList.remove('open'); }
 
@@ -2484,7 +2487,7 @@ async function saveSubject(event) {
     }
     tx.oncomplete = () => { _invalidateMaterials(); closeAddSubjectModal(); loadSubjects(); if (currentView === 'materials') loadMaterials(); };
     tx.addEventListener('complete', () => { _savingSubject = false; });
-    tx.onabort    = () => { _savingSubject = false; alert('Save failed. Your device storage may be full.'); };
+    tx.onabort    = () => { _savingSubject = false; alert(_netOr('Save failed. Your device storage may be full.')); };
 }
 
 function editSubject(id) {
@@ -3034,7 +3037,7 @@ async function _checkShareInbox() {
         const q = params.toString();
         history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash);
     }
-    if (flag === 'error') { showInfoDialog('Import Failed', 'The shared files could not be received. Your device storage may be full.'); return; }
+    if (flag === 'error') { showInfoDialog('Import Failed', _netOr('The shared files could not be received. Your device storage may be full.')); return; }
     if (!('caches' in window)) return;
     const cache = await caches.open(SHARE_CACHE);
     const requests = (await cache.keys()).sort((a, b) => a.url.localeCompare(b.url, undefined, { numeric: true }));
@@ -3194,7 +3197,7 @@ async function createShareSubject() {
         _invalidateMaterials();
         loadSubjects();
     } catch (err) {
-        showInfoDialog('Could Not Add Subject', 'Your device storage may be full.');
+        showInfoDialog('Could Not Add Subject', _netOr('Your device storage may be full.'));
     } finally {
         _shareCreating = false;
     }
@@ -3253,7 +3256,7 @@ async function confirmShareImport() {
         }
     } catch (err) {
         console.error('Share import failed:', err);
-        showInfoDialog('Import Failed', 'Nothing was saved. Your device storage may be full.');
+        showInfoDialog('Import Failed', _netOr('Nothing was saved. Your device storage may be full.'));
     } finally {
         _shareBusy = false;
         _updateShareButton();
@@ -3581,7 +3584,7 @@ async function _saveFiles(type, inputId, namePrefix, closeModal, what) {
         closeModal();
     } catch (err) {
         console.error('Upload failed:', err);
-        showInfoDialog('Upload Failed', 'Not every file was saved. Your device storage may be full.');
+        showInfoDialog('Upload Failed', _netOr('Not every file was saved. Your device storage may be full.'));
     } finally {
         _savingFiles = false;
         _contentChanged();
