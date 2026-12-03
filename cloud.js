@@ -60,6 +60,8 @@
   const mb = n => (n / 1048576).toFixed(n >= 10485760 ? 0 : 1) + ' MB';
   const online = () => navigator.onLine !== false;
   // turn server refusals into plain words
+  // a request that gets no answer must not freeze every later save: give up after a while with a clear message
+  const tmo = (p, ms) => { let t; return Promise.race([Promise.resolve(p), new Promise((_, rej) => { t = setTimeout(() => rej(fail('The server did not answer. Check your internet connection and try again.')), ms); })]).finally(() => clearTimeout(t)); };
   const why = e => {
     const m = (e && e.message) || String(e || '');
     if (/row-level security|permission denied|not allowed/i.test(m)) return "You don't have permission to do that.";
@@ -195,7 +197,7 @@
   async function putThumb(path, blob) {
     try {
       const t = await makeThumb(blob);
-      await sb.storage.from(BUCKET).upload(thumbPathOf(path), t, { contentType: 'image/webp', upsert: true, cacheControl: '31536000' });
+      await tmo(sb.storage.from(BUCKET).upload(thumbPathOf(path), t, { contentType: 'image/webp', upsert: true, cacheControl: '31536000' }), 20000);   // the thumbnail may be late, never blocking
       return true;
     } catch (e) { return false; }     // a missing thumbnail is never fatal: the app falls back to the full picture
   }
@@ -208,7 +210,7 @@
       if (blob.size > MAX_FILE) throw fail('File is larger than 50 MB (' + Math.round(blob.size / 1048576) + ' MB). Compress it and try again.');
       const ext = EXT[blob.type] || (blob.type.split('/')[1] || 'bin').replace(/[^a-z0-9]/gi, '');
       const path = folder + '/' + rand() + '.' + ext;
-      const { error } = await sb.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || 'application/octet-stream', upsert: false, cacheControl: '31536000' });
+      const { error } = await tmo(sb.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || 'application/octet-stream', upsert: false, cacheControl: '31536000' }), 45000 + Math.round(blob.size / 20));
       if (error) throw fail('Upload failed: ' + why(error));
       if (THUMB_OK.test(path) && blob.size > 30000) await putThumb(path, blob);
       prog.done++; prog.bytes += blob.size; progRender();
@@ -347,15 +349,16 @@
     const main = k === 'main';
     const working = main || (k === 'admin' && !role.must_change);
     CloudDB.role = role; CloudDB.isMain = main; CloudDB.isAdmin = working;
-    CloudDB.perms = { add: main || (working && !!role.add), addsubject: main || (working && (role.add_subject != null ? !!role.add_subject : !!role.add)), edit: main || (working && !!role.edit), delete: main || (working && !!role.delete), request: !main && working && !!role.request };
+    CloudDB.perms = { add: main || (working && !!role.add), addsubject: main || (working && (role.add_subject != null ? !!role.add_subject : !!role.add)), editsubject: main || (working && (role.edit_subject != null ? !!role.edit_subject : !!role.edit)), edit: main || (working && !!role.edit), delete: main || (working && !!role.delete), request: !main && working && !!role.request };
     CloudDB.limited = working && !main && role.all_subjects === false;
     CloudDB.mySubjects = new Set((role.subject_ids || []).map(Number));
-    CloudDB.canSettings = main || (working && !!role.edit && role.all_subjects !== false);
+    CloudDB.canSettings = main || (working && CloudDB.perms.editsubject && role.all_subjects !== false);
     html.classList.toggle('visitor', !working);
     html.classList.toggle('not-main', !main);
     html.classList.toggle('no-add', !CloudDB.perms.add);
     html.classList.toggle('no-addsubject', !CloudDB.perms.addsubject);
     html.classList.toggle('no-edit', !CloudDB.perms.edit);
+    html.classList.toggle('no-editsubject', !CloudDB.perms.editsubject);
     html.classList.toggle('no-delete', !CloudDB.perms.delete);
     html.classList.toggle('limited', CloudDB.limited);
   }
@@ -412,6 +415,7 @@
     roleBusy = true;
     try {
       const { data: { session } } = await sb.auth.getSession();
+      const prevKind = CloudDB.role && CloudDB.role.kind;
       const before = JSON.stringify([CloudDB.role.kind, CloudDB.role.must_change, CloudDB.perms, [...CloudDB.mySubjects], CloudDB.limited]);
       const role = await loadRole(session);
       if (role.gone) { await dropDevice(role); return; }
@@ -419,7 +423,7 @@
       const after = JSON.stringify([CloudDB.role.kind, CloudDB.role.must_change, CloudDB.perms, [...CloudDB.mySubjects], CloudDB.limited]);
       if (before !== after) {
         fireChange();
-        window.dispatchEvent(new CustomEvent('cloud-role', { detail: { role } }));
+        window.dispatchEvent(new CustomEvent('cloud-role', { detail: { role, prev: prevKind } }));
       }
     } catch (e) { /* offline or busy: keep what we have */ }
     finally { roleBusy = false; }
@@ -427,6 +431,18 @@
   setInterval(() => { if (document.visibilityState === 'visible') CloudDB.refreshRole(); }, 60000);
   // a suspended account that the Main Admin has restored: tell the person, who then logs in again
   let restoredBusy = false;
+  // anything in the Trash for more than 30 days is removed for good (checked once a day, by the Main Admin's app)
+  CloudDB.purgeOldTrash = async function () {
+    if (!CloudDB.isMain || !online()) return;
+    try {
+      const last = Number(localStorage.getItem('smTrashPurge')) || 0;
+      if (Date.now() - last < 864e5) return;
+      const { data, error } = await sb.rpc('trash_purge_old');
+      if (error) return;
+      origSet.call(localStorage, 'smTrashPurge', String(Date.now()));
+      if (data && data.length) removeFiles(data);
+    } catch (e) { /* try again next time */ }
+  };
   CloudDB.checkRestored = async function () {
     if (restoredBusy || !online() || CloudDB.email) return;
     let m = null; try { m = JSON.parse(localStorage.getItem(SUSP_KEY) || 'null'); } catch (e) {}
@@ -454,6 +470,12 @@
     if (!online()) { CloudDB.inviteError = 'Internet connection is required to open this invitation. Please connect to the internet and open the link again.'; return; }
     u.searchParams.delete('invite');
     try { history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}
+    // someone who is already logged in here (and has finished setting up) is asked before being replaced by the invited person
+    const cur = storedSession();
+    if (cur && cur.user && !CloudDB.skipInviteAsk) {
+      let unfinished = false; try { const c = JSON.parse(localStorage.getItem(ROLE_KEY) || 'null'); unfinished = !!(c && c.role && c.role.must_change); } catch (e) {}
+      if (!unfinished) { CloudDB.inviteAsk = { email: (cur.user.email || '').toLowerCase(), code: tok }; return; }
+    }
     try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
     wipeLocalLogin();
     const expired = 'This invitation link has expired or was already used. Please ask the Main Admin for a new one.';
@@ -487,10 +509,13 @@
         } else session = storedSession();
       } catch (e) { session = storedSession(); }
       CloudDB.email = session && session.user ? (session.user.email || '').toLowerCase() : null;
+      let prevSaved = null; try { const c = JSON.parse(localStorage.getItem(ROLE_KEY) || 'null'); prevSaved = c && session && c.uid === session.user.id ? c.role.kind : null; } catch (e) {}
       const first = await loadRole(session);
+      if (first.kind === 'admin' && (prevSaved === 'revoked' || prevSaved === 'suspended')) CloudDB.restoredFrom = prevSaved;   // restored while this device was closed
       if (first.gone) { await dropDevice(first); return; }
       applyRole(first);
       if (CloudDB.isAdmin && online()) sb.rpc('touch_admin').then(() => {}, () => {});
+      if (CloudDB.isMain) setTimeout(() => CloudDB.purgeOldTrash(), 4000);
       let seen = null; try { seen = localStorage.getItem('smSettingsSeen'); } catch (e) {}
       if (!online()) return;
       if (seen) {
@@ -538,6 +563,13 @@
   function wipeLocalLogin() {
     try { Object.keys(localStorage).filter(k => /^sb-.*-auth-token/.test(k) || k === ROLE_KEY).forEach(k => origRemove.call(localStorage, k)); } catch (e) {}
   }
+  // log this device out, then open the invitation link (used after the person agrees to be replaced)
+  CloudDB.switchToInvite = async code => {
+    loggingOut = true;
+    try { await Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+    wipeLocalLogin();
+    location.href = location.pathname + '?invite=' + encodeURIComponent(code);
+  };
   CloudDB.logout = async () => {
     loggingOut = true;
     try { await Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise(r => setTimeout(r, 2500))]); } catch (e) { /* ignore: we wipe it ourselves below */ }
@@ -566,6 +598,10 @@
       this._inflight = 0; this._done = false; this._needBump = false;
     }
     objectStore(name) { return new Store(this, name); }
+    // the app also listens with addEventListener('complete' | 'abort' | 'error'), like a real IndexedDB transaction
+    addEventListener(type, fn) { (this._ls || (this._ls = {}))[type] = (this._ls[type] || []).concat(fn); }
+    removeEventListener(type, fn) { if (this._ls && this._ls[type]) this._ls[type] = this._ls[type].filter(f => f !== fn); }
+    _emit(type) { ((this._ls && this._ls[type]) || []).forEach(f => { try { f({ target: this, type }); } catch (e) { console.error(e); } }); }
     abort() { this._abort(fail('Transaction aborted')); }
     _begin() { this._inflight++; }
     _end() {
@@ -576,6 +612,7 @@
         this._done = true;
         if (this._needBump && CloudDB.isMain) { try { await sb.rpc('bump_sequences'); } catch (e) {} }
         if (this.oncomplete) try { this.oncomplete({ target: this }); } catch (e) { console.error(e); }
+        this._emit('complete');
       }, 0);
     }
     _abort(err) {
@@ -586,6 +623,7 @@
       if (online()) loadCaches().then(ch => ch && fireChange()).catch(() => {}); // drop optimistic changes that did not reach the server
       if (this.onerror) try { this.onerror({ target: this }); } catch (e) {}
       if (this.onabort) try { this.onabort({ target: this }); } catch (e) {}
+      this._emit('error'); this._emit('abort');
       try { window.dispatchEvent(new CustomEvent('cloud-error', { detail: err })); } catch (e) {}
     }
   }
@@ -660,7 +698,7 @@
       return this._req(() => enqueue(() => (this.name === 'subjects' ? putSubject(rec, isAdd, tx, prep) : putContent(rec, isAdd, tx, prep))), true);
     }
     async _delete(id) {
-      const toTrash = !CloudDB.isMain && !CloudDB.role.legacy;   // everyone except the Main Admin: trash, not gone for good
+      const toTrash = !CloudDB.role.legacy;   // everything deleted waits in the Trash for 30 days (the Main Admin's too)
       if (this.name === 'subjects') {
         const paths = [(meta.subjects.get(id) || {}).path];
         content.forEach(c => { if (c.subjectId === id) paths.push((meta.content.get(c.id) || {}).path); });
@@ -728,12 +766,12 @@
     };
     let newId = id;
     if (id === undefined || id === null) {
-      const { data, error } = await sb.from('subjects').insert(row).select('*').single();
+      const { data, error } = await tmo(sb.from('subjects').insert(row).select('*').single(), 30000);
       if (error) { if (isData(image)) removeFiles([path]); throw fail('Could not save subject: ' + why(error)); }
       subjects.set(data.id, subjectFromRow(data)); newId = data.id;
     } else {
       if (!subjects.has(id)) tx._needBump = true;
-      const { data, error } = await sb.from('subjects').upsert(Object.assign({ id }, row)).select('*').single();
+      const { data, error } = await tmo(sb.from('subjects').upsert(Object.assign({ id }, row)).select('*').single(), 30000);
       if (error) { if (isData(image)) removeFiles([path]); throw fail('Could not save subject: ' + why(error)); }
       subjects.set(id, subjectFromRow(data));
     }
@@ -756,16 +794,16 @@
     };
     let newId = id;
     if (id === undefined || id === null) {
-      const { data, error } = await sb.from('content').insert(row).select('*').single();
+      const { data, error } = await tmo(sb.from('content').insert(row).select('*').single(), 30000);
       if (error) { if (uploaded) removeFiles([path]); throw fail('Could not save: ' + why(error)); }
       content.set(data.id, contentFromRow(data)); newId = data.id;
     } else {
       if (!content.has(id)) tx._needBump = true;
-      const { data, error } = await sb.from('content').upsert(Object.assign({ id }, row)).select('*').single();
+      const { data, error } = await tmo(sb.from('content').upsert(Object.assign({ id }, row)).select('*').single(), 30000);
       if (error) { if (uploaded) removeFiles([path]); throw fail('Could not save: ' + why(error)); }
       content.set(id, contentFromRow(data));
     }
-    if (oldPath && oldPath !== path) removeFiles([oldPath]);
+    // a replaced file is kept: the server moves it to the Trash (30 days) so it can be restored
     return newId;
   }
 

@@ -88,10 +88,12 @@
     html.not-main .main-only{display:none!important}
     html.not-main #importDirectBtn,html.not-main #exportAccordionBtn,html.not-main #exportSubmenu{display:none!important}
     html.no-add button[onclick="openAddContentMenu()"],html.no-addsubject [data-testid="header-add-btn"]{display:none!important}
-    html.no-edit #headerPencilBtn,html.no-edit #matPencilBtn,html.no-edit .detail-overlay-btn[title="Edit subject"],
-    html.no-edit .drag-handle,html.no-edit .drag-handle-card,html.no-edit .subject-actions,
-    html.no-edit .edit-action-panel > *:not([onclick^="downloadContent"]):not(.edit-panel-rename-row),
-    html.no-edit .mat-edit-panel > *:not([onclick*="downloadContent"]){display:none!important}
+    html.no-editsubject #headerPencilBtn,html.no-editsubject .detail-overlay-btn[title="Edit subject"],
+    html.no-editsubject .drag-handle-card,html.no-editsubject .subject-actions{display:none!important}
+    html.no-edit #matPencilBtn,html.no-edit .drag-handle,
+    html.no-edit .edit-action-panel > *:not([onclick^="downloadContent"]):not(.edit-panel-rename-row):not(label.edit-panel-btn),
+    html.no-edit .mat-edit-panel > *:not([onclick*="downloadContent"]):not(label.edit-panel-btn):not([onclick*="openCopyMaterialModal"]){display:none!important}
+    html.no-add .edit-action-panel > label.edit-panel-btn,html.no-add .mat-edit-panel > label.edit-panel-btn,html.no-add .mat-edit-panel > [onclick*="openCopyMaterialModal"]{display:none!important}
     html.no-delete .content-action-btn.delete,html.no-delete .material-action-btn.delete,html.no-delete .content-select-action-btn.delete{display:none!important}
     html.foreign button[onclick="openAddContentMenu()"],html.foreign .detail-overlay-btn[title="Edit subject"],
     html.foreign .drag-handle,html.foreign .drag-handle-card,html.foreign .content-action-btn.delete,
@@ -127,8 +129,10 @@
       '<label class="am-label">New password</label><input class="am-input" type="password" id="amPw1" autocomplete="new-password">' +
       '<label class="am-label">Repeat password</label><input class="am-input" type="password" id="amPw2" autocomplete="new-password">' +
       '<div id="amPwErr" style="color:#ef5350;font-size:.85rem;margin-top:10px;display:none"></div>' +
-      '<button class="am-btn pri" id="amPwGo" style="width:100%;margin-top:16px;min-height:46px">Save password</button></div>';
+      '<button class="am-btn pri" id="amPwGo" style="width:100%;margin-top:16px;min-height:46px">Save password</button>' +
+      '<button class="am-btn" id="amPwOther" style="width:100%;margin-top:10px;min-height:42px">Not you? Log in with a different account</button></div>';
     document.body.appendChild(m);
+    $(m, '#amPwOther').onclick = () => D.logout();
     $(m, '#amPwGo').onclick = async () => {
       const a = $(m, '#amPw1').value, b = $(m, '#amPw2').value, err = $(m, '#amPwErr'), btn = $(m, '#amPwGo');
       err.style.display = 'none';
@@ -192,6 +196,7 @@
       if (tab === 'admins') state.admins = await q('admins', x => x.order('created_at', { ascending: true }));
       if (tab === 'requests') { await sb.rpc('my_role'); state.reqs = await q('admin_requests', x => x.order('created_at', { ascending: false }).limit(60)); }
       if (tab === 'history') state.hist = await q('audit_log', x => x.order('id', { ascending: false }).limit(150));
+      if (tab === 'trash') { try { const { data: old } = await sb.rpc('trash_purge_old'); if (old && old.length) D.removePaths(old.concat(old.map(p => D.thumbPathOf ? D.thumbPathOf(p) : null).filter(Boolean))); } catch (e) { /* older server: skip */ } }
       if (tab === 'trash') state.trash = await q('trash', x => x.order('deleted_at', { ascending: false }).limit(100));
     } catch (e) { state.err = missing(e) ? NOT_INSTALLED : netWords(e.message); }
   }
@@ -201,7 +206,7 @@
     request_made: 'asked to add', request_approved: 'approved the request for', request_rejected: 'rejected the request for', request_withdrawn: 'withdrew the request for',
     admin_added: 'added admin', admin_revoked: 'revoked', admin_reinstated: 'made an admin again:', admin_suspended: 'suspended', admin_restored: 'restored', admin_removed: 'removed',
     permissions_changed: 'changed the permissions of', password_set: 'chose a new password', password_reset: 'reset the password of',
-    material_added: 'added material', material_renamed: 'renamed material', material_deleted: 'deleted material', subject_added: 'added subject', subject_renamed: 'renamed subject', subject_deleted: 'deleted subject',
+    material_added: 'added material', material_renamed: 'renamed material', material_replaced: 'replaced the file of', material_deleted: 'deleted material', subject_added: 'added subject', subject_renamed: 'renamed subject', subject_deleted: 'deleted subject',
     restored_from_trash: 'restored from trash:', purged_from_trash: 'deleted for good:',
   };
 
@@ -221,7 +226,7 @@
       const pend = state.tab === 'requests' ? state.reqs.filter(r => r.status === 'pending').length : (D.role.pending || 0);
       const bd = $(m, '[data-b="requests"]'); if (bd) { bd.textContent = pend; bd.style.display = pend ? 'inline-block' : 'none'; }
       D.role.pending = pend; syncDrawer();
-      label.textContent = ({ admins: 'Everyone who can manage the material', requests: 'Requests from other admins', history: 'A private record of what happens', trash: 'Deleted by other admins - restore or remove for good' })[state.tab];
+      label.textContent = ({ admins: 'Everyone who can manage the material', requests: 'Requests from other admins', history: 'A private record of what happens', trash: 'Deleted and replaced items wait here for 30 days' })[state.tab];
       if (state.err) { list.innerHTML = '<div class="am-warn">' + esc(state.err) + '</div>'; foot.innerHTML = '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="amClose" style="flex:1">Close</button></div>'; $(foot, '#amClose').onclick = () => closeSheet(m); return; }
       ({ admins: renderAdmins, requests: renderRequests, history: renderHistory, trash: renderTrash })[state.tab]();
     }
@@ -277,17 +282,17 @@
       footer(null);
     }
     function renderTrash() {
-      list.innerHTML = state.trash.length ? '' : '<div class="am-empty">The trash is empty.<br>When another admin deletes something, it waits here.</div>';
+      list.innerHTML = state.trash.length ? '' : '<div class="am-empty">The trash is empty.<br>Anything deleted or replaced waits here for 30 days.</div>';
       state.trash.forEach(t => {
         const el = document.createElement('div'); el.className = 'am-hist';
-        el.innerHTML = '<b>' + esc(t.title || '(untitled)') + '</b> <span class="am-chip">' + (t.kind === 'subject' ? 'Subject' : 'Material') + '</span>' +
-          '<small>' + (t.kind === 'content' && t.subject_title ? 'in ' + esc(t.subject_title) + ' · ' : '') + 'deleted by ' + esc(t.deleted_by_name || '?') + ' · ' + fmt(t.deleted_at) + '</small>' +
+        el.innerHTML = '<b>' + esc(t.title || '(untitled)') + '</b> <span class="am-chip">' + (t.kind === 'subject' ? 'Subject' : t.kind === 'file' ? 'Replaced file' : 'Material') + '</span>' +
+          '<small>' + (t.kind !== 'subject' && t.subject_title ? 'in ' + esc(t.subject_title) + ' · ' : '') + (t.kind === 'file' ? 'replaced by ' : 'deleted by ') + esc(t.deleted_by_name || '?') + ' · ' + fmt(t.deleted_at) + ' · ' + Math.max(0, 30 - Math.floor((Date.now() - new Date(t.deleted_at).getTime()) / 864e5)) + ' days left</small>' +
           '<div class="am-row2"><button class="am-btn red" data-del>Delete for good</button><button class="am-btn grn" data-res>Restore</button></div>';
         $(el, '[data-res]').onclick = async () => {
           const { error } = await sb.rpc('trash_restore', { p_id: t.id }); if (error) { info('Could not restore', rpcErr(error)); return; }
           try { await D.refresh(); } catch (e) {} window.dispatchEvent(new Event('cloud-data')); D.ui.flashPill('Restored', 2000); render();
         };
-        $(el, '[data-del]').onclick = () => confirmBox('Delete for good', 'This permanently deletes "' + (t.title || 'this item') + '" and its files. It cannot be undone.', 'Delete', async () => {
+        $(el, '[data-del]').onclick = () => confirmBox('Delete for good', 'This permanently deletes "' + (t.title || 'this item') + '"' + (t.kind === 'file' ? ' (the old file)' : ' and its files') + '. It cannot be undone.', 'Delete', async () => {
           const { data, error } = await sb.rpc('trash_purge', { p_id: t.id }); if (error) { info('Could not delete', rpcErr(error)); return; }
           const paths = data || []; D.removePaths(paths.concat(paths.map(p => D.thumbPathOf ? D.thumbPathOf(p) : null).filter(Boolean))); render();
         });
@@ -336,7 +341,7 @@
   // ── add / edit an admin ───────────────────────────────────────────────
   const genPassword = () => { const c = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let p = ''; const r = crypto.getRandomValues(new Uint32Array(12)); r.forEach(x => { p += c[x % c.length]; }); return p; };
   const redirectUrl = () => location.origin + location.pathname.replace(/[^/]*$/, '');
-  const PRESETS = { trial: { addsub: true, add: true, edit: false, delete: false, request: false }, full: { addsub: true, add: true, edit: true, delete: true, request: true } };
+  const PRESETS = { trial: { addsub: true, add: true, editsub: false, edit: false, delete: false, request: false }, full: { addsub: true, add: true, editsub: true, edit: true, delete: true, request: true } };
 
   // neutral picture shown when a subject has no cover, or its cover cannot be loaded (no emoji, so it looks the same everywhere)
   const PH = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="#26262b"/><path d="M13 14h9c1.7 0 2 .6 2 2v18c0-1-.8-2-2-2h-9zM35 14h-9c-1.7 0-2 .6-2 2v18c0-1 .8-2 2-2h9z" fill="none" stroke="#7d7d86" stroke-width="2" stroke-linejoin="round"/></svg>');
@@ -355,7 +360,7 @@
     const list = $(m, '.home-select-sheet-list'), foot = $(m, '.home-select-sheet-footer'), label = $(m, '.home-select-sheet-label');
     label.textContent = edit ? a.name + ' · ' + shw(a.email) : 'Choose how they get in and what they may do';
     const f = { method: 'invite', pw: genPassword(), preset: edit ? a.preset : 'trial', all: edit ? a.all_subjects : true, subs: new Set(edit ? a.subject_ids : []), name: edit ? a.name : (req ? req.name : ''), email: edit ? a.email : (req && !D.isPhoneId(req.email) ? req.email : ''), kind: req && D.isPhoneId(req.email) ? 'phone' : 'email', phone: req && D.isPhoneId(req.email) ? shw(req.email).replace('+91 ', '') : '',
-      addsub: edit ? (a.can_add_subject != null ? a.can_add_subject : a.can_add) : true, add: edit ? a.can_add : true, editp: edit ? a.can_edit : false, del: edit ? a.can_delete : false, request: edit ? a.can_request : false };
+      addsub: edit ? (a.can_add_subject != null ? a.can_add_subject : a.can_add) : true, add: edit ? a.can_add : true, editsub: edit ? (a.can_edit_subject != null ? a.can_edit_subject : a.can_edit) : false, editp: edit ? a.can_edit : false, del: edit ? a.can_delete : false, request: edit ? a.can_request : false };
     const subjects = D.subjectList();
     imgFallback(list);
     function draw() {
@@ -369,7 +374,7 @@
             ? '<p class="am-note"><b>Recommended.</b> You get a link to send them. They open it and choose their own password, so you never handle it.</p>'
             : '<p class="am-note">You create the login using their email or mobile number and a temporary password. They must choose a new password the first time they log in.</p><div class="am-row2" style="margin-top:6px"><input class="am-input" id="fmPw" value="' + esc(f.pw) + '" style="flex:3"><button class="am-btn" id="fmGen" style="flex:1">New</button></div>')) +
         '<label class="am-label">Permissions</label><div class="am-seg">' + ['trial:Trial', 'full:Full', 'custom:Custom'].map(x => { const [k, t] = x.split(':'); return '<button data-p="' + k + '" class="' + (f.preset === k ? 'on' : '') + '">' + t + '</button>'; }).join('') + '</div>' +
-        '<div style="margin-top:6px">' + sw('addsub', 'Add subjects', 'Create new subjects') + sw('add', 'Add material', 'Upload files and add notes inside subjects') + sw('editp', 'Rename and edit', 'Change titles, pictures and details') + sw('del', 'Delete', 'Remove subjects or material (goes to your Trash)') + sw('request', 'Request new admins', 'Suggest people for you to approve') + '</div>' +
+        '<div style="margin-top:6px">' + sw('addsub', 'Add subjects', 'Create new subjects') + sw('add', 'Add material', 'Upload files and notes, and replace files (the old file goes to Trash)') + sw('editsub', 'Edit subject', 'Change a subject\'s picture, name and info') + sw('editp', 'Edit materials', 'Rename materials and edit notes') + sw('del', 'Delete', 'Remove subjects or material (goes to your Trash)') + sw('request', 'Request new admins', 'Suggest people for you to approve') + '</div>' +
         '<label class="am-label">Subjects</label><div class="am-seg"><button data-s="all" class="' + (f.all ? 'on' : '') + '">All subjects</button><button data-s="some" class="' + (!f.all ? 'on' : '') + '">Chosen subjects</button></div>' +
         (f.all ? '' : '<div style="margin-top:8px">' + (subjects.length ? subjects.map(s => '<div class="am-sub' + (f.subs.has(s.id) ? ' on' : '') + '" data-sid="' + s.id + '">' + '<img alt="" decoding="async" data-full="' + esc(s.image || '') + '" src="' + esc(s.image ? (D.thumbUrl(s.image) || s.image) : PH) + '">' + '<span>' + esc(s.title) + '</span><span class="am-chk">' + (f.subs.has(s.id) ? '✓' : '') + '</span></div>').join('') : '<p class="am-note">No subjects yet.</p>') + '</div>') +
         '<p class="am-note">Import and Export, approving admins, and managing other admins always stay with you alone.</p></div>';
@@ -380,7 +385,7 @@
         else if (t.id === 'fmGen') f.pw = genPassword();
         else if (t.dataset.k) { f[t.dataset.k] = !f[t.dataset.k]; f.preset = 'custom'; }
         else if (t.dataset.m) f.method = t.dataset.m;
-        else if (t.dataset.p) { f.preset = t.dataset.p; if (PRESETS[f.preset]) { const p = PRESETS[f.preset]; f.addsub = p.addsub; f.add = p.add; f.editp = p.edit; f.del = p.delete; f.request = p.request; f.all = true; } }
+        else if (t.dataset.p) { f.preset = t.dataset.p; if (PRESETS[f.preset]) { const p = PRESETS[f.preset]; f.addsub = p.addsub; f.add = p.add; f.editsub = p.editsub; f.editp = p.edit; f.del = p.delete; f.request = p.request; f.all = true; } }
         else if (t.dataset.s) { f.all = t.dataset.s === 'all'; if (!f.all) f.preset = 'custom'; }
         else if (t.dataset.sid) { const id = Number(t.dataset.sid); f.subs.has(id) ? f.subs.delete(id) : f.subs.add(id); }
         draw();
@@ -395,10 +400,10 @@
       if (!edit) { const got = rdId(list, 'fm', f.kind); if (got.err) { info('Mobile number', got.err); return; } loginId = got.id; }
       if (!f.all && f.subs.size === 0) { info('Choose subjects', 'Pick at least one subject, or switch to "All subjects".'); return; }
       const btn = $(foot, '#fmGo'); btn.disabled = true; const label0 = btn.textContent; btn.textContent = 'Working...';
-      const flags = { can_add_subject: f.addsub, can_add: f.add, can_edit: f.editp, can_delete: f.del, can_request: f.request, all_subjects: f.all, subject_ids: [...f.subs] };
+      const flags = { can_add_subject: f.addsub, can_add: f.add, can_edit_subject: f.editsub, can_edit: f.editp, can_delete: f.del, can_request: f.request, all_subjects: f.all, subject_ids: [...f.subs] };
       try {
         if (edit) {
-          const { error } = await sb.rpc('set_admin_permissions', { p_id: a.id, p_preset: f.preset, p_add: f.add, p_add_subject: f.addsub, p_edit: f.editp, p_delete: f.del, p_request: f.request, p_all: f.all, p_subjects: [...f.subs] });
+          const { error } = await sb.rpc('set_admin_permissions', { p_id: a.id, p_preset: f.preset, p_add: f.add, p_add_subject: f.addsub, p_edit_subject: f.editsub, p_edit: f.editp, p_delete: f.del, p_request: f.request, p_all: f.all, p_subjects: [...f.subs] });
           if (error) throw new Error(rpcErr(error));
           closeSheet(m); D.ui.flashPill('Saved', 1800); if (D._amRender) D._amRender();
         } else {
@@ -479,6 +484,11 @@
     syncDrawer(); markForeign();
     const r = D.role; lastKind = r.kind;
     if (D.inviteError) { info('Invitation link', D.inviteError); D.inviteError = null; }
+    if (D.inviteAsk) {
+      const ask = D.inviteAsk; D.inviteAsk = null;
+      try { showConfirmDialog('Open this invitation?', 'You are logged in here as ' + shw(ask.email) + '. Opening the invitation logs that account out on this device and signs in the invited person. Continue?', 'Continue', () => D.switchToInvite(ask.code)); } catch (e) {}
+    }
+    if (D.restoredFrom && r.kind === 'admin' && !r.must_change) { info('Access restored', 'Your admin access has been restored. Welcome back.'); D.restoredFrom = null; }
     if (r.kind === 'admin' && r.must_change) { passwordModal(); return; }
     if (r.kind === 'suspended') info('Account suspended', 'Your account is suspended. Please contact the Main Admin.');
     if (r.kind === 'revoked') info('No admin access', 'Your admin access has been removed. You can still read everything as a visitor.');
@@ -490,15 +500,15 @@
     if (D.isMain && !r.legacy) { try { const { data } = await sb.rpc('my_role'); if (data && data.pending != null) { D.role.pending = data.pending; syncDrawer(); } } catch (e) { /* ignore */ } }
   }
   let lastKind = null;
-  window.addEventListener('cloud-role', () => {
+  window.addEventListener('cloud-role', ev => {
     syncDrawer(); markForeign();
-    const r = D.role, was = lastKind; lastKind = r.kind;
+    const r = D.role, was = (ev && ev.detail && ev.detail.prev) || lastKind; lastKind = r.kind;
     if (r.kind === 'admin' && r.must_change) passwordModal();
     else if (r.kind === 'admin' && (was === 'revoked' || was === 'suspended')) info('Access restored', 'Your admin access has been restored. Welcome back.');
     else if (r.kind === 'suspended') info('Account suspended', 'Your account has been suspended. Please contact the Main Admin.');
     else if (r.kind === 'revoked') info('Admin access removed', 'Your admin access has been removed. You can still read everything.');
     else if (r.kind === 'admin') D.ui.flashPill('Your permissions were updated', 3000);
   });
-  window.AdminUI = { openManage, openRequests, syncDrawer };
+  window.AdminUI = { openManage, openRequests, syncDrawer, passwordModal };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', afterLogin); else afterLogin();
 })();
