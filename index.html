@@ -898,7 +898,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.20</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.21</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1098,7 +1098,8 @@
     <div class="modal-content">
         <div class="modal-header"><h2 class="modal-title">Admin login</h2><button class="close-btn" onclick="closeAdminLogin()"><i class="fas fa-times"></i></button></div>
         <form onsubmit="submitAdminLogin(event)">
-            <div class="form-group"><label class="form-label">Email</label><input type="email" class="form-input" id="adminEmail" autocomplete="username" required></div>
+            <div class="form-group"><div class="am-seg" id="adminIdSeg"><button type="button" data-m="email" class="on" onclick="setLoginMode('email')">Email</button><button type="button" data-m="phone" onclick="setLoginMode('phone')">Mobile</button></div></div>
+            <div class="form-group"><label class="form-label" id="adminIdLabel">Email</label><div style="display:flex;gap:8px;align-items:stretch"><span id="adminPre" style="display:none;align-items:center;padding:0 12px;background:#121212;border:1px solid #333;border-radius:10px;color:#aaa;font-weight:600">+91</span><input type="email" class="form-input" id="adminEmail" autocomplete="username" style="flex:1;min-width:0" required></div></div>
             <div class="form-group"><label class="form-label">Password</label><input type="password" class="form-input" id="adminPassword" autocomplete="current-password" required></div>
             <div id="adminLoginError" style="color:#ff6b6b;font-size:0.85rem;margin-bottom:10px;display:none;"></div>
             <button type="submit" class="btn btn-primary" id="adminLoginSubmit">Log in</button>
@@ -1785,11 +1786,26 @@ function openAdminLogin() {
     setTimeout(() => { const e = _el('adminEmail'); if (e) e.focus(); }, 150);
 }
 function closeAdminLogin() { _el('adminLoginModal').classList.remove('show'); }
+let _loginMode = 'email';
+function setLoginMode(m, keep) {
+    _loginMode = m === 'phone' ? 'phone' : 'email';
+    const e = _el('adminEmail'), ph = _loginMode === 'phone';
+    document.querySelectorAll('#adminIdSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === _loginMode));
+    e.type = ph ? 'tel' : 'email'; e.inputMode = ph ? 'numeric' : 'email'; e.placeholder = ph ? '98765 43210' : 'name@example.com'; e.maxLength = ph ? 18 : 200;
+    _el('adminIdLabel').textContent = ph ? 'Mobile number' : 'Email'; _el('adminPre').style.display = ph ? 'flex' : 'none';
+    if (!keep) e.value = '';
+}
+// used by the "account restored" popup: open the login with the person's email or number filled in
+window._fillLogin = function (id) {
+    const ph = CloudDB.isPhoneId(id); setLoginMode(ph ? 'phone' : 'email', true);
+    _el('adminEmail').value = ph ? CloudDB.show(id).replace('+91 ', '') : id;
+    setTimeout(() => { const p = _el('adminPassword'); if (p) p.focus(); }, 200);
+};
 async function submitAdminLogin(ev) {
     ev.preventDefault();
     const btn = _el('adminLoginSubmit'), err = _el('adminLoginError');
     btn.disabled = true; btn.textContent = 'Logging in...'; err.style.display = 'none';
-    try { await CloudDB.login(_el('adminEmail').value, _el('adminPassword').value); }
+    try { await CloudDB.login(_el('adminEmail').value, _el('adminPassword').value, _loginMode); }
     catch (e) { err.textContent = (e && e.message) || 'Login failed'; err.style.display = 'block'; btn.disabled = false; btn.textContent = 'Log in'; }
 }
 CloudDB.onChange = () => {

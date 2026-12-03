@@ -19,6 +19,9 @@
   const SUPABASE_URL = 'https://zljjldkcwzhszajioelb.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_m7AzH_z5XszRXlxw8J82TA_JBpezsSC';
   const ADMIN_EMAIL  = 'kedarp8494@gmail.com';
+  // A mobile number can be used instead of an email. It is kept as a hidden login ID (nothing is ever sent to it).
+  const PHONE_DOMAIN = 'phone.studymanager.in';
+  const PHONE_RE = new RegExp('^91(\\d{10})@' + PHONE_DOMAIN.replace(/\./g, '\\.') + '$', 'i');
   const BUCKET       = 'materials';
   const MAX_FILE     = 50 * 1024 * 1024;
   const UPLOAD_PARALLEL = 6;
@@ -390,6 +393,7 @@
   }
   // the account was suspended or removed: sign this device out right away and say why
   async function dropDevice(role) {
+    if (role && role.was === 'suspended') rememberSuspended(CloudDB.email);
     loggingOut = true;
     try { await Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise(r => setTimeout(r, 2000))]); } catch (e) {}
     wipeLocalLogin();
@@ -421,6 +425,26 @@
     finally { roleBusy = false; }
   };
   setInterval(() => { if (document.visibilityState === 'visible') CloudDB.refreshRole(); }, 60000);
+  // a suspended account that the Main Admin has restored: tell the person, who then logs in again
+  let restoredBusy = false;
+  CloudDB.checkRestored = async function () {
+    if (restoredBusy || !online() || CloudDB.email) return;
+    let m = null; try { m = JSON.parse(localStorage.getItem(SUSP_KEY) || 'null'); } catch (e) {}
+    if (!m || !m.id) return;
+    if (Date.now() - (m.t || 0) > 7 * 864e5) { forgetSuspended(); return; }
+    restoredBusy = true;
+    try {
+      const { data, error } = await Promise.race([sb.functions.invoke('admin-manage', { body: { action: 'account_status', email: m.id } }), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 6000))]);
+      if (!error && data && data.restored) {
+        forgetSuspended();
+        try { showConfirmDialog('Account restored', 'Your account has been restored. You can log in again now.', 'Log in', () => { openAdminLogin(); if (window._fillLogin) window._fillLogin(m.id); }); } catch (e) {}
+      }
+    } catch (e) { /* offline or slow: try again later */ }
+    finally { restoredBusy = false; }
+  };
+  setInterval(() => { if (document.visibilityState === 'visible') CloudDB.checkRestored(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') CloudDB.checkRestored(); });
+  setTimeout(() => CloudDB.checkRestored(), 2500);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') CloudDB.refreshRole(); });
 
   // An invitation link looks like  <site>/?invite=<code> (valid 7 days). The code signs the new admin in; the page then asks them to choose a password.
@@ -479,18 +503,36 @@
     return preloadPromise;
   };
 
-  CloudDB.login = async (email, password) => {
+  // 10-digit Indian mobile number from whatever was typed (+91, 91, 0, spaces and dashes are fine), or null
+  CloudDB.normPhone = v => { let d = String(v == null ? '' : v).replace(/\D/g, ''); if (d.length === 12 && d.startsWith('91')) d = d.slice(2); else if (d.length === 11 && d.startsWith('0')) d = d.slice(1); return /^[6-9]\d{9}$/.test(d) ? d : null; };
+  CloudDB.phoneId = d => '91' + d + '@' + PHONE_DOMAIN;
+  CloudDB.isPhoneId = e => PHONE_RE.test(String(e || ''));
+  // what to show for a login ID: the number for a mobile login, the email otherwise
+  CloudDB.show = e => { const m = PHONE_RE.exec(String(e || '')); return m ? '+91 ' + m[1].slice(0, 5) + ' ' + m[1].slice(5) : e; };
+  CloudDB.loginId = (input, mode) => {
+    const t = String(input == null ? '' : input).trim();
+    if (mode === 'phone' || (!t.includes('@') && /^[+\d\s()-]+$/.test(t))) { const d = CloudDB.normPhone(t); if (!d) throw new Error('Enter a valid 10-digit mobile number.'); return CloudDB.phoneId(d); }
+    return t;
+  };
+  // a suspended account is remembered on this device (only the login ID) so it can be told when it is restored
+  const SUSP_KEY = 'smSuspendedId';
+  function rememberSuspended(id) { try { if (id) origSet.call(localStorage, SUSP_KEY, JSON.stringify({ id: String(id).toLowerCase(), t: Date.now() })); } catch (e) {} }
+  function forgetSuspended() { try { origRemove.call(localStorage, SUSP_KEY); } catch (e) {} }
+
+  CloudDB.login = async (email, password, mode) => {
     const NO_NET = 'Internet connection is required to log in. Please connect and try again.';
+    const id = CloudDB.loginId(email, mode);
     if (!online()) throw new Error(NO_NET);
     let res;
-    try { res = await sb.auth.signInWithPassword({ email: String(email).trim(), password }); }
+    try { res = await sb.auth.signInWithPassword({ email: id, password }); }
     catch (e) { throw new Error(NO_NET); }
     const error = res.error;
     if (error && /failed to fetch|networkerror|load failed|network request failed|retryable/i.test(error.message || '')) throw new Error(NO_NET);
     if (error) {
-      if (/banned|suspend/i.test(error.message)) throw new Error('This account is suspended. Please contact the Main Admin.');
+      if (/banned|suspend/i.test(error.message)) { rememberSuspended(id); throw new Error('This account is suspended. Please contact the Main Admin.'); }
       throw error;
     }
+    forgetSuspended();
     location.reload();
   };
   function wipeLocalLogin() {

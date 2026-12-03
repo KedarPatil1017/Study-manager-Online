@@ -8,6 +8,16 @@
   const sb = D.sb;
   const { sheet, openSheet, closeSheet, esc } = D.ui;
   const $ = (r, s) => r.querySelector(s);
+  const shw = e => (D.show ? D.show(e) : e);   // a mobile login is shown as its number
+  const rdId = (root, p, kind) => {            // the login ID typed in an Email | Mobile box
+    if (kind === 'phone') { const d = D.normPhone(($(root, '#' + p + 'Phone') || {}).value); return d ? { id: D.phoneId(d) } : { err: 'Enter a valid 10-digit mobile number.' }; }
+    return { id: String((($(root, '#' + p + 'Email') || {}).value) || '').trim().toLowerCase() };
+  };
+  const idHtml = (p, kind, email, phone) =>
+    '<div class="am-seg"><button type="button" data-id="email" class="' + (kind === 'email' ? 'on' : '') + '">Email</button><button type="button" data-id="phone" class="' + (kind === 'phone' ? 'on' : '') + '">Mobile</button></div>' +
+    '<div style="margin-top:8px">' + (kind === 'phone'
+      ? '<div class="am-row2" style="margin-top:0"><span class="am-pre">+91</span><input class="am-input" id="' + p + 'Phone" type="tel" inputmode="numeric" autocomplete="off" maxlength="18" value="' + esc(phone || '') + '" placeholder="98765 43210" style="flex:1"></div>'
+      : '<input class="am-input" id="' + p + 'Email" type="email" value="' + esc(email || '') + '" placeholder="name@example.com" autocapitalize="off">') + '</div>';
   const NOT_INSTALLED = 'The admin system is not installed on the server yet. Run admin-system.sql in Supabase first.';
   const FN_MISSING = 'The server function "admin-manage" is not deployed yet.';
   const fmt = t => { if (!t) return 'never'; const d = new Date(t); return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }); };
@@ -59,7 +69,7 @@
     .am-note{font-size:.8rem;color:#999;line-height:1.45;margin-top:8px}
     .am-qr{background:#fff;padding:14px;border-radius:14px;width:190px;height:190px;margin:14px auto 8px;box-sizing:content-box}.am-qr svg{width:100%;height:100%;display:block}
     .am-box{background:#121212;border:1px solid #333;border-radius:10px;padding:12px;word-break:break-all;font-size:.82rem;color:#ddd;margin:8px 0;-webkit-user-select:text;user-select:text}
-    .am-row2{display:flex;gap:8px;margin-top:8px}.am-row2>*{flex:1}
+    .am-row2{display:flex;gap:8px;margin-top:8px}.am-row2>*{flex:1}.am-row2>.am-pre{flex:0 0 auto;display:flex;align-items:center;padding:0 12px;background:#121212;border:1px solid #333;border-radius:10px;color:#aaa;font-weight:600}
     .am-btn{padding:12px 10px;border-radius:10px;border:none;font:inherit;font-weight:600;font-size:.9rem;cursor:pointer;background:#2a2a2a;color:#ddd}
     .am-btn.pri{background:var(--accent,#4fc3f7);color:#000}.am-btn.red{background:rgba(229,57,53,.15);color:#ef5350}.am-btn.grn{background:rgba(102,187,106,.18);color:#66bb6a}
     .am-btn:disabled{opacity:.5}
@@ -153,7 +163,7 @@
         const role = D.isMain ? 'Main Admin' : (r.kind === 'admin' ? 'Admin' : r.kind === 'suspended' ? 'Suspended' : r.kind === 'revoked' ? 'No admin access' : 'Logged in');
         const ini = (name.match(/[A-Za-z0-9]+/g) || ['?']).slice(0, 2).map(w => w[0]).join('').toUpperCase();
         const set = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
-        set('dmAvatar', ini); set('dmName', name); set('dmSub', role + ' · ' + D.email);
+        set('dmAvatar', ini); set('dmName', name); set('dmSub', role + ' · ' + shw(D.email));
       }
     }
     const t = document.getElementById('adminLoginBtnText'); if (t) t.textContent = D.email ? 'Log out' : 'Admin login';
@@ -225,7 +235,7 @@
         const el = document.createElement('div'); el.className = 'home-select-sheet-item';
         el.innerHTML = '<div class="am-ava' + (a.status !== 'active' ? ' off' : '') + '">' + esc((a.name || '?').trim().charAt(0).toUpperCase()) + '</div>' +
           '<div class="home-select-sheet-item-info"><span class="home-select-sheet-item-name">' + esc(a.name) + statusChip(a) + '</span>' +
-          '<span class="home-select-sheet-item-sub">' + esc(a.email) + '</span><span class="home-select-sheet-item-sub">' + presetText(a) + ' · active ' + ago(a.last_active) + '</span></div><i class="fas fa-chevron-right" style="color:#555;font-size:.8rem"></i>';
+          '<span class="home-select-sheet-item-sub">' + esc(shw(a.email)) + '</span><span class="home-select-sheet-item-sub">' + presetText(a) + ' · active ' + ago(a.last_active) + '</span></div><i class="fas fa-chevron-right" style="color:#555;font-size:.8rem"></i>';
         el.onclick = () => adminActions(a);
         list.appendChild(el);
       });
@@ -237,7 +247,7 @@
       if (!pend.length) list.innerHTML = '<div class="am-empty">No requests waiting.</div>';
       pend.forEach(r => {
         const el = document.createElement('div'); el.className = 'am-hist';
-        el.innerHTML = '<b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(r.email) + '</span><small>Asked by ' + esc(r.requester_name || r.requester_email) + ' · ' + fmt(r.created_at) + ' · expires ' + fmt(r.expires_at) + '</small>' +
+        el.innerHTML = '<b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(shw(r.email)) + '</span><small>Asked by ' + esc(r.requester_name || shw(r.requester_email)) + ' · ' + fmt(r.created_at) + ' · expires ' + fmt(r.expires_at) + '</small>' +
           (r.reason ? '<div style="color:#bbb;margin-top:4px">“' + esc(r.reason) + '”</div>' : '') +
           '<div class="am-row2"><button class="am-btn red" data-rej>Reject</button><button class="am-btn grn" data-ok>Approve</button></div>';
         $(el, '[data-ok]').onclick = () => openForm(null, r);
@@ -250,7 +260,7 @@
       });
       if (past.length) {
         const h = document.createElement('div'); h.className = 'am-label am-pad'; h.style.margin = '6px 0 0'; h.textContent = 'Earlier'; list.appendChild(h);
-        past.forEach(r => { const el = document.createElement('div'); el.className = 'am-hist'; el.innerHTML = '<b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(r.email) + '</span> <span class="am-chip ' + (r.status === 'approved' ? 'ok' : r.status === 'rejected' ? 'bad' : '') + '">' + esc(r.status) + '</span><small>' + esc(r.requester_name || '') + ' · ' + fmt(r.decided_at || r.created_at) + (r.decision_note ? ' · “' + esc(r.decision_note) + '”' : '') + '</small>'; list.appendChild(el); });
+        past.forEach(r => { const el = document.createElement('div'); el.className = 'am-hist'; el.innerHTML = '<b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(shw(r.email)) + '</span> <span class="am-chip ' + (r.status === 'approved' ? 'ok' : r.status === 'rejected' ? 'bad' : '') + '">' + esc(r.status) + '</span><small>' + esc(r.requester_name || '') + ' · ' + fmt(r.decided_at || r.created_at) + (r.decision_note ? ' · “' + esc(r.decision_note) + '”' : '') + '</small>'; list.appendChild(el); });
       }
       footer(null);
     }
@@ -259,7 +269,7 @@
       state.hist.forEach(h => {
         const el = document.createElement('div'); el.className = 'am-hist';
         const verb = ACT[h.action] || h.action.replace(/_/g, ' ');
-        const target = h.target_name ? ' <b>' + esc(h.target_name) + '</b>' + (h.target_email ? ' <span style="color:#888">(' + esc(h.target_email) + ')</span>' : '') : '';
+        const target = h.target_name ? ' <b>' + esc(h.target_name) + '</b>' + (h.target_email ? ' <span style="color:#888">(' + esc(shw(h.target_email)) + ')</span>' : '') : '';
         const extra = [h.note ? esc(h.note) : '', h.details && h.details.was ? 'was “' + esc(h.details.was) + '”' : '', h.details && h.details.method ? esc(h.details.method) : ''].filter(Boolean).join(' · ');
         el.innerHTML = '<b>' + esc(h.actor_name || 'Someone') + '</b> ' + esc(verb) + target + '<small>' + fmt(h.at) + (extra ? ' · ' + extra : '') + '</small>';
         list.appendChild(el);
@@ -287,7 +297,7 @@
     }
     function adminActions(a) {
       const am = sheet('cloudAdminActions', a.name);
-      $(am, '.home-select-sheet-label').textContent = a.email + ' · ' + presetText(a);
+      $(am, '.home-select-sheet-label').textContent = shw(a.email) + ' · ' + presetText(a);
       const l = $(am, '.home-select-sheet-list'), f = $(am, '.home-select-sheet-footer');
       const items = [
         ['fa-sliders-h', 'Edit permissions', 'Change what they can do and which subjects', () => openForm(a)],
@@ -343,8 +353,8 @@
     const edit = !!a;
     const m = sheet('cloudAdminForm', edit ? 'Edit permissions' : (req ? 'Approve request' : 'Add admin'));
     const list = $(m, '.home-select-sheet-list'), foot = $(m, '.home-select-sheet-footer'), label = $(m, '.home-select-sheet-label');
-    label.textContent = edit ? a.name + ' · ' + a.email : 'Choose how they get in and what they may do';
-    const f = { method: 'invite', pw: genPassword(), preset: edit ? a.preset : 'trial', all: edit ? a.all_subjects : true, subs: new Set(edit ? a.subject_ids : []), name: edit ? a.name : (req ? req.name : ''), email: edit ? a.email : (req ? req.email : ''),
+    label.textContent = edit ? a.name + ' · ' + shw(a.email) : 'Choose how they get in and what they may do';
+    const f = { method: 'invite', pw: genPassword(), preset: edit ? a.preset : 'trial', all: edit ? a.all_subjects : true, subs: new Set(edit ? a.subject_ids : []), name: edit ? a.name : (req ? req.name : ''), email: edit ? a.email : (req && !D.isPhoneId(req.email) ? req.email : ''), kind: req && D.isPhoneId(req.email) ? 'phone' : 'email', phone: req && D.isPhoneId(req.email) ? shw(req.email).replace('+91 ', '') : '',
       addsub: edit ? (a.can_add_subject != null ? a.can_add_subject : a.can_add) : true, add: edit ? a.can_add : true, editp: edit ? a.can_edit : false, del: edit ? a.can_delete : false, request: edit ? a.can_request : false };
     const subjects = D.subjectList();
     imgFallback(list);
@@ -352,21 +362,22 @@
       const sw = (k, t, s) => '<div class="am-sw"><span>' + t + '<small>' + s + '</small></span><button class="am-toggle' + (f[k] ? ' on' : '') + '" data-k="' + k + '" aria-label="' + t + '"></button></div>';
       list.innerHTML = '<div class="am-pad">' +
         (edit ? '' : '<label class="am-label" style="margin-top:0">Full name</label><input class="am-input" id="fmName" value="' + esc(f.name) + '" placeholder="Their name">' +
-          '<label class="am-label">Email</label><input class="am-input" id="fmEmail" type="email" value="' + esc(f.email) + '" placeholder="name@example.com" autocapitalize="off">' +
-          '<p class="am-note">The name is only a label to help you recognise them. The email is what identifies the person.</p>' +
+          '<label class="am-label">Email or mobile number</label>' + idHtml('fm', f.kind, f.email, f.phone) +
+          '<p class="am-note">The name is only a label to help you recognise them. The email or mobile number is what identifies the person and what they log in with.</p>' +
           '<label class="am-label">How do they get in?</label><div class="am-seg"><button data-m="invite" class="' + (f.method === 'invite' ? 'on' : '') + '">Invitation link</button><button data-m="password" class="' + (f.method === 'password' ? 'on' : '') + '">Login details</button></div>' +
           (f.method === 'invite'
             ? '<p class="am-note"><b>Recommended.</b> You get a link to send them. They open it and choose their own password, so you never handle it.</p>'
-            : '<p class="am-note">You create the login using their email and a temporary password. They must choose a new password the first time they log in.</p><div class="am-row2" style="margin-top:6px"><input class="am-input" id="fmPw" value="' + esc(f.pw) + '" style="flex:3"><button class="am-btn" id="fmGen" style="flex:1">New</button></div>')) +
+            : '<p class="am-note">You create the login using their email or mobile number and a temporary password. They must choose a new password the first time they log in.</p><div class="am-row2" style="margin-top:6px"><input class="am-input" id="fmPw" value="' + esc(f.pw) + '" style="flex:3"><button class="am-btn" id="fmGen" style="flex:1">New</button></div>')) +
         '<label class="am-label">Permissions</label><div class="am-seg">' + ['trial:Trial', 'full:Full', 'custom:Custom'].map(x => { const [k, t] = x.split(':'); return '<button data-p="' + k + '" class="' + (f.preset === k ? 'on' : '') + '">' + t + '</button>'; }).join('') + '</div>' +
         '<div style="margin-top:6px">' + sw('addsub', 'Add subjects', 'Create new subjects') + sw('add', 'Add material', 'Upload files and add notes inside subjects') + sw('editp', 'Rename and edit', 'Change titles, pictures and details') + sw('del', 'Delete', 'Remove subjects or material (goes to your Trash)') + sw('request', 'Request new admins', 'Suggest people for you to approve') + '</div>' +
         '<label class="am-label">Subjects</label><div class="am-seg"><button data-s="all" class="' + (f.all ? 'on' : '') + '">All subjects</button><button data-s="some" class="' + (!f.all ? 'on' : '') + '">Chosen subjects</button></div>' +
         (f.all ? '' : '<div style="margin-top:8px">' + (subjects.length ? subjects.map(s => '<div class="am-sub' + (f.subs.has(s.id) ? ' on' : '') + '" data-sid="' + s.id + '">' + '<img alt="" decoding="async" data-full="' + esc(s.image || '') + '" src="' + esc(s.image ? (D.thumbUrl(s.image) || s.image) : PH) + '">' + '<span>' + esc(s.title) + '</span><span class="am-chk">' + (f.subs.has(s.id) ? '✓' : '') + '</span></div>').join('') : '<p class="am-note">No subjects yet.</p>') + '</div>') +
         '<p class="am-note">Import and Export, approving admins, and managing other admins always stay with you alone.</p></div>';
-      const keep = () => { const n = $(list, '#fmName'), e = $(list, '#fmEmail'), p = $(list, '#fmPw'); if (n) f.name = n.value; if (e) f.email = e.value; if (p) f.pw = p.value; };
+      const keep = () => { const n = $(list, '#fmName'), e = $(list, '#fmEmail'), ph = $(list, '#fmPhone'), p = $(list, '#fmPw'); if (n) f.name = n.value; if (e) f.email = e.value; if (ph) f.phone = ph.value; if (p) f.pw = p.value; };
       list.onclick = ev => {
-        const t = ev.target.closest('[data-k],[data-m],[data-p],[data-s],[data-sid],#fmGen'); if (!t) return; keep();
-        if (t.id === 'fmGen') f.pw = genPassword();
+        const t = ev.target.closest('[data-k],[data-m],[data-p],[data-s],[data-sid],[data-id],#fmGen'); if (!t) return; keep();
+        if (t.dataset.id) f.kind = t.dataset.id;
+        else if (t.id === 'fmGen') f.pw = genPassword();
         else if (t.dataset.k) { f[t.dataset.k] = !f[t.dataset.k]; f.preset = 'custom'; }
         else if (t.dataset.m) f.method = t.dataset.m;
         else if (t.dataset.p) { f.preset = t.dataset.p; if (PRESETS[f.preset]) { const p = PRESETS[f.preset]; f.addsub = p.addsub; f.add = p.add; f.editp = p.edit; f.del = p.delete; f.request = p.request; f.all = true; } }
@@ -379,7 +390,9 @@
     $(foot, '#fmGo').textContent = edit ? 'Save changes' : (req ? 'Approve and add' : 'Add admin');
     $(foot, '#fmCancel').onclick = () => closeSheet(m);
     $(foot, '#fmGo').onclick = async () => {
-      const n = $(list, '#fmName'), e = $(list, '#fmEmail'), p = $(list, '#fmPw'); if (n) f.name = n.value; if (e) f.email = e.value; if (p) f.pw = p.value;
+      { const n = $(list, '#fmName'), e = $(list, '#fmEmail'), ph = $(list, '#fmPhone'), p = $(list, '#fmPw'); if (n) f.name = n.value; if (e) f.email = e.value; if (ph) f.phone = ph.value; if (p) f.pw = p.value; }
+      let loginId = '';
+      if (!edit) { const got = rdId(list, 'fm', f.kind); if (got.err) { info('Mobile number', got.err); return; } loginId = got.id; }
       if (!f.all && f.subs.size === 0) { info('Choose subjects', 'Pick at least one subject, or switch to "All subjects".'); return; }
       const btn = $(foot, '#fmGo'); btn.disabled = true; const label0 = btn.textContent; btn.textContent = 'Working...';
       const flags = { can_add_subject: f.addsub, can_add: f.add, can_edit: f.editp, can_delete: f.del, can_request: f.request, all_subjects: f.all, subject_ids: [...f.subs] };
@@ -389,8 +402,8 @@
           if (error) throw new Error(rpcErr(error));
           closeSheet(m); D.ui.flashPill('Saved', 1800); if (D._amRender) D._amRender();
         } else {
-          const r = await fn({ action: 'create_admin', name: f.name, email: f.email, method: f.method, password: f.method === 'password' ? f.pw : undefined, preset: f.preset, ...flags, request_id: req ? req.id : undefined });
-          showResult({ name: f.name, email: r.email || f.email.trim().toLowerCase(), link: r.code ? redirectUrl() + '?invite=' + encodeURIComponent(r.code) : null, password: r.password });
+          const r = await fn({ action: 'create_admin', name: f.name, email: loginId, method: f.method, password: f.method === 'password' ? f.pw : undefined, preset: f.preset, ...flags, request_id: req ? req.id : undefined });
+          showResult({ name: f.name, email: r.email || loginId, link: r.code ? redirectUrl() + '?invite=' + encodeURIComponent(r.code) : null, password: r.password });
           closeSheet(m); if (D._amRender) D._amRender();
         }
       } catch (err) { info('Could not save', netWords(err.message)); btn.disabled = false; btn.textContent = label0; }
@@ -402,13 +415,13 @@
   function showResult(r) {
     const m = sheet('cloudAdminResult', r.password ? 'Login details' : 'Admin added');
     const list = $(m, '.home-select-sheet-list'), foot = $(m, '.home-select-sheet-footer');
-    $(m, '.home-select-sheet-label').textContent = r.name + ' · ' + r.email;
+    $(m, '.home-select-sheet-label').textContent = r.name + ' · ' + shw(r.email);
     const text = r.link ? 'You are invited to help manage Study Manager. Open this link and choose your password:\n' + r.link
-      : r.password ? 'Study Manager login\nEmail: ' + r.email + '\nTemporary password: ' + r.password + '\nYou will be asked to choose a new password the first time you log in.' : '';
+      : r.password ? 'Study Manager login\n' + (D.isPhoneId(r.email) ? 'Mobile: ' : 'Email: ') + shw(r.email) + '\nTemporary password: ' + r.password + '\nYou will be asked to choose a new password the first time you log in.' : '';
     list.innerHTML = '<div class="am-pad">' +
       (r.link ? '<label class="am-label" style="margin-top:0">Invitation link</label><div class="am-box">' + esc(r.link) + '</div>' : '') +
       (r.link ? '<div class="am-qr" id="amQr"></div><p class="am-note" style="text-align:center">Scan with the phone camera to open the link.</p><p class="am-note">The link works once and stays valid for 7 days. To try it yourself, open it in a private window, otherwise you will be logged out here.</p>' : '') +
-      (r.password ? '<label class="am-label" style="margin-top:0">Login (email)</label><div class="am-box">' + esc(r.email) + '</div><label class="am-label">Temporary password</label><div class="am-box">' + esc(r.password) + '</div>' : '') +
+      (r.password ? '<label class="am-label" style="margin-top:0">Login (' + (D.isPhoneId(r.email) ? 'mobile number' : 'email') + ')</label><div class="am-box">' + esc(shw(r.email)) + '</div><label class="am-label">Temporary password</label><div class="am-box">' + esc(r.password) + '</div>' : '') +
       (r.link || r.password ? '<div class="am-warn" style="margin:12px 0">' + (r.link ? 'Send it only in a private chat with the person, never in a group. Whoever opens the link first becomes this admin, and it works only once. It expires after a short time, so send it when they are ready.' : 'Share these only with the person, in a private chat. They must choose a new password at first login. This password is shown only now.') + '</div>' : '') + '</div>';
     foot.innerHTML = (text ? '<div class="am-row2" style="margin:0 0 8px"><button class="am-btn" id="rsCopy">Copy ' + (r.link ? 'link' : 'details') + '</button><button class="am-btn pri" id="rsShare">Share</button></div>' : '') + '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="rsDone" style="flex:1">Done</button></div>';
     $(foot, '#rsDone').onclick = () => closeSheet(m);
@@ -427,24 +440,32 @@
     label.textContent = 'The Main Admin decides. Nothing happens until they approve.';
     foot.innerHTML = '<button class="home-select-sheet-export-btn" id="rqGo">Send request</button><div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="rqClose" style="flex:1">Close</button></div>';
     $(foot, '#rqClose').onclick = () => closeSheet(m);
+    let rqKind = 'email', rqEmail = '', rqPhone = '';
     async function draw() {
       const { data, error } = await sb.from('admin_requests').select('*').order('created_at', { ascending: false }).limit(30);
       const mine = error ? [] : (data || []);
       list.innerHTML = '<div class="am-pad"><label class="am-label" style="margin-top:0">Full name</label><input class="am-input" id="rqName" placeholder="Their name">' +
-        '<label class="am-label">Email</label><input class="am-input" id="rqEmail" type="email" placeholder="name@example.com" autocapitalize="off">' +
+        '<label class="am-label">Email or mobile number</label><div id="rqIdBox">' + idHtml('rq', rqKind, rqEmail, rqPhone) + '</div>' +
         '<label class="am-label">Reason (optional)</label><input class="am-input" id="rqWhy" placeholder="e.g. Helps me manage Physics notes">' +
         '<p class="am-note">You can have up to 3 requests waiting. Requests expire after 7 days if nobody answers.</p></div>' +
         '<div class="am-label am-pad" style="margin:0">My requests</div>' + (mine.length ? '' : '<div class="am-empty" style="padding:18px">No requests yet.</div>');
       mine.forEach(r => {
         const el = document.createElement('div'); el.className = 'am-hist';
-        el.innerHTML = '<b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(r.email) + '</span> <span class="am-chip ' + (r.status === 'approved' ? 'ok' : r.status === 'rejected' ? 'bad' : r.status === 'pending' ? 'warn' : '') + '">' + esc(r.status) + '</span><small>' + fmt(r.created_at) + (r.decision_note ? ' · “' + esc(r.decision_note) + '”' : '') + '</small>' + (r.status === 'pending' ? '<div class="am-row2"><button class="am-btn" data-w>Withdraw</button></div>' : '');
+        el.innerHTML = '<b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(shw(r.email)) + '</span> <span class="am-chip ' + (r.status === 'approved' ? 'ok' : r.status === 'rejected' ? 'bad' : r.status === 'pending' ? 'warn' : '') + '">' + esc(r.status) + '</span><small>' + fmt(r.created_at) + (r.decision_note ? ' · “' + esc(r.decision_note) + '”' : '') + '</small>' + (r.status === 'pending' ? '<div class="am-row2"><button class="am-btn" data-w>Withdraw</button></div>' : '');
         const w = $(el, '[data-w]'); if (w) w.onclick = async () => { const { error: e2 } = await sb.rpc('withdraw_admin_request', { p_id: r.id }); if (e2) info('Could not withdraw', rpcErr(e2)); draw(); };
         list.appendChild(el);
       });
       if (error && missing(error)) list.insertAdjacentHTML('afterbegin', '<div class="am-warn">' + NOT_INSTALLED + '</div>');
+      const box = $(list, '#rqIdBox');
+      if (box) box.onclick = ev => {
+        const t = ev.target.closest('[data-id]'); if (!t) return;
+        const ee = $(box, '#rqEmail'), pp = $(box, '#rqPhone'); if (ee) rqEmail = ee.value; if (pp) rqPhone = pp.value;
+        rqKind = t.dataset.id; box.innerHTML = idHtml('rq', rqKind, rqEmail, rqPhone);
+      };
     }
     $(foot, '#rqGo').onclick = async () => {
-      const n = $(list, '#rqName').value, e = $(list, '#rqEmail').value, w = $(list, '#rqWhy').value;
+      const got = rdId(list, 'rq', rqKind); if (got.err) { info('Mobile number', got.err); return; }
+      const n = $(list, '#rqName').value, e = got.id, w = $(list, '#rqWhy').value;
       const { error } = await sb.rpc('submit_admin_request', { p_name: n, p_email: e, p_reason: w || null });
       if (error) { info('Could not send', rpcErr(error)); return; }
       D.ui.flashPill('Request sent', 2200); draw();
@@ -456,7 +477,7 @@
   async function afterLogin() {
     await D.preload();
     syncDrawer(); markForeign();
-    const r = D.role;
+    const r = D.role; lastKind = r.kind;
     if (D.inviteError) { info('Invitation link', D.inviteError); D.inviteError = null; }
     if (r.kind === 'admin' && r.must_change) { passwordModal(); return; }
     if (r.kind === 'suspended') info('Account suspended', 'Your account is suspended. Please contact the Main Admin.');
@@ -468,10 +489,12 @@
     }
     if (D.isMain && !r.legacy) { try { const { data } = await sb.rpc('my_role'); if (data && data.pending != null) { D.role.pending = data.pending; syncDrawer(); } } catch (e) { /* ignore */ } }
   }
+  let lastKind = null;
   window.addEventListener('cloud-role', () => {
     syncDrawer(); markForeign();
-    const r = D.role;
+    const r = D.role, was = lastKind; lastKind = r.kind;
     if (r.kind === 'admin' && r.must_change) passwordModal();
+    else if (r.kind === 'admin' && (was === 'revoked' || was === 'suspended')) info('Access restored', 'Your admin access has been restored. Welcome back.');
     else if (r.kind === 'suspended') info('Account suspended', 'Your account has been suspended. Please contact the Main Admin.');
     else if (r.kind === 'revoked') info('Admin access removed', 'Your admin access has been removed. You can still read everything.');
     else if (r.kind === 'admin') D.ui.flashPill('Your permissions were updated', 3000);
