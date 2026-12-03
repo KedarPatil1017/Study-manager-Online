@@ -374,12 +374,32 @@
       let { data, error } = await Promise.race([sb.rpc('my_role'), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 3500))]);
       if (error && /jwt|token|expired|401/i.test((error.message || '') + (error.code || '') + (error.status || ''))) {
         // the login token ran out: renew it quietly and ask again
-        try { await sb.auth.refreshSession(); ({ data, error } = await sb.rpc('my_role')); } catch (e) { /* keep going */ }
+        try {
+          const rr = await sb.auth.refreshSession();
+          // the server clearly refused to renew (account suspended or deleted): this device must not stay logged in
+          if (rr && rr.error && !/failed to fetch|network|timeout|retryable|load failed/i.test(rr.error.message || '') && (rr.error.status === 400 || rr.error.status === 401 || rr.error.status === 403 || rr.error.status === 404 || /banned|invalid|not found|revoked|already used/i.test(rr.error.message || ''))) return { kind: 'visitor', gone: true };
+          ({ data, error } = await sb.rpc('my_role'));
+        } catch (e) { /* keep going */ }
       }
       if (error || !data || !data.kind) return cached() || legacy();   // not a clear answer: keep what we knew
+      // a clear answer from the server: a suspended account, or a login whose admin record was deleted, is signed out here
+      if (data.kind === 'suspended' || (data.kind === 'visitor' && email !== ADMIN_EMAIL)) return { kind: 'visitor', gone: true, was: data.kind };
       try { origSet.call(localStorage, ROLE_KEY, JSON.stringify({ uid: session.user.id, role: data })); } catch (e) {}
       return data;
     } catch (e) { return cached() || legacy(); }
+  }
+  // the account was suspended or removed: sign this device out right away and say why
+  async function dropDevice(role) {
+    loggingOut = true;
+    try { await Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise(r => setTimeout(r, 2000))]); } catch (e) {}
+    wipeLocalLogin();
+    CloudDB.email = null;
+    applyRole({ kind: 'visitor' });
+    loggingOut = false;
+    try { fireChange(); window.dispatchEvent(new CustomEvent('cloud-role', { detail: { role: { kind: 'visitor' } } })); } catch (e) {}
+    const msg = role && role.was === 'suspended' ? 'Your account has been suspended. Please contact the Main Admin.' : 'Your access was removed, so you were logged out on this device.';
+    const show = () => { try { showInfoDialog(role && role.was === 'suspended' ? 'Account suspended' : 'Logged out', msg); } catch (e) {} };
+    setTimeout(show, 300);
   }
   // check again from time to time: access can be taken away while the app is open
   let roleBusy = false;
@@ -390,6 +410,7 @@
       const { data: { session } } = await sb.auth.getSession();
       const before = JSON.stringify([CloudDB.role.kind, CloudDB.role.must_change, CloudDB.perms, [...CloudDB.mySubjects], CloudDB.limited]);
       const role = await loadRole(session);
+      if (role.gone) { await dropDevice(role); return; }
       applyRole(role);
       const after = JSON.stringify([CloudDB.role.kind, CloudDB.role.must_change, CloudDB.perms, [...CloudDB.mySubjects], CloudDB.limited]);
       if (before !== after) {
@@ -442,7 +463,9 @@
         } else session = storedSession();
       } catch (e) { session = storedSession(); }
       CloudDB.email = session && session.user ? (session.user.email || '').toLowerCase() : null;
-      applyRole(await loadRole(session));
+      const first = await loadRole(session);
+      if (first.gone) { await dropDevice(first); return; }
+      applyRole(first);
       if (CloudDB.isAdmin && online()) sb.rpc('touch_admin').then(() => {}, () => {});
       let seen = null; try { seen = localStorage.getItem('smSettingsSeen'); } catch (e) {}
       if (!online()) return;
