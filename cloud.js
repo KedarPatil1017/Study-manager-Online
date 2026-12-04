@@ -354,7 +354,7 @@
     CloudDB.role = role; CloudDB.isMain = main; CloudDB.isAdmin = working;
     CloudDB.realPerms = { add: main || (working && !!role.add), addsubject: main || (working && (role.add_subject != null ? !!role.add_subject : !!role.add)), editsubject: main || (working && (role.edit_subject != null ? !!role.edit_subject : !!role.edit)), edit: main || (working && !!role.edit), delete: main || (working && !!role.delete), request: !main && working && !!role.request };
     // owner rights: an admin who may add subjects also adds / replaces / edits inside the subjects they create (unless "review first" is on)
-    CloudDB.ownerOK = !main && working && CloudDB.realPerms.addsubject && role.own_subjects !== false;
+    CloudDB.ownerOK = !main && working && CloudDB.realPerms.addsubject;
     CloudDB.perms = Object.assign({}, CloudDB.realPerms);
     if (CloudDB.ownerOK) { CloudDB.perms.add = true; CloudDB.perms.edit = true; CloudDB.perms.editsubject = true; }
     CloudDB.limited = working && !main && role.all_subjects === false;
@@ -376,7 +376,7 @@
     if (act === 'request') return CloudDB.perms.request;
     const s = sid == null ? null : subjects.get(Number(sid));
     if (s && s.locked) return false;   // locked by the Main Admin: nobody else can change it
-    if (s && CloudDB.ownerOK && (act === 'add' || act === 'edit' || act === 'editsubject') && CloudDB.role.uid && s.createdBy === CloudDB.role.uid) return true;
+    if (s && CloudDB.ownerOK && (act === 'add' || act === 'edit' || act === 'editsubject') && CloudDB.role.uid && s.createdBy === CloudDB.role.uid && CloudDB.inScope(sid)) return true;
     if (!CloudDB.realPerms[act]) return false;
     return sid == null || CloudDB.inScope(sid);
   };
@@ -394,9 +394,7 @@
     if (!CloudDB.isAdmin) return false;
     if (!CloudDB.limited) return true;
     sid = Number(sid);
-    if (CloudDB.mySubjects.has(sid)) return true;
-    const s = subjects.get(sid);
-    return !!(CloudDB.role.own_subjects !== false && CloudDB.role.uid && s && s.createdBy && s.createdBy === CloudDB.role.uid);
+    return CloudDB.mySubjects.has(sid);   // a subject they create is added to this list at once; the Main Admin unticking it removes their access
   };
   async function loadRole(session) {
     const email = session && session.user ? (session.user.email || '').toLowerCase() : null;
@@ -818,6 +816,7 @@
       const { data, error } = await tmo(sb.from('subjects').insert(row).select('*').single(), 30000);
       if (error) { if (isData(image)) removeFiles([path]); throw fail('Could not save subject: ' + why(error)); }
       subjects.set(data.id, subjectFromRow(data)); newId = data.id;
+      if (!CloudDB.isMain && CloudDB.isAdmin) { CloudDB.mySubjects.add(Number(data.id)); try { CloudDB.role.subject_ids = [...CloudDB.mySubjects]; } catch (e) {} }
     } else {
       if (!subjects.has(id)) tx._needBump = true;
       const { data, error } = await tmo(sb.from('subjects').upsert(Object.assign({ id }, row)).select('*').single(), 30000);
