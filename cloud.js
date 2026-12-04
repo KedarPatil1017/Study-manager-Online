@@ -356,7 +356,7 @@
     // owner rights: an admin who may add subjects also adds / replaces / edits inside the subjects they create (unless "review first" is on)
     CloudDB.ownerOK = !main && working && CloudDB.realPerms.addsubject;
     CloudDB.perms = Object.assign({}, CloudDB.realPerms);
-    if (CloudDB.ownerOK) { CloudDB.perms.add = true; CloudDB.perms.edit = true; CloudDB.perms.editsubject = true; }
+
     CloudDB.limited = working && !main && role.all_subjects === false;
     CloudDB.mySubjects = new Set((role.subject_ids || []).map(Number));
     CloudDB.canSettings = main;
@@ -376,7 +376,6 @@
     if (act === 'request') return CloudDB.perms.request;
     const s = sid == null ? null : subjects.get(Number(sid));
     if (s && s.locked) return false;   // locked by the Main Admin: nobody else can change it
-    if (s && CloudDB.ownerOK && (act === 'add' || act === 'edit' || act === 'editsubject') && CloudDB.role.uid && s.createdBy === CloudDB.role.uid && CloudDB.inScope(sid)) return true;
     if (!CloudDB.realPerms[act]) return false;
     return sid == null || CloudDB.inScope(sid);
   };
@@ -1132,7 +1131,7 @@
   const TICK = '<i class="fas fa-check"></i>';
   const CloudUI = window.CloudUI = {};
   CloudDB.ui = { sheet, openSheet, closeSheet, esc, mb, flashPill };
-  CloudDB.subjectList = () => [...subjects.values()].sort(cmpId).map(x => ({ id: x.id, title: x.title, image: x.image || '', by: x.createdByName || '' }));
+  CloudDB.subjectList = () => [...subjects.values()].sort(cmpId).map(x => ({ id: x.id, title: x.title, image: x.image || '', by: x.createdByName || '', locked: !!x.locked }));
   CloudDB.subjectOfContent = id => { const c = content.get(Number(id)); return c ? c.subjectId : null; };
   CloudDB.thumbsOf = (url) => CloudDB.thumbUrl(url);
   CloudDB.removePaths = paths => removeFiles(paths);
