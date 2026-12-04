@@ -109,6 +109,17 @@
     html.foreign .edit-action-panel > *:not([onclick^="downloadContent"]):not(.edit-panel-rename-row),
     html.foreign .content-select-action-btn.delete{display:none!important}
     .subject-card.foreign .subject-actions,.material-item.foreign .material-action-btn.delete,.material-item.foreign .mat-menu-btn{display:none!important}
+    /* the open subject: only the tools that fit this admin's rights in THIS subject (own subject, chosen subject, or locked) */
+    html.s-noadd button[onclick="openAddContentMenu()"]{display:none!important}
+    html.s-noeditsub .detail-overlay-btn[title="Edit subject"]{display:none!important}
+    html.s-noedit .edit-action-panel > *:not([onclick^="downloadContent"]):not(.edit-panel-rename-row):not(label.edit-panel-btn),
+    html.s-noedit .mat-edit-panel > *:not([onclick*="downloadContent"]):not(label.edit-panel-btn):not([onclick*="openCopyMaterialModal"]),html.s-noedit .drag-handle{display:none!important}
+    html.s-noadd .edit-action-panel > label.edit-panel-btn,html.s-noadd .mat-edit-panel > label.edit-panel-btn,html.s-noadd .mat-edit-panel > [onclick*="openCopyMaterialModal"]{display:none!important}
+    html.s-nodel .content-action-btn.delete,html.s-nodel .material-action-btn.delete,html.s-nodel .content-select-action-btn.delete{display:none!important}
+    /* lock */
+    .action-icon.am-lock{display:none}html:not(.not-main) .action-icon.am-lock{display:flex}
+    .action-icon.am-lock.on{background:rgba(255,255,255,.9)!important;color:#111!important}
+    .subject-card.is-locked::before{content:"";position:absolute;top:8px;left:8px;width:26px;height:26px;border-radius:50%;z-index:3;background:rgba(0,0,0,.62) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/15px no-repeat;pointer-events:none}
   `;
   function injectCss() { if (document.getElementById('amStyle')) return; const st = document.createElement('style'); st.id = 'amStyle'; st.textContent = CSS; document.head.appendChild(st); }
   injectCss();
@@ -148,14 +159,20 @@
       if (a.length < 8) { err.textContent = 'Use at least 8 characters.'; err.style.display = 'block'; return; }
       if (a !== b) { err.textContent = 'The two passwords are not the same.'; err.style.display = 'block'; return; }
       btn.disabled = true; btn.textContent = 'Saving...';
+      const who = D.email;
+      D.holdAuth = true;   // choosing a password ends the old login on the server: do not treat that as "logged out"
       try {
         await fn({ action: 'set_own_password', password: a });
-        await sb.auth.refreshSession().catch(() => {});
+        // sign in again with the new password so this device keeps a valid login
+        let ok = false;
+        for (let i = 0; i < 2 && !ok; i++) { try { const r = await sb.auth.signInWithPassword({ email: who, password: a }); ok = !r.error; } catch (e) { /* retry once */ } }
+        if (!ok) { D.holdAuth = false; err.textContent = 'Your password is saved, but this device could not sign in again. Close this and log in with your new password.'; err.style.display = 'block'; btn.disabled = false; btn.textContent = 'Save password'; return; }
         m.remove();
-        await D.refreshRole(); if (D.role.must_change) location.reload();
-        D.ui.flashPill('Password saved. You are logged in as ' + shw(D.email), 3500);
+        await D.refreshRole(true); D.holdAuth = false; if (D.role.must_change) location.reload();
+        D.ui.flashPill('Password saved. You are logged in as ' + shw(who), 3500);
         window.dispatchEvent(new CustomEvent('cloud-role'));
       } catch (e) { err.textContent = netWords(e.message); err.style.display = 'block'; btn.disabled = false; btn.textContent = 'Save password'; }
+      finally { setTimeout(() => { D.holdAuth = false; }, 5000); }
     };
   }
 
@@ -192,12 +209,32 @@
       c.classList.toggle('foreign', on && !D.inScope(sid));
       c.classList.toggle('x-ed', !D.can('editsubject', sid));   // no edit icon on a subject they may not edit
       c.classList.toggle('x-dl', !D.can('delete', sid));        // no delete icon on a subject they may not delete
+      const lk = !!(D.subjectLocked && D.subjectLocked(sid));
+      c.classList.toggle('is-locked', lk);
+      if (D.isMain) {   // the lock button (Main Admin only)
+        const acts = c.querySelector('.subject-actions');
+        let b = acts && acts.querySelector('.am-lock');
+        if (acts && !b) { b = document.createElement('button'); b.className = 'action-icon am-lock'; b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="am-lk" d=""/></svg>'; acts.insertBefore(b, acts.firstChild); }
+        if (b) { b.classList.toggle('on', lk); b.title = lk ? 'Locked: tap to unlock' : 'Lock this subject'; b.dataset.sid = sid; const pth = b.querySelector('.am-lk'); if (pth) pth.setAttribute('d', lk ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V8a4 4 0 0 1 7.5-2'); }
+      }
     });
     document.querySelectorAll('.material-item').forEach(c => { const sid = D.subjectOfContent(c.dataset.id); c.classList.toggle('foreign', on && sid != null && !D.inScope(Number(sid))); });
     let cur = null; try { cur = typeof currentSubjectId !== 'undefined' ? currentSubjectId : null; } catch (e) {}
     const detail = document.querySelector('.subject-detail.show');
     document.documentElement.classList.toggle('foreign', !!(on && detail && cur != null && !D.inScope(Number(cur))));
+    const inD = !!(detail && cur != null && !D.isMain && D.isAdmin);
+    const root = document.documentElement.classList;
+    root.toggle('s-noadd', inD && !D.can('add', cur)); root.toggle('s-noedit', inD && !D.can('edit', cur));
+    root.toggle('s-noeditsub', inD && !D.can('editsubject', cur)); root.toggle('s-nodel', inD && !D.can('delete', cur));
   }
+  // the lock button on a subject card
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('.am-lock'); if (!b) return;
+    ev.stopPropagation(); ev.preventDefault();
+    const sid = Number(b.dataset.sid), now = !(D.subjectLocked && D.subjectLocked(sid));
+    D.setLocked(sid, now).then(() => { markForeign(); try { D.ui.flashPill(now ? 'Subject locked. Admins cannot change it.' : 'Subject unlocked.', 2600); } catch (e) {} },
+      e => info('Lock', e.message || 'Could not change the lock.'));
+  }, true);
   // the Select sheet: an admin only sees (and can only delete) subjects they have the right to delete
   const hsList = document.getElementById('homeSelectSheetList');
   if (hsList) new MutationObserver(() => { if (D.isMain) return; hsList.querySelectorAll('.home-select-sheet-item').forEach(it => { it.style.display = D.can('delete', Number(it.dataset.id)) ? '' : 'none'; }); }).observe(hsList, { childList: true });
@@ -223,7 +260,7 @@
     request_made: 'asked to add', request_approved: 'approved the request for', request_rejected: 'rejected the request for', request_withdrawn: 'withdrew the request for',
     admin_added: 'added admin', admin_revoked: 'revoked', admin_reinstated: 'made an admin again:', admin_suspended: 'suspended', admin_restored: 'restored', admin_removed: 'removed',
     permissions_changed: 'changed the permissions of', password_set: 'chose a new password', password_reset: 'reset the password of',
-    material_added: 'added material', material_renamed: 'renamed material', material_replaced: 'replaced the file of', material_deleted: 'deleted material', subject_added: 'added subject', subject_renamed: 'renamed subject', subject_deleted: 'deleted subject',
+    material_added: 'added material', material_renamed: 'renamed material', material_replaced: 'replaced the file of', material_deleted: 'deleted material', subject_added: 'added subject', subject_renamed: 'renamed subject', subject_locked: 'locked subject', subject_unlocked: 'unlocked subject', subject_deleted: 'deleted subject',
     restored_from_trash: 'restored from trash:', purged_from_trash: 'deleted for good:',
   };
 
@@ -410,7 +447,10 @@
         '<div style="margin-top:6px">' + sw('addsub', 'Add subjects', 'Create new subjects') + sw('add', 'Add material', 'Upload files and notes, and replace files (the old file goes to Trash)') + sw('editsub', 'Edit subject', 'Change a subject\'s picture, name and info') + sw('editp', 'Edit materials', 'Rename materials and edit notes') + sw('del', 'Delete', 'Remove subjects or material (goes to your Trash)') + sw('request', 'Request new admins', 'Suggest people for you to approve') + '</div>' +
         '<label class="am-label">Subjects</label><div class="am-seg"><button data-s="all" class="' + (f.all ? 'on' : '') + '">All subjects</button><button data-s="some" class="' + (!f.all ? 'on' : '') + '">Chosen subjects</button></div>' +
         (f.all ? '' : '<div style="margin-top:8px">' + (subjects.length ? subjects.filter(s => !s.by).map(subRow).join('') + (subjects.some(s => s.by) ? '<div class="am-note" style="margin:16px 0 2px;font-weight:700;letter-spacing:.05em">ADDED BY ADMINS</div>' + subjects.filter(s => s.by).map(subRow).join('') : '') : '<p class="am-note">No subjects yet.</p>') + '</div>') +
-        '<div style="margin-top:10px">' + sw('own', 'Subjects they create', 'They can always manage the subjects they add themselves, even if not chosen above') + '</div>' +
+        (f.addsub
+          ? '<label class="am-label">New subjects they create</label><div class="am-note" style="margin:0 0 4px">They can add, replace and edit inside the subjects they create themselves. Deleting still needs the Delete switch above.</div>' +
+            '<div class="am-sw"><span>Review their new subjects first<small>' + (f.own ? 'Off: they start working in a new subject straight away.' : 'On: a new subject stays closed to them until you choose it in the list above.') + '</small></span><button class="am-toggle' + (f.own ? '' : ' on') + '" data-k="own" aria-label="Review their new subjects first"></button></div>'
+          : '<p class="am-note">They cannot create subjects, because Add subjects is off.</p>') +
         '<p class="am-note">Import and Export, approving admins, and managing other admins always stay with you alone.</p></div>';
       const keep = () => { const n = $(list, '#fmName'), e = $(list, '#fmEmail'), ph = $(list, '#fmPhone'), p = $(list, '#fmPw'); if (n) f.name = n.value; if (e) f.email = e.value; if (ph) f.phone = ph.value; if (p) f.pw = p.value; };
       list.onclick = ev => {

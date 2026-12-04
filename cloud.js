@@ -241,7 +241,7 @@
       id: r.id, title: r.title, subtitle: r.subtitle,
       image: r.image_path ? pubUrl(r.image_path) : null,
       createdAt: r.created_at, subjectInfo: r.subject_info, categoryInfo: r.category_info,
-      createdBy: r.created_by || null, createdByName: r.created_by_name || null
+      createdBy: r.created_by || null, createdByName: r.created_by_name || null, locked: !!r.locked
     });
   }
   function contentFromRow(r) {
@@ -352,10 +352,14 @@
     const main = k === 'main';
     const working = main || (k === 'admin' && !role.must_change);
     CloudDB.role = role; CloudDB.isMain = main; CloudDB.isAdmin = working;
-    CloudDB.perms = { add: main || (working && !!role.add), addsubject: main || (working && (role.add_subject != null ? !!role.add_subject : !!role.add)), editsubject: main || (working && (role.edit_subject != null ? !!role.edit_subject : !!role.edit)), edit: main || (working && !!role.edit), delete: main || (working && !!role.delete), request: !main && working && !!role.request };
+    CloudDB.realPerms = { add: main || (working && !!role.add), addsubject: main || (working && (role.add_subject != null ? !!role.add_subject : !!role.add)), editsubject: main || (working && (role.edit_subject != null ? !!role.edit_subject : !!role.edit)), edit: main || (working && !!role.edit), delete: main || (working && !!role.delete), request: !main && working && !!role.request };
+    // owner rights: an admin who may add subjects also adds / replaces / edits inside the subjects they create (unless "review first" is on)
+    CloudDB.ownerOK = !main && working && CloudDB.realPerms.addsubject && role.own_subjects !== false;
+    CloudDB.perms = Object.assign({}, CloudDB.realPerms);
+    if (CloudDB.ownerOK) { CloudDB.perms.add = true; CloudDB.perms.edit = true; CloudDB.perms.editsubject = true; }
     CloudDB.limited = working && !main && role.all_subjects === false;
     CloudDB.mySubjects = new Set((role.subject_ids || []).map(Number));
-    CloudDB.canSettings = main || (working && CloudDB.perms.editsubject && role.all_subjects !== false);
+    CloudDB.canSettings = main;
     html.classList.toggle('visitor', !working);
     html.classList.toggle('not-main', !main);
     html.classList.toggle('no-add', !CloudDB.perms.add);
@@ -370,8 +374,19 @@
     if (!CloudDB.isAdmin) return false;
     if (CloudDB.isMain) return true;
     if (act === 'request') return CloudDB.perms.request;
-    if (!CloudDB.perms[act]) return false;
+    const s = sid == null ? null : subjects.get(Number(sid));
+    if (s && s.locked) return false;   // locked by the Main Admin: nobody else can change it
+    if (s && CloudDB.ownerOK && (act === 'add' || act === 'edit' || act === 'editsubject') && CloudDB.role.uid && s.createdBy === CloudDB.role.uid) return true;
+    if (!CloudDB.realPerms[act]) return false;
     return sid == null || CloudDB.inScope(sid);
+  };
+  CloudDB.subjectLocked = sid => { const s = subjects.get(Number(sid)); return !!(s && s.locked); };
+  // Main Admin: lock or unlock a subject
+  CloudDB.setLocked = async (sid, on) => {
+    const { error } = await sb.rpc('set_subject_lock', { p_id: Number(sid), p_locked: !!on });
+    if (error) throw new Error(/function|schema|not find/i.test(error.message || '') ? 'Run admin-scope-v4.sql in Supabase first.' : error.message);
+    const s = subjects.get(Number(sid)); if (s) s.locked = !!on;
+    try { fireChange(); } catch (e) {}
   };
   // is this subject one of mine? (all subjects, a chosen one, or one I created while "Subjects they create" is on)
   CloudDB.inScope = sid => {
@@ -423,8 +438,8 @@
   }
   // check again from time to time: access can be taken away while the app is open
   let roleBusy = false;
-  CloudDB.refreshRole = async function () {
-    if (roleBusy || !online() || !CloudDB.email) return;
+  CloudDB.refreshRole = async function (force) {
+    if (roleBusy || (CloudDB.holdAuth && !force) || !online() || !CloudDB.email) return;
     roleBusy = true;
     try {
       const { data: { session } } = await sb.auth.getSession();
@@ -613,7 +628,7 @@
   let loggingOut = false;
   // the session ended in another tab, or could not be renewed: show the visitor view and say so (no silent half-logged-in state)
   sb.auth.onAuthStateChange((event) => {
-    if (event !== 'SIGNED_OUT' || loggingOut || !CloudDB.email) return;
+    if (event !== 'SIGNED_OUT' || loggingOut || CloudDB.holdAuth || !CloudDB.email) return;
     wipeLocalLogin();
     CloudDB.email = null;
     applyRole({ kind: 'visitor' });
@@ -788,7 +803,7 @@
 
   // ── writes ────────────────────────────────────────────────────────────────
   async function putSubject(rec, isAdd, tx, prep) {
-    const { id, title, subtitle, image, createdAt, subjectInfo, categoryInfo, createdBy, createdByName, ...extra } = rec;
+    const { id, title, subtitle, image, createdAt, subjectInfo, categoryInfo, createdBy, createdByName, locked, ...extra } = rec;
     const old = id !== undefined ? meta.subjects.get(id) : null;
     let path = null;
     const oldPath = old ? old.path : null;
