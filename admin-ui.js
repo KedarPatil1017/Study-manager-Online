@@ -116,8 +116,16 @@
     html.s-noadd button[onclick="openAddContentMenu()"]{display:none!important}
     html.s-noeditsub .detail-overlay-btn[title="Edit subject"]{display:none!important}
     html.s-nodel .content-select-action-btn.delete{display:none!important}
-    .am-pick{background:#2a2a2c;color:#fff;border:1px solid #3a3a3d;border-radius:10px;padding:8px 12px;font:inherit;font-size:.9rem;cursor:pointer;white-space:nowrap}
-    #cloudAdminLimit{z-index:100002}
+    .am-lim{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 8px;padding:11px 14px;background:#161618;border:1px solid #262628;border-radius:14px}
+    .am-lim span{font-size:.92rem;color:#eee}.am-lim span small{display:block;color:#777;font-size:.74rem;margin-top:2px}
+    .am-pick{display:inline-flex;align-items:center;gap:8px;background:#26262a;color:#fff;border:1px solid #3a3a3f;border-radius:999px;padding:8px 12px 8px 16px;font:inherit;font-size:.92rem;font-weight:700;cursor:pointer;white-space:nowrap;transition:background .15s}
+    .am-pick:active{background:#303036}.am-pick svg{width:12px;height:12px;opacity:.7}
+    .am-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:18px 18px 8px}
+    .am-chipn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:72px;border-radius:16px;background:#1c1c1e;border:1px solid #2e2e32;color:#fff;font:inherit;font-size:1.55rem;font-weight:700;cursor:pointer;transition:background .15s,transform .1s}
+    .am-chipn small{font-size:.7rem;font-weight:500;color:#8a8a90}
+    .am-chipn:active{transform:scale(.97)}
+    .am-chipn.on{background:var(--accent,#4fc3f7);border-color:var(--accent,#4fc3f7);color:#000}.am-chipn.on small{color:rgba(0,0,0,.65)}
+    .am-chipn.wide{grid-column:1/-1;flex-direction:row;height:56px;font-size:1rem;gap:10px}
     /* the four tools of the Main Admin (drag, edit, delete, lock) stay inside the tile: two rows of two on a phone */
     @media (max-width:700px){.subject-actions.am-4{max-width:94px;flex-wrap:wrap;justify-content:flex-end}}
     /* lock */
@@ -309,14 +317,19 @@
       foot.innerHTML = (primary ? '<button class="home-select-sheet-export-btn" id="amPrimary">' + primary + '</button>' : '') + '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="amClose" style="flex:1">Close</button></div>';
       $(foot, '#amClose').onclick = () => closeSheet(m);
     }
+    // newest first: the admin you opened last, or who was active last, is at the top
+    function recentMap() { try { return JSON.parse(localStorage.getItem('smAmRecent') || '{}'); } catch (e) { return {}; } }
+    function markRecent(id) { try { const m = recentMap(); m[id] = Date.now(); localStorage.setItem('smAmRecent', JSON.stringify(m)); } catch (e) {} }
     function renderAdmins() {
       list.innerHTML = state.admins.length ? '' : '<div class="am-empty">No admins yet.<br>Tap "Add admin" to invite the first one.</div>';
-      state.admins.forEach(a => {
+      const recent = recentMap();
+      const stamp = a => Math.max(recent[a.id] || 0, Date.parse(a.last_active || '') || 0);
+      [...state.admins].sort((x, y) => stamp(y) - stamp(x) || String(x.name).localeCompare(String(y.name))).forEach(a => {
         const el = document.createElement('div'); el.className = 'home-select-sheet-item';
         el.innerHTML = '<div class="am-ava' + (a.status !== 'active' ? ' off' : '') + '">' + esc((a.name || '?').trim().charAt(0).toUpperCase()) + '</div>' +
           '<div class="home-select-sheet-item-info"><span class="home-select-sheet-item-name">' + esc(a.name) + statusChip(a) + '</span>' +
           '<span class="home-select-sheet-item-sub">' + esc(shw(a.email)) + '</span><span class="home-select-sheet-item-sub">' + presetText(a) + ' · active ' + ago(a.last_active) + '</span></div><i class="fas fa-chevron-right" style="color:#555;font-size:.8rem"></i>';
-        el.onclick = () => adminActions(a);
+        el.onclick = () => { markRecent(a.id); adminActions(a); setTimeout(() => { if (state.tab === 'admins') renderAdmins(); }, 400); };
         list.appendChild(el);
       });
       footer('<i class="fas fa-user-plus"></i>&nbsp; Add admin'); $(foot, '#amPrimary').onclick = () => openForm(null);
@@ -450,8 +463,8 @@
     const lm = sheet('cloudAdminLimit', 'How many subjects they can add');
     $(lm, '.home-select-sheet-label').textContent = 'At one time. Lowering it keeps the subjects they already have.';
     const l = $(lm, '.home-select-sheet-list'), ft = $(lm, '.home-select-sheet-footer');
-    l.innerHTML = [[1, '1 subject'], [2, '2 subjects'], [3, '3 subjects'], [4, '4 subjects'], [5, '5 subjects'], [6, '6 subjects'], ['unl', 'Unlimited', 'No limit']].map(([v, t, sub]) =>
-      '<div class="am-sub' + (v === cur ? ' on' : '') + '" data-v="' + v + '" style="padding:12px 20px"><span>' + t + (sub ? '<small style="display:block;color:#888;font-size:.74rem;margin-top:2px">' + sub + '</small>' : '') + '</span><span class="am-chk">' + (v === cur ? '✓' : '') + '</span></div>').join('');
+    l.innerHTML = '<div class="am-chips">' + [1, 2, 3, 4, 5, 6].map(n => '<button class="am-chipn' + (cur === n ? ' on' : '') + '" data-v="' + n + '" type="button">' + n + '<small>' + (n === 1 ? 'subject' : 'subjects') + '</small></button>').join('') +
+      '<button class="am-chipn wide' + (cur === 'unl' ? ' on' : '') + '" data-v="unl" type="button"><span style="font-size:1.3rem;line-height:1">&infin;</span> Unlimited</button></div>';
     l.onclick = ev => { const r = ev.target.closest('[data-v]'); if (!r) return; const raw = r.dataset.v; closeSheet(lm); pick(raw === 'unl' ? 'unl' : Number(raw)); };
     ft.innerHTML = '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="lmClose" style="flex:1">Cancel</button></div>'; $(ft, '#lmClose').onclick = () => closeSheet(lm);
     openSheet(lm);
@@ -477,7 +490,7 @@
             ? '<p class="am-note"><b>Recommended.</b> You get a link to send them. They open it and choose their own password, so you never handle it.</p>'
             : '<p class="am-note">You create the login using their email or mobile number and a temporary password. They must choose a new password the first time they log in.</p><div class="am-row2" style="margin-top:6px"><input class="am-input" id="fmPw" value="' + esc(f.pw) + '" style="flex:3"><button class="am-btn" id="fmGen" style="flex:1">New</button></div>')) +
         '<label class="am-label">Permissions</label><div class="am-seg">' + ['trial:Trial', 'full:Full', 'custom:Custom'].map(x => { const [k, t] = x.split(':'); return '<button data-p="' + k + '" class="' + (f.preset === k ? 'on' : '') + '">' + t + '</button>'; }).join('') + '</div>' +
-        '<div style="margin-top:6px">' + sw('addsub', 'Add subjects', 'Create new subjects. Each one they create is ticked for them automatically') + (f.addsub ? '<div class="am-sw" style="padding-left:14px;border-left:2px solid #3a3a3d;margin:2px 0 6px 4px"><span>How many subjects they can add<small>At one time. You can change it later</small></span><button class="am-pick" id="fmLim" type="button">' + limText(f.limit) + ' &#9662;</button></div>' : '') + sw('add', 'Add material', 'Upload files and notes, and replace files (the old file goes to Trash)') + sw('editsub', 'Edit subject', 'Change a subject\'s picture, name and info') + sw('editp', 'Edit materials', 'Rename materials and edit notes') + sw('del', 'Delete', 'Remove subjects or material (goes to your Trash)') + sw('request', 'Request new admins', 'Suggest people for you to approve') + '</div>' +
+        '<div style="margin-top:6px">' + sw('addsub', 'Add subjects', 'Create new subjects. Each one they create is ticked for them automatically') + (f.addsub ? '<div class="am-lim"><span>How many subjects they can add<small>At one time. You can change it later</small></span><button class="am-pick" id="fmLim" type="button">' + limText(f.limit) + '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button></div>' : '') + sw('add', 'Add material', 'Upload files and notes, and replace files (the old file goes to Trash)') + sw('editsub', 'Edit subject', 'Change a subject\'s picture, name and info') + sw('editp', 'Edit materials', 'Rename materials and edit notes') + sw('del', 'Delete', 'Remove subjects or material (goes to your Trash)') + sw('request', 'Request new admins', 'Suggest people for you to approve') + '</div>' +
         '<label class="am-label">Subjects</label><div class="am-seg"><button data-s="all" class="' + (f.all ? 'on' : '') + '">All subjects</button><button data-s="some" class="' + (!f.all ? 'on' : '') + '">Chosen subjects</button></div>' +
         (f.all ? '' : (f.addsub && f.subs.size === 0 ? '<p class="am-note" style="margin-top:8px">No subject chosen: they can only work in subjects they create (each is ticked for them automatically).</p>' : '') + '<div style="margin-top:8px">' + (subjects.length ? subjects.map(subRow).join('') : '<p class="am-note">No subjects yet.</p>') + '</div>') +
         '<p class="am-note">Import and Export, approving admins, and managing other admins always stay with you alone.</p></div>';
