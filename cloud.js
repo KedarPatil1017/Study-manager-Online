@@ -64,7 +64,14 @@
   const tmo = (p, ms) => { let t; return Promise.race([Promise.resolve(p), new Promise((_, rej) => { t = setTimeout(() => rej(fail('The server did not answer. Check your internet connection and try again.')), ms); })]).finally(() => clearTimeout(t)); };
   const why = e => {
     const m = (e && e.message) || String(e || '');
-    if (/row-level security|permission denied|not allowed/i.test(m)) return "You don't have permission to do that.";
+    if (/Subject limit reached/i.test(m)) return m.slice(m.search(/Subject limit reached/i));
+    if (/row-level security|permission denied|not allowed/i.test(m)) {
+      let cur = null; try { cur = typeof currentSubjectId !== 'undefined' ? currentSubjectId : null; } catch (x) {}
+      const s = cur != null ? subjects.get(Number(cur)) : null;
+      if (s && !CloudDB.isMain && s.locked) return 'This subject is locked by the Main Admin.';
+      if (s && !CloudDB.isMain && CloudDB.isAdmin && !CloudDB.inScope(cur)) return 'You no longer have access to this subject.';
+      return "You don't have permission to do that.";
+    }
     return m;
   };
 
@@ -378,6 +385,13 @@
     if (s && s.locked) return false;   // locked by the Main Admin: nobody else can change it
     if (!CloudDB.realPerms[act]) return false;
     return sid == null || CloudDB.inScope(sid);
+  };
+  // how many subjects this admin may still create ({max, made}), or null when there is no limit
+  CloudDB.subjectQuota = () => {
+    if (CloudDB.isMain || !CloudDB.isAdmin) return null;
+    const max = CloudDB.role.max_subjects; if (max == null) return null;
+    const uid = CloudDB.role.uid; let made = 0; subjects.forEach(s => { if (uid && s.createdBy === uid) made++; });
+    return { max: Number(max), made };
   };
   CloudDB.subjectLocked = sid => { const s = subjects.get(Number(sid)); return !!(s && s.locked); };
   // Main Admin: lock or unlock a subject
@@ -1131,7 +1145,7 @@
   const TICK = '<i class="fas fa-check"></i>';
   const CloudUI = window.CloudUI = {};
   CloudDB.ui = { sheet, openSheet, closeSheet, esc, mb, flashPill };
-  CloudDB.subjectList = () => [...subjects.values()].sort(cmpId).map(x => ({ id: x.id, title: x.title, image: x.image || '', by: x.createdByName || '', locked: !!x.locked }));
+  CloudDB.subjectList = () => [...subjects.values()].sort(cmpId).map(x => ({ id: x.id, title: x.title, image: x.image || '', by: x.createdByName || '', owner: x.createdBy || null, locked: !!x.locked }));
   CloudDB.subjectOfContent = id => { const c = content.get(Number(id)); return c ? c.subjectId : null; };
   CloudDB.thumbsOf = (url) => CloudDB.thumbUrl(url);
   CloudDB.removePaths = paths => removeFiles(paths);
