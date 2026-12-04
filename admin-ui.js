@@ -99,11 +99,14 @@
     html.not-main.no-delete #headerPencilBtn,html.no-delete #homeSelectDeleteBtn{display:none!important}
     .subject-card.x-ed .subject-actions [data-testid^="edit-subject"],.subject-card.x-dl .subject-actions .action-icon.delete{display:none!important}
     html.not-main .subject-card.x-ed.x-dl .subject-actions,.subject-card.foreign .subject-actions{display:none!important}
-    html.no-edit #matPencilBtn,html.no-edit .drag-handle,
-    html.no-edit .edit-action-panel > *:not([onclick^="downloadContent"]):not(.edit-panel-rename-row):not(label.edit-panel-btn),
-    html.no-edit .mat-edit-panel > *:not([onclick*="downloadContent"]):not(label.edit-panel-btn):not([onclick*="openCopyMaterialModal"]){display:none!important}
-    html.no-add .edit-action-panel > label.edit-panel-btn,html.no-add .mat-edit-panel > label.edit-panel-btn,html.no-add .mat-edit-panel > [onclick*="openCopyMaterialModal"]{display:none!important}
-    html.no-delete .content-action-btn.delete,html.no-delete .material-action-btn.delete,html.no-delete .content-select-action-btn.delete{display:none!important}
+    html.no-edit #matPencilBtn{display:none!important}
+    /* each material follows the rights in ITS OWN subject (set on the item by the app), so nothing leaks from one subject to another */
+    .xi-ed .drag-handle,
+    .xi-ed .edit-action-panel > *:not([onclick^="downloadContent"]):not(.edit-panel-rename-row):not(label.edit-panel-btn),
+    .xi-ed .mat-edit-panel > *:not([onclick*="downloadContent"]):not(label.edit-panel-btn):not([onclick*="openCopyMaterialModal"]){display:none!important}
+    .xi-ad .edit-action-panel > label.edit-panel-btn,.xi-ad .mat-edit-panel > label.edit-panel-btn,.xi-ad .mat-edit-panel > [onclick*="openCopyMaterialModal"]{display:none!important}
+    .xi-dl .content-action-btn.delete,.xi-dl .material-action-btn.delete{display:none!important}
+    html.no-delete .content-select-action-btn.delete{display:none!important}
     html.foreign button[onclick="openAddContentMenu()"],html.foreign .detail-overlay-btn[title="Edit subject"],
     html.foreign .drag-handle,html.foreign .drag-handle-card,html.foreign .content-action-btn.delete,
     html.foreign .edit-action-panel > *:not([onclick^="downloadContent"]):not(.edit-panel-rename-row),
@@ -112,10 +115,7 @@
     /* the open subject: only the tools that fit this admin's rights in THIS subject (own subject, chosen subject, or locked) */
     html.s-noadd button[onclick="openAddContentMenu()"]{display:none!important}
     html.s-noeditsub .detail-overlay-btn[title="Edit subject"]{display:none!important}
-    html.s-noedit .edit-action-panel > *:not([onclick^="downloadContent"]):not(.edit-panel-rename-row):not(label.edit-panel-btn),
-    html.s-noedit .mat-edit-panel > *:not([onclick*="downloadContent"]):not(label.edit-panel-btn):not([onclick*="openCopyMaterialModal"]),html.s-noedit .drag-handle{display:none!important}
-    html.s-noadd .edit-action-panel > label.edit-panel-btn,html.s-noadd .mat-edit-panel > label.edit-panel-btn,html.s-noadd .mat-edit-panel > [onclick*="openCopyMaterialModal"]{display:none!important}
-    html.s-nodel .content-action-btn.delete,html.s-nodel .material-action-btn.delete,html.s-nodel .content-select-action-btn.delete{display:none!important}
+    html.s-nodel .content-select-action-btn.delete{display:none!important}
     /* lock */
     .action-icon.am-lock{display:none}html:not(.not-main) .action-icon.am-lock{display:flex}
     .action-icon.am-lock.on{background:rgba(255,255,255,.9)!important;color:#111!important}
@@ -218,8 +218,12 @@
         if (b) { b.classList.toggle('on', lk); b.title = lk ? 'Locked: tap to unlock' : 'Lock this subject'; b.dataset.sid = sid; const pth = b.querySelector('.am-lk'); if (pth) pth.setAttribute('d', lk ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V8a4 4 0 0 1 7.5-2'); }
       }
     });
-    document.querySelectorAll('.material-item').forEach(c => { const sid = D.subjectOfContent(c.dataset.id); c.classList.toggle('foreign', on && sid != null && !D.inScope(Number(sid))); });
     let cur = null; try { cur = typeof currentSubjectId !== 'undefined' ? currentSubjectId : null; } catch (e) {}
+    document.querySelectorAll('.material-item, .content-item-wrapper').forEach(c => {
+      let sid = D.subjectOfContent(c.dataset.id); if (sid == null && c.classList.contains('content-item-wrapper')) sid = cur;
+      if (c.classList.contains('material-item')) c.classList.toggle('foreign', on && sid != null && !D.inScope(Number(sid)));
+      c.classList.toggle('xi-ed', !D.isMain && !D.can('edit', sid)); c.classList.toggle('xi-ad', !D.isMain && !D.can('add', sid)); c.classList.toggle('xi-dl', !D.isMain && !D.can('delete', sid));
+    });
     const detail = document.querySelector('.subject-detail.show');
     document.documentElement.classList.toggle('foreign', !!(on && detail && cur != null && !D.inScope(Number(cur))));
     const inD = !!(detail && cur != null && !D.isMain && D.isAdmin);
@@ -446,7 +450,7 @@
         '<label class="am-label">Permissions</label><div class="am-seg">' + ['trial:Trial', 'full:Full', 'custom:Custom'].map(x => { const [k, t] = x.split(':'); return '<button data-p="' + k + '" class="' + (f.preset === k ? 'on' : '') + '">' + t + '</button>'; }).join('') + '</div>' +
         '<div style="margin-top:6px">' + sw('addsub', 'Add subjects', 'Create new subjects') + sw('add', 'Add material', 'Upload files and notes, and replace files (the old file goes to Trash)') + sw('editsub', 'Edit subject', 'Change a subject\'s picture, name and info') + sw('editp', 'Edit materials', 'Rename materials and edit notes') + sw('del', 'Delete', 'Remove subjects or material (goes to your Trash)') + sw('request', 'Request new admins', 'Suggest people for you to approve') + '</div>' +
         '<label class="am-label">Subjects</label><div class="am-seg"><button data-s="all" class="' + (f.all ? 'on' : '') + '">All subjects</button><button data-s="some" class="' + (!f.all ? 'on' : '') + '">Chosen subjects</button></div>' +
-        (f.all ? '' : (f.addsub && f.own && f.subs.size === 0 ? '<p class="am-note" style="margin-top:8px">No subject chosen: they will work only in the subjects they create.</p>' : '') + '<div style="margin-top:8px">' + (subjects.length ? subjects.filter(s => !s.by).map(subRow).join('') + (subjects.some(s => s.by) ? '<div class="am-note" style="margin:16px 0 2px;font-weight:700;letter-spacing:.05em">ADDED BY ADMINS</div>' + subjects.filter(s => s.by).map(subRow).join('') : '') : '<p class="am-note">No subjects yet.</p>') + '</div>') +
+        (f.all ? '' : (f.addsub && f.subs.size === 0 ? '<p class="am-note" style="margin-top:8px">' + (f.own ? 'No subject chosen: they will work only in the subjects they create.' : 'No subject chosen: they can create subjects, but cannot work in them until you tick them here (subjects they already made are under ADDED BY ADMINS).') + '</p>' : '') + '<div style="margin-top:8px">' + (subjects.length ? subjects.filter(s => !s.by).map(subRow).join('') + (subjects.some(s => s.by) ? '<div class="am-note" style="margin:16px 0 2px;font-weight:700;letter-spacing:.05em">ADDED BY ADMINS</div>' + subjects.filter(s => s.by).map(subRow).join('') : '') : '<p class="am-note">No subjects yet.</p>') + '</div>') +
         (f.addsub
           ? '<label class="am-label">New subjects they create</label><div class="am-note" style="margin:0 0 4px">They can add, replace and edit inside the subjects they create themselves. Deleting still needs the Delete switch above.</div>' +
             '<div class="am-sw"><span>Review their new subjects first<small>' + (f.own ? 'Off: they start working in a new subject straight away.' : 'On: a new subject stays closed to them until you choose it in the list above.') + '</small></span><button class="am-toggle' + (f.own ? '' : ' on') + '" data-k="own" aria-label="Review their new subjects first"></button></div>'
@@ -473,7 +477,7 @@
       let loginId = '';
       if (!edit) { const got = rdId(list, 'fm', f.kind); if (got.err) { info('Mobile number', got.err); return; } loginId = got.id; }
       // no chosen subjects is fine for an admin who may add subjects and works in their own (owner rights); otherwise they would have nothing to work in
-      if (!f.all && f.subs.size === 0 && !(f.addsub && f.own)) { info('Choose subjects', f.addsub ? 'Pick at least one subject, or switch off "Review their new subjects first", or switch to "All subjects".' : 'Pick at least one subject, or switch to "All subjects".'); return; }
+      if (!f.all && f.subs.size === 0 && !f.addsub) { info('Choose subjects', 'Pick at least one subject, or switch to "All subjects".'); return; }
       const btn = $(foot, '#fmGo'); btn.disabled = true; const label0 = btn.textContent; btn.textContent = 'Working...';
       const flags = { can_add_subject: f.addsub, can_add: f.add, can_edit_subject: f.editsub, can_edit: f.editp, can_delete: f.del, can_request: f.request, all_subjects: f.all, own_subjects: f.own, subject_ids: [...f.subs] };
       try {
