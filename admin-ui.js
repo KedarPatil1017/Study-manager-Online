@@ -447,10 +447,10 @@
 
   // the "how many subjects" menu: None, 1 to 6, Unlimited
   function limitMenu(cur, pick) {
-    const lm = sheet('cloudAdminLimit', 'New subjects they can create');
-    $(lm, '.home-select-sheet-label').textContent = 'How many subjects may they have made at one time?';
+    const lm = sheet('cloudAdminLimit', 'How many subjects they can add');
+    $(lm, '.home-select-sheet-label').textContent = 'At one time. Lowering it keeps the subjects they already have.';
     const l = $(lm, '.home-select-sheet-list'), ft = $(lm, '.home-select-sheet-footer');
-    l.innerHTML = [[0, 'None', 'They cannot create subjects'], [1, '1 subject'], [2, '2 subjects'], [3, '3 subjects'], [4, '4 subjects'], [5, '5 subjects'], [6, '6 subjects'], ['unl', 'Unlimited', 'No limit']].map(([v, t, sub]) =>
+    l.innerHTML = [[1, '1 subject'], [2, '2 subjects'], [3, '3 subjects'], [4, '4 subjects'], [5, '5 subjects'], [6, '6 subjects'], ['unl', 'Unlimited', 'No limit']].map(([v, t, sub]) =>
       '<div class="am-sub' + (v === cur ? ' on' : '') + '" data-v="' + v + '" style="padding:12px 20px"><span>' + t + (sub ? '<small style="display:block;color:#888;font-size:.74rem;margin-top:2px">' + sub + '</small>' : '') + '</span><span class="am-chk">' + (v === cur ? '✓' : '') + '</span></div>').join('');
     l.onclick = ev => { const r = ev.target.closest('[data-v]'); if (!r) return; const raw = r.dataset.v; closeSheet(lm); pick(raw === 'unl' ? 'unl' : Number(raw)); };
     ft.innerHTML = '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="lmClose" style="flex:1">Cancel</button></div>'; $(ft, '#lmClose').onclick = () => closeSheet(lm);
@@ -462,7 +462,7 @@
     const list = $(m, '.home-select-sheet-list'), foot = $(m, '.home-select-sheet-footer'), label = $(m, '.home-select-sheet-label');
     label.textContent = edit ? a.name + ' · ' + shw(a.email) : 'Choose how they get in and what they may do';
     const f = { method: 'invite', pw: genPassword(), preset: edit ? a.preset : 'trial', all: edit ? a.all_subjects : true, subs: new Set(edit ? a.subject_ids : []), name: edit ? a.name : (req ? req.name : ''), email: edit ? a.email : (req && !D.isPhoneId(req.email) ? req.email : ''), kind: req && D.isPhoneId(req.email) ? 'phone' : 'email', phone: req && D.isPhoneId(req.email) ? shw(req.email).replace('+91 ', '') : '',
-      own: true, limit: edit ? ((a.can_add_subject != null ? a.can_add_subject : a.can_add) ? (a.max_subjects != null ? Number(a.max_subjects) : 'unl') : 0) : 1, addsub: edit ? (a.can_add_subject != null ? a.can_add_subject : a.can_add) : true, add: edit ? a.can_add : true, editsub: edit ? (a.can_edit_subject != null ? a.can_edit_subject : a.can_edit) : false, editp: edit ? a.can_edit : false, del: edit ? a.can_delete : false, request: edit ? a.can_request : false };
+      own: true, limit: edit ? (a.max_subjects != null ? Number(a.max_subjects) : ((a.can_add_subject != null ? a.can_add_subject : a.can_add) ? 'unl' : 1)) : 1, addsub: edit ? (a.can_add_subject != null ? a.can_add_subject : a.can_add) : true, add: edit ? a.can_add : true, editsub: edit ? (a.can_edit_subject != null ? a.can_edit_subject : a.can_edit) : false, editp: edit ? a.can_edit : false, del: edit ? a.can_delete : false, request: edit ? a.can_request : false };
     const subjects = D.subjectList();
     const subRow = s => '<div class="am-sub' + (f.subs.has(s.id) ? ' on' : '') + '" data-sid="' + s.id + '"><img alt="" decoding="async" data-full="' + esc(s.image || '') + '" src="' + esc(s.image ? (D.thumbUrl(s.image) || s.image) : PH) + '"><span>' + esc(s.title) + (s.locked ? '<svg class="am-lk" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:7px;vertical-align:-2px;opacity:.75"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><small style="display:block;color:#888;font-size:.74rem;margin-top:2px">Locked: admins cannot change it</small>' : '') + '</span><span class="am-chk">' + (f.subs.has(s.id) ? '✓' : '') + '</span></div>';
     imgFallback(list);
@@ -477,17 +477,17 @@
             ? '<p class="am-note"><b>Recommended.</b> You get a link to send them. They open it and choose their own password, so you never handle it.</p>'
             : '<p class="am-note">You create the login using their email or mobile number and a temporary password. They must choose a new password the first time they log in.</p><div class="am-row2" style="margin-top:6px"><input class="am-input" id="fmPw" value="' + esc(f.pw) + '" style="flex:3"><button class="am-btn" id="fmGen" style="flex:1">New</button></div>')) +
         '<label class="am-label">Permissions</label><div class="am-seg">' + ['trial:Trial', 'full:Full', 'custom:Custom'].map(x => { const [k, t] = x.split(':'); return '<button data-p="' + k + '" class="' + (f.preset === k ? 'on' : '') + '">' + t + '</button>'; }).join('') + '</div>' +
-        '<div style="margin-top:6px">' + '<div class="am-sw"><span>New subjects they can create<small>How many subjects they may have made at one time. Each one they create is ticked for them automatically.</small></span><button class="am-pick" id="fmLim" type="button">' + limText(f.limit) + ' &#9662;</button></div>' + sw('add', 'Add material', 'Upload files and notes, and replace files (the old file goes to Trash)') + sw('editsub', 'Edit subject', 'Change a subject\'s picture, name and info') + sw('editp', 'Edit materials', 'Rename materials and edit notes') + sw('del', 'Delete', 'Remove subjects or material (goes to your Trash)') + sw('request', 'Request new admins', 'Suggest people for you to approve') + '</div>' +
+        '<div style="margin-top:6px">' + sw('addsub', 'Add subjects', 'Create new subjects. Each one they create is ticked for them automatically') + (f.addsub ? '<div class="am-sw" style="padding-left:14px;border-left:2px solid #3a3a3d;margin:2px 0 6px 4px"><span>How many subjects they can add<small>At one time. You can change it later</small></span><button class="am-pick" id="fmLim" type="button">' + limText(f.limit) + ' &#9662;</button></div>' : '') + sw('add', 'Add material', 'Upload files and notes, and replace files (the old file goes to Trash)') + sw('editsub', 'Edit subject', 'Change a subject\'s picture, name and info') + sw('editp', 'Edit materials', 'Rename materials and edit notes') + sw('del', 'Delete', 'Remove subjects or material (goes to your Trash)') + sw('request', 'Request new admins', 'Suggest people for you to approve') + '</div>' +
         '<label class="am-label">Subjects</label><div class="am-seg"><button data-s="all" class="' + (f.all ? 'on' : '') + '">All subjects</button><button data-s="some" class="' + (!f.all ? 'on' : '') + '">Chosen subjects</button></div>' +
         (f.all ? '' : (f.addsub && f.subs.size === 0 ? '<p class="am-note" style="margin-top:8px">No subject chosen: they can only work in subjects they create (each is ticked for them automatically).</p>' : '') + '<div style="margin-top:8px">' + (subjects.length ? subjects.map(subRow).join('') : '<p class="am-note">No subjects yet.</p>') + '</div>') +
         '<p class="am-note">Import and Export, approving admins, and managing other admins always stay with you alone.</p></div>';
       const keep = () => { const n = $(list, '#fmName'), e = $(list, '#fmEmail'), ph = $(list, '#fmPhone'), p = $(list, '#fmPw'); if (n) f.name = n.value; if (e) f.email = e.value; if (ph) f.phone = ph.value; if (p) f.pw = p.value; };
       list.onclick = ev => {
         const t = ev.target.closest('[data-k],[data-m],[data-p],[data-s],[data-sid],[data-id],#fmGen,#fmLim'); if (!t) return; keep();
-        if (t.id === 'fmLim') { limitMenu(f.limit, v => { f.limit = v; f.addsub = v !== 0; f.preset = 'custom'; draw(); }); return; }
+        if (t.id === 'fmLim') { limitMenu(f.limit, v => { f.limit = v; f.preset = 'custom'; draw(); }); return; }
         if (t.dataset.id) f.kind = t.dataset.id;
         else if (t.id === 'fmGen') f.pw = genPassword();
-        else if (t.dataset.k) { f[t.dataset.k] = !f[t.dataset.k]; f.preset = 'custom'; }
+        else if (t.dataset.k) { f[t.dataset.k] = !f[t.dataset.k]; f.preset = 'custom'; if (t.dataset.k === 'addsub' && f.addsub && !f.limit) f.limit = 1; }
         else if (t.dataset.m) f.method = t.dataset.m;
         else if (t.dataset.p) { f.preset = t.dataset.p; if (PRESETS[f.preset]) { const p = PRESETS[f.preset]; f.addsub = p.addsub; f.limit = p.limit; f.add = p.add; f.editsub = p.editsub; f.editp = p.edit; f.del = p.delete; f.request = p.request; f.all = true; } }
         else if (t.dataset.s) { f.all = t.dataset.s === 'all'; if (!f.all) f.preset = 'custom'; }
@@ -505,10 +505,10 @@
       // no chosen subjects is fine for an admin who may add subjects and works in their own (owner rights); otherwise they would have nothing to work in
       if (!f.all && f.subs.size === 0 && !f.addsub) { info('Choose subjects', 'Pick at least one subject, or switch to "All subjects".'); return; }
       const btn = $(foot, '#fmGo'); btn.disabled = true; const label0 = btn.textContent; btn.textContent = 'Working...';
-      const flags = { max_subjects: typeof f.limit === 'number' && f.limit > 0 ? f.limit : null, can_add_subject: f.addsub, can_add: f.add, can_edit_subject: f.editsub, can_edit: f.editp, can_delete: f.del, can_request: f.request, all_subjects: f.all, own_subjects: f.own, subject_ids: [...f.subs] };
+      const flags = { max_subjects: f.addsub && typeof f.limit === 'number' && f.limit > 0 ? f.limit : null, can_add_subject: f.addsub, can_add: f.add, can_edit_subject: f.editsub, can_edit: f.editp, can_delete: f.del, can_request: f.request, all_subjects: f.all, own_subjects: f.own, subject_ids: [...f.subs] };
       try {
         if (edit) {
-          const { error } = await sb.rpc('set_admin_permissions', { p_id: a.id, p_preset: f.preset, p_add: f.add, p_add_subject: f.addsub, p_edit_subject: f.editsub, p_edit: f.editp, p_delete: f.del, p_request: f.request, p_all: f.all, p_own_subjects: true, p_max_subjects: typeof f.limit === 'number' && f.limit > 0 ? f.limit : null, p_subjects: [...f.subs] });
+          const { error } = await sb.rpc('set_admin_permissions', { p_id: a.id, p_preset: f.preset, p_add: f.add, p_add_subject: f.addsub, p_edit_subject: f.editsub, p_edit: f.editp, p_delete: f.del, p_request: f.request, p_all: f.all, p_own_subjects: true, p_max_subjects: f.addsub && typeof f.limit === 'number' && f.limit > 0 ? f.limit : null, p_subjects: [...f.subs] });
           if (error) throw new Error(rpcErr(error));
           closeSheet(m); D.ui.flashPill('Saved', 1800); if (D._amRender) D._amRender();
         } else {
