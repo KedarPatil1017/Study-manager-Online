@@ -84,12 +84,21 @@
     #cloudAdminSheet .home-select-sheet-list,#cloudAdminForm .home-select-sheet-list,#cloudRequestSheet .home-select-sheet-list{min-height:240px}
     @media (min-width:1024px) and (pointer:fine){#cloudAdminSheet .home-select-sheet{max-width:720px}}
     html.foreign .am-never{display:none}
+    .am-pvrow{display:flex;gap:12px;align-items:flex-start}.am-pvtxt{flex:1;min-width:0}
+    .am-pv{width:64px;height:64px;flex:0 0 64px;border-radius:12px;background:#1b1b1b;border:1px solid #2a2a2a;overflow:hidden;display:flex;align-items:center;justify-content:center}
+    .am-pv[data-open]{cursor:pointer}.am-pv img{width:100%;height:100%;object-fit:cover;display:block}
+    .am-pv-ic{font-weight:700;font-size:.8rem;color:#9ab;letter-spacing:.03em}.am-pv-tx{font-size:.62rem;line-height:1.25;color:#aaa;padding:6px;display:block;max-height:100%;overflow:hidden;word-break:break-word}
     /* parts of the app an admin may not use (the server also refuses them) */
     html.not-main .main-only{display:none!important}
     html.not-main #importDirectBtn,html.not-main #exportAccordionBtn,html.not-main #exportSubmenu{display:none!important}
     html.no-add button[onclick="openAddContentMenu()"],html.no-addsubject [data-testid="header-add-btn"]{display:none!important}
-    html.no-editsubject #headerPencilBtn,html.no-editsubject .detail-overlay-btn[title="Edit subject"],
-    html.no-editsubject .drag-handle-card,html.no-editsubject .subject-actions{display:none!important}
+    html.no-editsubject .detail-overlay-btn[title="Edit subject"]{display:none!important}
+    /* home screen: ordering, the app title/icon and exporting belong to the Main Admin; an admin only gets the tools that fit their rights and subjects */
+    html.not-main .drag-handle-card,html.not-main #matPencilBtn,html.not-main #homeSelectExportBtn,
+    html.not-main #headerEditPopupMenu > :not(:first-child){display:none!important}
+    html.not-main.no-delete #headerPencilBtn,html.no-delete #homeSelectDeleteBtn{display:none!important}
+    .subject-card.x-ed .subject-actions [data-testid^="edit-subject"],.subject-card.x-dl .subject-actions .action-icon.delete{display:none!important}
+    html.not-main .subject-card.x-ed.x-dl .subject-actions,.subject-card.foreign .subject-actions{display:none!important}
     html.no-edit #matPencilBtn,html.no-edit .drag-handle,
     html.no-edit .edit-action-panel > *:not([onclick^="downloadContent"]):not(.edit-panel-rename-row):not(label.edit-panel-btn),
     html.no-edit .mat-edit-panel > *:not([onclick*="downloadContent"]):not(label.edit-panel-btn):not([onclick*="openCopyMaterialModal"]){display:none!important}
@@ -144,7 +153,7 @@
         await sb.auth.refreshSession().catch(() => {});
         m.remove();
         await D.refreshRole(); if (D.role.must_change) location.reload();
-        D.ui.flashPill('Password saved', 2500);
+        D.ui.flashPill('Password saved. You are logged in as ' + shw(D.email), 3500);
         window.dispatchEvent(new CustomEvent('cloud-role'));
       } catch (e) { err.textContent = netWords(e.message); err.style.display = 'block'; btn.disabled = false; btn.textContent = 'Save password'; }
     };
@@ -178,12 +187,20 @@
   // ── "foreign" subjects: ones this admin may not manage ────────────────
   function markForeign() {
     const on = D.limited;
-    document.querySelectorAll('.subject-card').forEach(c => c.classList.toggle('foreign', on && !D.mySubjects.has(Number(c.getAttribute('data-subject-id')))));
-    document.querySelectorAll('.material-item').forEach(c => { const sid = D.subjectOfContent(c.dataset.id); c.classList.toggle('foreign', on && sid != null && !D.mySubjects.has(Number(sid))); });
+    document.querySelectorAll('.subject-card').forEach(c => {
+      const sid = Number(c.getAttribute('data-subject-id'));
+      c.classList.toggle('foreign', on && !D.inScope(sid));
+      c.classList.toggle('x-ed', !D.can('editsubject', sid));   // no edit icon on a subject they may not edit
+      c.classList.toggle('x-dl', !D.can('delete', sid));        // no delete icon on a subject they may not delete
+    });
+    document.querySelectorAll('.material-item').forEach(c => { const sid = D.subjectOfContent(c.dataset.id); c.classList.toggle('foreign', on && sid != null && !D.inScope(Number(sid))); });
     let cur = null; try { cur = typeof currentSubjectId !== 'undefined' ? currentSubjectId : null; } catch (e) {}
     const detail = document.querySelector('.subject-detail.show');
-    document.documentElement.classList.toggle('foreign', !!(on && detail && cur != null && !D.mySubjects.has(Number(cur))));
+    document.documentElement.classList.toggle('foreign', !!(on && detail && cur != null && !D.inScope(Number(cur))));
   }
+  // the Select sheet: an admin only sees (and can only delete) subjects they have the right to delete
+  const hsList = document.getElementById('homeSelectSheetList');
+  if (hsList) new MutationObserver(() => { if (D.isMain) return; hsList.querySelectorAll('.home-select-sheet-item').forEach(it => { it.style.display = D.can('delete', Number(it.dataset.id)) ? '' : 'none'; }); }).observe(hsList, { childList: true });
   let mfT = null; const mf = () => { clearTimeout(mfT); mfT = setTimeout(markForeign, 60); };
   new MutationObserver(mf).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: false });
 
@@ -281,13 +298,28 @@
       });
       footer(null);
     }
+    // what a Trash row shows so you can tell what it was: the picture, the cover, the first lines of a note, or the file type
+    const sizeTxt = n => !n ? '' : n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+    function trashPreview(t) {
+      const p = t.payload || {}, box = (inner, url) => '<div class="am-pv"' + (url ? ' data-open="' + esc(url) + '" title="Open"' : '') + '>' + inner + '</div>';
+      const img = path => '<img alt="" loading="lazy" decoding="async" src="' + esc(D.thumbOf(path) || D.fileUrl(path)) + '" data-full="' + esc(D.fileUrl(path)) + '">';
+      if (t.kind === 'subject') { const sj = p.subject || {}, n = (p.content || []).length; return { html: box(sj.image_path ? img(sj.image_path) : '<span class="am-pv-ic">📚</span>', sj.image_path ? D.fileUrl(sj.image_path) : ''), info: n + ' material' + (n === 1 ? '' : 's') }; }
+      const path = p.file_path, type = String(p.type || '').toLowerCase(), ext = path ? (path.split('.').pop() || '').toUpperCase().slice(0, 4) : '';
+      const info = [ext, sizeTxt(p.size_bytes)].filter(Boolean).join(' · ');
+      if (!path && (type === 'text' || p.text_body)) return { html: box('<span class="am-pv-tx">' + esc(String(p.text_body || '').slice(0, 110) || 'Empty note') + '</span>'), info: 'Note' };
+      if (path && (type === 'image' || /^(JPE?G|PNG|WEBP|AVIF|BMP|GIF)$/.test(ext))) return { html: box(img(path), D.fileUrl(path)), info };
+      return { html: box('<span class="am-pv-ic">' + esc(ext || 'FILE') + '</span>', path ? D.fileUrl(path) : ''), info };
+    }
     function renderTrash() {
       list.innerHTML = state.trash.length ? '' : '<div class="am-empty">The trash is empty.<br>Anything deleted or replaced waits here for 30 days.</div>';
       state.trash.forEach(t => {
         const el = document.createElement('div'); el.className = 'am-hist';
-        el.innerHTML = '<b>' + esc(t.title || '(untitled)') + '</b> <span class="am-chip">' + (t.kind === 'subject' ? 'Subject' : t.kind === 'file' ? 'Replaced file' : 'Material') + '</span>' +
-          '<small>' + (t.kind !== 'subject' && t.subject_title ? 'in ' + esc(t.subject_title) + ' · ' : '') + (t.kind === 'file' ? 'replaced by ' : 'deleted by ') + esc(t.deleted_by_name || '?') + ' · ' + fmt(t.deleted_at) + ' · ' + Math.max(0, 30 - Math.floor((Date.now() - new Date(t.deleted_at).getTime()) / 864e5)) + ' days left</small>' +
+        const pv = trashPreview(t);
+        el.innerHTML = '<div class="am-pvrow">' + pv.html + '<div class="am-pvtxt">' + '<b>' + esc(t.title || '(untitled)') + '</b> <span class="am-chip">' + (t.kind === 'subject' ? 'Subject' : t.kind === 'file' ? 'Replaced file' : 'Material') + '</span>' +
+          '<small>' + (t.kind !== 'subject' && t.subject_title ? 'in ' + esc(t.subject_title) + ' · ' : '') + (t.kind === 'file' ? 'replaced by ' : 'deleted by ') + esc(t.deleted_by_name || '?') + ' · ' + fmt(t.deleted_at) + ' · ' + Math.max(0, 30 - Math.floor((Date.now() - new Date(t.deleted_at).getTime()) / 864e5)) + ' days left</small>' + (pv.info ? '<small>' + esc(pv.info) + (t.kind === 'file' ? ' · the old file' : '') + '</small>' : '') + '</div></div>' +
           '<div class="am-row2"><button class="am-btn red" data-del>Delete for good</button><button class="am-btn grn" data-res>Restore</button></div>';
+        const pvEl = $(el, '.am-pv[data-open]'); if (pvEl) pvEl.onclick = () => { try { window.open(pvEl.dataset.open, '_blank', 'noopener'); } catch (e) {} };
+        const pvImg = $(el, '.am-pv img'); if (pvImg) pvImg.onerror = () => { if (pvImg.dataset.full && pvImg.src !== pvImg.dataset.full) pvImg.src = pvImg.dataset.full; else pvImg.replaceWith(Object.assign(document.createElement('span'), { className: 'am-pv-ic', textContent: 'FILE' })); };
         $(el, '[data-res]').onclick = async () => {
           const { error } = await sb.rpc('trash_restore', { p_id: t.id }); if (error) { info('Could not restore', rpcErr(error)); return; }
           try { await D.refresh(); } catch (e) {} window.dispatchEvent(new Event('cloud-data')); D.ui.flashPill('Restored', 2000); render();
@@ -360,8 +392,9 @@
     const list = $(m, '.home-select-sheet-list'), foot = $(m, '.home-select-sheet-footer'), label = $(m, '.home-select-sheet-label');
     label.textContent = edit ? a.name + ' · ' + shw(a.email) : 'Choose how they get in and what they may do';
     const f = { method: 'invite', pw: genPassword(), preset: edit ? a.preset : 'trial', all: edit ? a.all_subjects : true, subs: new Set(edit ? a.subject_ids : []), name: edit ? a.name : (req ? req.name : ''), email: edit ? a.email : (req && !D.isPhoneId(req.email) ? req.email : ''), kind: req && D.isPhoneId(req.email) ? 'phone' : 'email', phone: req && D.isPhoneId(req.email) ? shw(req.email).replace('+91 ', '') : '',
-      addsub: edit ? (a.can_add_subject != null ? a.can_add_subject : a.can_add) : true, add: edit ? a.can_add : true, editsub: edit ? (a.can_edit_subject != null ? a.can_edit_subject : a.can_edit) : false, editp: edit ? a.can_edit : false, del: edit ? a.can_delete : false, request: edit ? a.can_request : false };
+      own: edit ? a.own_subjects !== false : true, addsub: edit ? (a.can_add_subject != null ? a.can_add_subject : a.can_add) : true, add: edit ? a.can_add : true, editsub: edit ? (a.can_edit_subject != null ? a.can_edit_subject : a.can_edit) : false, editp: edit ? a.can_edit : false, del: edit ? a.can_delete : false, request: edit ? a.can_request : false };
     const subjects = D.subjectList();
+    const subRow = s => '<div class="am-sub' + (f.subs.has(s.id) ? ' on' : '') + '" data-sid="' + s.id + '"><img alt="" decoding="async" data-full="' + esc(s.image || '') + '" src="' + esc(s.image ? (D.thumbUrl(s.image) || s.image) : PH) + '"><span>' + esc(s.title) + (s.by ? '<small style="display:block;color:#888;font-size:.74rem;margin-top:2px">Added by ' + esc(s.by) + '</small>' : '') + '</span><span class="am-chk">' + (f.subs.has(s.id) ? '✓' : '') + '</span></div>';
     imgFallback(list);
     function draw() {
       const sw = (k, t, s) => '<div class="am-sw"><span>' + t + '<small>' + s + '</small></span><button class="am-toggle' + (f[k] ? ' on' : '') + '" data-k="' + k + '" aria-label="' + t + '"></button></div>';
@@ -376,7 +409,8 @@
         '<label class="am-label">Permissions</label><div class="am-seg">' + ['trial:Trial', 'full:Full', 'custom:Custom'].map(x => { const [k, t] = x.split(':'); return '<button data-p="' + k + '" class="' + (f.preset === k ? 'on' : '') + '">' + t + '</button>'; }).join('') + '</div>' +
         '<div style="margin-top:6px">' + sw('addsub', 'Add subjects', 'Create new subjects') + sw('add', 'Add material', 'Upload files and notes, and replace files (the old file goes to Trash)') + sw('editsub', 'Edit subject', 'Change a subject\'s picture, name and info') + sw('editp', 'Edit materials', 'Rename materials and edit notes') + sw('del', 'Delete', 'Remove subjects or material (goes to your Trash)') + sw('request', 'Request new admins', 'Suggest people for you to approve') + '</div>' +
         '<label class="am-label">Subjects</label><div class="am-seg"><button data-s="all" class="' + (f.all ? 'on' : '') + '">All subjects</button><button data-s="some" class="' + (!f.all ? 'on' : '') + '">Chosen subjects</button></div>' +
-        (f.all ? '' : '<div style="margin-top:8px">' + (subjects.length ? subjects.map(s => '<div class="am-sub' + (f.subs.has(s.id) ? ' on' : '') + '" data-sid="' + s.id + '">' + '<img alt="" decoding="async" data-full="' + esc(s.image || '') + '" src="' + esc(s.image ? (D.thumbUrl(s.image) || s.image) : PH) + '">' + '<span>' + esc(s.title) + '</span><span class="am-chk">' + (f.subs.has(s.id) ? '✓' : '') + '</span></div>').join('') : '<p class="am-note">No subjects yet.</p>') + '</div>') +
+        (f.all ? '' : '<div style="margin-top:8px">' + (subjects.length ? subjects.filter(s => !s.by).map(subRow).join('') + (subjects.some(s => s.by) ? '<div class="am-note" style="margin:16px 0 2px;font-weight:700;letter-spacing:.05em">ADDED BY ADMINS</div>' + subjects.filter(s => s.by).map(subRow).join('') : '') : '<p class="am-note">No subjects yet.</p>') + '</div>') +
+        '<div style="margin-top:10px">' + sw('own', 'Subjects they create', 'They can always manage the subjects they add themselves, even if not chosen above') + '</div>' +
         '<p class="am-note">Import and Export, approving admins, and managing other admins always stay with you alone.</p></div>';
       const keep = () => { const n = $(list, '#fmName'), e = $(list, '#fmEmail'), ph = $(list, '#fmPhone'), p = $(list, '#fmPw'); if (n) f.name = n.value; if (e) f.email = e.value; if (ph) f.phone = ph.value; if (p) f.pw = p.value; };
       list.onclick = ev => {
@@ -400,10 +434,10 @@
       if (!edit) { const got = rdId(list, 'fm', f.kind); if (got.err) { info('Mobile number', got.err); return; } loginId = got.id; }
       if (!f.all && f.subs.size === 0) { info('Choose subjects', 'Pick at least one subject, or switch to "All subjects".'); return; }
       const btn = $(foot, '#fmGo'); btn.disabled = true; const label0 = btn.textContent; btn.textContent = 'Working...';
-      const flags = { can_add_subject: f.addsub, can_add: f.add, can_edit_subject: f.editsub, can_edit: f.editp, can_delete: f.del, can_request: f.request, all_subjects: f.all, subject_ids: [...f.subs] };
+      const flags = { can_add_subject: f.addsub, can_add: f.add, can_edit_subject: f.editsub, can_edit: f.editp, can_delete: f.del, can_request: f.request, all_subjects: f.all, own_subjects: f.own, subject_ids: [...f.subs] };
       try {
         if (edit) {
-          const { error } = await sb.rpc('set_admin_permissions', { p_id: a.id, p_preset: f.preset, p_add: f.add, p_add_subject: f.addsub, p_edit_subject: f.editsub, p_edit: f.editp, p_delete: f.del, p_request: f.request, p_all: f.all, p_subjects: [...f.subs] });
+          const { error } = await sb.rpc('set_admin_permissions', { p_id: a.id, p_preset: f.preset, p_add: f.add, p_add_subject: f.addsub, p_edit_subject: f.editsub, p_edit: f.editp, p_delete: f.del, p_request: f.request, p_all: f.all, p_own_subjects: f.own, p_subjects: [...f.subs] });
           if (error) throw new Error(rpcErr(error));
           closeSheet(m); D.ui.flashPill('Saved', 1800); if (D._amRender) D._amRender();
         } else {
@@ -484,6 +518,12 @@
     syncDrawer(); markForeign();
     const r = D.role; lastKind = r.kind;
     if (D.inviteError) { info('Invitation link', D.inviteError); D.inviteError = null; }
+    if (D.inviteNote) { const n = D.inviteNote; D.inviteNote = null; try { D.ui.flashPill('You are already logged in as ' + shw(n.email), 3500); } catch (e) {} }
+    if (D.inviteUsed) {
+      const u = D.inviteUsed; D.inviteUsed = null;
+      if (!u.loggedIn && u.email) { try { showConfirmDialog('Invitation already used', 'This invitation was already used. Log in with ' + shw(u.email) + ' and the password you chose.', 'Log in', () => { openAdminLogin(); if (window._fillLogin) window._fillLogin(u.email); }); } catch (e) {} }
+      else info('Invitation already used', 'This invitation was already used.' + (u.loggedIn ? ' Someone is already logged in on this device.' : ' Log in with your email or mobile number and the password you chose.'));
+    }
     if (D.inviteAsk) {
       const ask = D.inviteAsk; D.inviteAsk = null;
       try { showConfirmDialog('Open this invitation?', 'You are logged in here as ' + shw(ask.email) + '. Opening the invitation logs that account out on this device and signs in the invited person. Continue?', 'Continue', () => D.switchToInvite(ask.code)); } catch (e) {}

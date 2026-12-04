@@ -177,6 +177,8 @@
   const THUMB_OK = /\.(jpe?g|png|webp|avif|bmp)$/i;
   const thumbPathOf = path => 'thumbs/' + path.replace(/\.[^./]+$/, '') + '.webp';
   CloudDB.thumbPathOf = thumbPathOf;
+  CloudDB.fileUrl = path => (path ? pubUrl(path) : '');                                   // public link of a stored file
+  CloudDB.thumbOf = path => (path && THUMB_OK.test(path) ? pubUrl(thumbPathOf(path)) : '');   // its small picture, for images
   CloudDB.thumbUrl = url => {
     const p = pathFromUrl(url);
     return p && !p.startsWith('thumbs/') && THUMB_OK.test(p) ? pubUrl(thumbPathOf(p)) : null;
@@ -238,7 +240,8 @@
     return Object.assign({}, extra, {
       id: r.id, title: r.title, subtitle: r.subtitle,
       image: r.image_path ? pubUrl(r.image_path) : null,
-      createdAt: r.created_at, subjectInfo: r.subject_info, categoryInfo: r.category_info
+      createdAt: r.created_at, subjectInfo: r.subject_info, categoryInfo: r.category_info,
+      createdBy: r.created_by || null, createdByName: r.created_by_name || null
     });
   }
   function contentFromRow(r) {
@@ -368,7 +371,17 @@
     if (CloudDB.isMain) return true;
     if (act === 'request') return CloudDB.perms.request;
     if (!CloudDB.perms[act]) return false;
-    return sid == null || !CloudDB.limited || CloudDB.mySubjects.has(Number(sid));
+    return sid == null || CloudDB.inScope(sid);
+  };
+  // is this subject one of mine? (all subjects, a chosen one, or one I created while "Subjects they create" is on)
+  CloudDB.inScope = sid => {
+    if (CloudDB.isMain) return true;
+    if (!CloudDB.isAdmin) return false;
+    if (!CloudDB.limited) return true;
+    sid = Number(sid);
+    if (CloudDB.mySubjects.has(sid)) return true;
+    const s = subjects.get(sid);
+    return !!(CloudDB.role.own_subjects !== false && CloudDB.role.uid && s && s.createdBy && s.createdBy === CloudDB.role.uid);
   };
   async function loadRole(session) {
     const email = session && session.user ? (session.user.email || '').toLowerCase() : null;
@@ -470,6 +483,21 @@
     if (!online()) { CloudDB.inviteError = 'Internet connection is required to open this invitation. Please connect to the internet and open the link again.'; return; }
     u.searchParams.delete('invite');
     try { history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}
+    const expired = 'This invitation link has expired or was already used. Please ask the Main Admin for a new one.';
+    // what is this invitation? A link that was already used (e.g. scanned a second time) is not an invitation any more:
+    // the person just needs to log in, so say that instead of touching any login on this device.
+    let st = 'unknown', invEmail = null;
+    try {
+      const { data } = await Promise.race([sb.functions.invoke('admin-manage', { body: { action: 'invite_info', code: tok } }), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 6000))]);
+      if (data && data.state) { st = data.state; invEmail = data.email || null; }
+    } catch (e) { /* unknown: carry on the normal way */ }
+    if (st === 'used') {
+      const cur0 = storedSession();
+      const same = !!(cur0 && cur0.user && invEmail && (cur0.user.email || '').toLowerCase() === String(invEmail).toLowerCase());
+      if (same) CloudDB.inviteNote = { email: invEmail }; else CloudDB.inviteUsed = { email: invEmail, loggedIn: !!(cur0 && cur0.user) };
+      return;
+    }
+    if (st === 'expired' || st === 'invalid') { CloudDB.inviteError = expired; return; }
     // someone who is already logged in here (and has finished setting up) is asked before being replaced by the invited person
     const cur = storedSession();
     if (cur && cur.user && !CloudDB.skipInviteAsk) {
@@ -478,7 +506,6 @@
     }
     try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
     wipeLocalLogin();
-    const expired = 'This invitation link has expired or was already used. Please ask the Main Admin for a new one.';
     try {
       // the link's code (valid 7 days) is swapped on the server for a fresh one-time login
       const { data, error } = await sb.functions.invoke('admin-manage', { body: { action: 'accept_invite', code: tok } });
@@ -563,6 +590,13 @@
   function wipeLocalLogin() {
     try { Object.keys(localStorage).filter(k => /^sb-.*-auth-token/.test(k) || k === ROLE_KEY).forEach(k => origRemove.call(localStorage, k)); } catch (e) {}
   }
+  // the app believes someone is logged in but no login is stored on this device: clear the stale state (no log-out question for nobody)
+  CloudDB.forgetDeadLogin = () => {
+    if (!CloudDB.email || storedSession()) return false;
+    wipeLocalLogin(); CloudDB.email = null; applyRole({ kind: 'visitor' });
+    try { fireChange(); window.dispatchEvent(new CustomEvent('cloud-role', { detail: { role: { kind: 'visitor' } } })); } catch (e) {}
+    return true;
+  };
   // log this device out, then open the invitation link (used after the person agrees to be replaced)
   CloudDB.switchToInvite = async code => {
     loggingOut = true;
@@ -754,7 +788,7 @@
 
   // ── writes ────────────────────────────────────────────────────────────────
   async function putSubject(rec, isAdd, tx, prep) {
-    const { id, title, subtitle, image, createdAt, subjectInfo, categoryInfo, ...extra } = rec;
+    const { id, title, subtitle, image, createdAt, subjectInfo, categoryInfo, createdBy, createdByName, ...extra } = rec;
     const old = id !== undefined ? meta.subjects.get(id) : null;
     let path = null;
     const oldPath = old ? old.path : null;
@@ -1084,7 +1118,7 @@
   const TICK = '<i class="fas fa-check"></i>';
   const CloudUI = window.CloudUI = {};
   CloudDB.ui = { sheet, openSheet, closeSheet, esc, mb, flashPill };
-  CloudDB.subjectList = () => [...subjects.values()].sort(cmpId).map(x => ({ id: x.id, title: x.title, image: x.image || '' }));
+  CloudDB.subjectList = () => [...subjects.values()].sort(cmpId).map(x => ({ id: x.id, title: x.title, image: x.image || '', by: x.createdByName || '' }));
   CloudDB.subjectOfContent = id => { const c = content.get(Number(id)); return c ? c.subjectId : null; };
   CloudDB.thumbsOf = (url) => CloudDB.thumbUrl(url);
   CloudDB.removePaths = paths => removeFiles(paths);
