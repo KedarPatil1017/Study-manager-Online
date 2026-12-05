@@ -1158,6 +1158,14 @@
   const CloudUI = window.CloudUI = {};
   CloudDB.ui = { sheet, openSheet, closeSheet, esc, mb, flashPill };
   CloudDB.subjectList = () => [...subjects.values()].sort(cmpId).map(x => ({ id: x.id, title: x.title, image: x.image || '', by: x.createdByName || '', owner: x.createdBy || null, locked: !!x.locked }));
+  // look a material up by name inside a subject (the newest one), for previews
+  CloudDB.findContent = (name, subjectTitle) => {
+    let best = null;
+    content.forEach(x => { if (x.name === name) { const s = subjects.get(x.subjectId); if (!subjectTitle || (s && s.title === subjectTitle)) { if (!best || x.id > best.id) best = x; } } });
+    if (!best) return null;
+    const m = meta.content.get(best.id) || {};
+    return { id: best.id, name: best.name, type: best.type, path: m.path || null, size: m.size || 0, url: best.type === 'text' ? '' : (best.content || ''), text: best.type === 'text' ? (best.content || '') : '' };
+  };
   CloudDB.subjectOfContent = id => { const c = content.get(Number(id)); return c ? c.subjectId : null; };
   CloudDB.thumbsOf = (url) => CloudDB.thumbUrl(url);
   CloudDB.removePaths = paths => removeFiles(paths);

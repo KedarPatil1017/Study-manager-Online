@@ -63,7 +63,13 @@
     .nt-ex{flex:1 0 100%;border-radius:16px;background:#161618;padding:4px 12px}
     .nt-f{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #202023}.nt-f:last-child{border:0}.nt-f.go{cursor:pointer}
     .nt-f b{font-size:.82rem;font-weight:600;display:block;word-break:break-word}.nt-f small{color:#7c7c82;font-size:.7rem}
-    .nt-fi{width:40px;height:44px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85);flex-shrink:0}
+.nt-fi{width:40px;height:44px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85);flex-shrink:0}
+    .nt-pvb{width:44px;height:54px;border-radius:9px;background:#2a2a2e;border:1px solid #3a3a3e;overflow:hidden;flex-shrink:0;display:flex}.nt-pvb.go{cursor:pointer}
+    .nt-pvb.big{width:100%;height:120px;border-radius:10px}.nt-pvb.cov{width:46px;height:58px}
+    .pv{display:flex;align-items:center;justify-content:center;width:100%;height:100%;overflow:hidden;color:rgba(255,255,255,.85)}
+    .pv img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}.pv[data-pvk="pdf"].pv-on{background:#fff}
+    .pv-txt{font-size:.56rem;line-height:1.25;color:#aaa;padding:5px;display:block;text-align:left;word-break:break-word}
+    .nt-pvb.big .pv-txt{font-size:.7rem}
     .nt-fi.cov{border-radius:9px;background:#2a2a2e;border:1px solid #3a3a3e;overflow:hidden;width:46px;height:58px}.nt-fi.cov img{width:100%;height:100%;object-fit:cover}
     .nt-fi.big{width:100%;height:70px;border-radius:10px;background:#2a2a2e}
     .nt-more{border:none;background:none;color:#fff;font:inherit;font-size:.74rem;font-weight:700;padding:8px 0;cursor:pointer}
@@ -217,7 +223,7 @@
   function syncDrawer() {
     const r = D.role, show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
     const manage = D.isMain && !r.legacy;
-    show('manageAdminsBtn', manage); show('notifBtn', manage); if (manage) setTimeout(() => { try { ntRefresh(); } catch (e) {} }, 400);
+    show('manageAdminsBtn', manage); show('notifBtn', manage); show('trashBtn', manage); if (manage) setTimeout(() => { try { ntRefresh(); } catch (e) {} }, 400);
     const badge = document.getElementById('amBadge');
     if (badge) { badge.style.display = manage && r.pending ? '' : 'none'; badge.textContent = r.pending || ''; }
     show('adminRequestsBtn', D.isAdmin && !D.isMain && D.perms.request);
@@ -317,6 +323,59 @@
     material_added: 'added material', material_renamed: 'renamed material', material_replaced: 'replaced the file of', material_deleted: 'deleted material', subject_added: 'added subject', subject_renamed: 'renamed subject', subject_locked: 'locked subject', subject_unlocked: 'unlocked subject', subject_deleted: 'deleted subject',
     restored_from_trash: 'restored from trash:', purged_from_trash: 'deleted for good:',
   };
+
+  // ── real previews: the picture itself, the first page of a PDF, the first lines of a note ──
+  const PV_IMG = /^(jpe?g|png|webp|avif|bmp|gif|heic)$/i;
+  const pvCache = new Map(); const pvQ = []; let pvActive = 0;
+  const pvSleep = ms => new Promise(r => setTimeout(r, ms));
+  async function pvRenderPdf(url) {
+    for (let i = 0; i < 50 && typeof pdfjsLib === 'undefined'; i++) await pvSleep(200);
+    if (typeof pdfjsLib === 'undefined') throw new Error('no pdf');
+    try { if (typeof _initPdfWorker === 'function') _initPdfWorker(); else pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } catch (e) {}
+    const pdf = await pdfjsLib.getDocument({ url, disableFontFace: true, cMapPacked: true, useWorkerFetch: false }).promise;
+    try {
+      const page = await pdf.getPage(1), v0 = page.getViewport({ scale: 1 }), v = page.getViewport({ scale: Math.min(2, 240 / v0.width) });
+      const cv = document.createElement('canvas'); cv.width = Math.ceil(v.width); cv.height = Math.ceil(v.height);
+      const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+      await page.render({ canvasContext: cx, viewport: v }).promise; page.cleanup();
+      return cv.toDataURL('image/jpeg', 0.82);
+    } finally { try { pdf.destroy(); } catch (e) {} }
+  }
+  function pvPdf(url, id) {
+    if (pvCache.has(url)) return pvCache.get(url);
+    const p = new Promise((resolve, reject) => {
+      const run = async () => {
+        pvActive++;
+        try {
+          let d = null; if (id != null && typeof _idbGetThumb === 'function') { try { d = await _idbGetThumb(Number(id)); } catch (e) {} }
+          resolve(d || await pvRenderPdf(url));
+        } catch (e) { reject(e); }
+        finally { pvActive--; const n = pvQ.shift(); if (n) n(); }
+      };
+      if (pvActive < 2) run(); else pvQ.push(run);
+    });
+    pvCache.set(url, p); p.catch(() => pvCache.delete(url));
+    return p;
+  }
+  const pvIcon = (kind, w) => '<span class="pv-ic">' + ntSvg(NT_IC[kind === 'img' ? 'img' : kind === 'txt' ? 'note' : 'page'], w || 26) + '</span>';
+  // d: { name, type, path, url, text, id }  ->  a small box that fills itself in
+  function pvHtml(d) {
+    const name = String(d.name || ''), ext = String((d.path || d.url || name).split('?')[0].split('.').pop() || '').toLowerCase(), type = String(d.type || '').toLowerCase();
+    const url = d.url || (d.path ? D.fileUrl(d.path) : '');
+    if (!url && (type === 'text' || d.text)) return '<span class="pv pv-txt">' + esc(String(d.text || '').slice(0, 120) || 'Empty note') + '</span>';
+    if (url && (type === 'image' || PV_IMG.test(ext))) { const th = d.path ? D.thumbOf(d.path) : (D.thumbUrl ? D.thumbUrl(url) : ''); return '<span class="pv" data-pvk="img" data-url="' + esc(url) + '" data-th="' + esc(th || '') + '">' + pvIcon('img') + '</span>'; }
+    if (url && (type === 'pdf' || ext === 'pdf')) return '<span class="pv" data-pvk="pdf" data-url="' + esc(url) + '"' + (d.id != null ? ' data-id="' + esc(d.id) + '"' : '') + '>' + pvIcon('pdf') + '</span>';
+    return '<span class="pv">' + pvIcon('doc') + '</span>';
+  }
+  // fill in the pictures (called after the boxes are on the page)
+  function pvHydrate(root) {
+    root.querySelectorAll('.pv[data-pvk]:not([data-done])').forEach(el => {
+      el.dataset.done = '1';
+      const put = src => { const im = new Image(); im.alt = ''; im.decoding = 'async'; im.onload = () => { if (el.isConnected) { el.innerHTML = ''; el.appendChild(im); el.classList.add('pv-on'); } }; im.src = src; return im; };
+      if (el.dataset.pvk === 'img') { const full = el.dataset.url, th = el.dataset.th; const im = put(th || full); im.onerror = () => { if (th && im.src !== full) { const i2 = put(full); i2.onerror = () => {}; } }; }
+      else if (el.dataset.pvk === 'pdf') pvPdf(el.dataset.url, el.dataset.id).then(put).catch(() => {});
+    });
+  }
 
   // ── Notifications (Main Admin only) ───────────────────────────────────
   // Built from the History and the Trash. Uploads or deletions by the same admin in the same subject
@@ -446,18 +505,22 @@
         if (isAdd && !(g.rows.length === 1 && false)) toggle = st.open[key] ? 'Hide files' : (g.rows.length === 1 ? 'Show file' : 'Show files');
         if (links) toggle = st.open[key] ? 'Hide preview' : 'Show preview';
         if (st.open[key]) {
+          const row = (d, name, sub, url) => '<div class="nt-f' + (url ? ' go' : '') + '"' + (url ? ' data-open="' + esc(url) + '"' : '') + '><span class="nt-pvb">' + pvHtml(d) + '</span><div><b>' + esc(name || '') + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div></div>';
+          const cur = (name, subj) => { const c = D.findContent ? D.findContent(name, subj) : null; return c ? { d: { name, type: c.type, path: c.path, url: c.url, text: c.text, id: c.id }, url: c.url, size: c.size } : { d: { name, type: '' }, url: '', size: 0 }; };
           if (isAdd) {
             const all = st.open[key] === 'all', rows = all ? g.rows : g.rows.slice(0, 4);
-            body = '<div class="nt-ex">' + rows.map(r => '<div class="nt-f"><span class="nt-fi">' + ntSvg(NT_IC[ntFileIc(r.target_name, r.details && r.details.type)], 28) + '</span><div><b>' + esc(r.target_name || '') + '</b></div></div>').join('') +
+            body = '<div class="nt-ex">' + rows.map(r => { const c = cur(r.target_name, g.subject); if (!c.d.type && r.details && r.details.type) c.d.type = r.details.type; return row(c.d, r.target_name, ntSize(c.size), c.url); }).join('') +
               (g.rows.length > 4 && !all ? '<button class="nt-more" data-more>+ ' + (g.rows.length - 4) + ' more files</button>' : '') + '</div>';
           } else if (links && g.action === 'subject_deleted') {
-            const { row, trash: t } = links[0], n = t ? (t.payload.content || []).length : 0, sj = t ? t.payload.subject || {} : {};
-            body = '<div class="nt-ex"><div class="nt-f"><span class="nt-fi cov">' + (t && sj.image_path ? '<img alt="" src="' + esc(D.thumbOf(sj.image_path) || D.fileUrl(sj.image_path)) + '">' : ntSvg(NT_IC.book, 28)) + '</span><div><b>' + esc(row.target_name || '') + '</b><small>' + (t ? 'Subject · ' + n + ' material' + (n === 1 ? '' : 's') : 'Subject') + '</small></div></div></div>';
+            const { row: r0, trash: t } = links[0], n = t ? (t.payload.content || []).length : 0, sj = t ? t.payload.subject || {} : {};
+            body = '<div class="nt-ex"><div class="nt-f"><span class="nt-pvb cov">' + (t && sj.image_path ? pvHtml({ name: r0.target_name, type: 'image', path: sj.image_path }) : pvIcon('doc')) + '</span><div><b>' + esc(r0.target_name || '') + '</b><small>' + (t ? 'Subject · ' + n + ' material' + (n === 1 ? '' : 's') : 'Subject') + '</small></div></div></div>';
           } else if (links && isDel) {
-            body = '<div class="nt-ex">' + links.map(({ row, trash: t }) => { const p = (t && t.payload) || {}, path = p.file_path; return '<div class="nt-f' + (path ? ' go' : '') + '"' + (path ? ' data-open="' + esc(D.fileUrl(path)) + '"' : '') + '><span class="nt-fi">' + ntSvg(NT_IC[ntFileIc(row.target_name, p.type || (row.details && row.details.type))], 28) + '</span><div><b>' + esc(row.target_name || '') + '</b><small>' + esc([(path || '').split('.').pop().toUpperCase().slice(0, 4), ntSize(p.size_bytes)].filter(Boolean).join(' · ') || (t ? '' : 'No longer in Trash')) + '</small></div></div>'; }).join('') + '</div>';
+            body = '<div class="nt-ex">' + links.map(({ row: r0, trash: t }) => { const p = (t && t.payload) || {}, ext = (p.file_path || '').split('.').pop().toUpperCase().slice(0, 4);
+              return row({ name: r0.target_name, type: p.type || (r0.details && r0.details.type), path: p.file_path, text: p.text_body, id: p.id }, r0.target_name, [ext && p.file_path ? ext : '', ntSize(p.size_bytes)].filter(Boolean).join(' · ') || (t ? (p.text_body ? 'Note' : '') : 'No longer in Trash'), p.file_path ? D.fileUrl(p.file_path) : ''); }).join('') + '</div>';
           } else if (links && isRep) {
-            const { row, trash: t } = links[0], p = (t && t.payload) || {};
-            body = '<div class="nt-vs"><div><span class="nt-fi big">' + ntSvg(NT_IC.page, 46) + '</span><small>Old · ' + esc(row.target_name || '') + (ntSize(p.size_bytes) ? '<br>' + ntSize(p.size_bytes) : '') + '</small></div><div><span class="nt-fi big">' + ntSvg(NT_IC.page, 46) + '</span><small>New · ' + esc(row.target_name || '') + '</small></div></div>';
+            const { row: r0, trash: t } = links[0], p = (t && t.payload) || {}, nw = cur(r0.target_name, g.subject);
+            const box = (d, label, sub, url) => '<div><span class="nt-pvb big' + (url ? ' go' : '') + '"' + (url ? ' data-open="' + esc(url) + '"' : '') + '>' + pvHtml(d) + '</span><small>' + label + ' · ' + esc(r0.target_name || '') + (sub ? '<br>' + sub : '') + '</small></div>';
+            body = '<div class="nt-vs">' + box({ name: p.name || r0.target_name, type: p.type, path: p.file_path, id: p.content_id }, 'Old', ntSize(p.size_bytes), p.file_path ? D.fileUrl(p.file_path) : '') + box(nw.d, 'New', ntSize(nw.size), nw.url) + '</div>';
           }
         }
         // buttons for deleted / replaced items that are still in the Trash
@@ -478,7 +541,7 @@
         el.querySelectorAll('.nt-ex,.nt-vs,.nt-btns,.nt-done').forEach(x => el.appendChild(x));
         const tg = $(el, '[data-tg]'); if (tg) tg.onclick = () => { st.open[key] = st.open[key] ? 0 : 1; draw(); };
         const mo = $(el, '[data-more]'); if (mo) mo.onclick = () => { st.open[key] = 'all'; draw(); };
-        el.querySelectorAll('.nt-f.go').forEach(f => { f.onclick = () => { try { window.open(f.dataset.open, '_blank', 'noopener'); } catch (e) {} }; });
+        el.querySelectorAll('.nt-f.go,.nt-pvb.go').forEach(f => { f.onclick = () => { try { window.open(f.dataset.open, '_blank', 'noopener'); } catch (e) {} }; });
         const tb = $(el, '[data-trash]'); if (tb) tb.onclick = () => { closeSheet(nm); setTimeout(() => openManage('trash'), 150); };
         const kp = $(el, '[data-keep]'); if (kp) kp.onclick = () => { keepAdd(key); draw(); };
         const rs = $(el, '[data-rest]'); if (rs) rs.onclick = async () => {
@@ -491,6 +554,7 @@
         };
         list.appendChild(el);
       });
+      pvHydrate(list);
     }
     bar.onclick = ev => { const b = ev.target.closest('.nt-chip'); if (b) { st.f = b.dataset.f; draw(); } };
     draw();
@@ -504,7 +568,14 @@
       if (!btn || !bd || !D.isMain || (D.role && D.role.legacy) || ntBusy) return;
       ntBusy = true; const n = await ntUnread(); ntBusy = false;
       bd.textContent = n > 99 ? '99+' : n || ''; bd.style.display = n ? '' : 'none'; btn.classList.toggle('has-n', !!n);
-    } catch (e) { ntBusy = false; }
+      // how many things are waiting in the Trash (a quiet grey count in place of the arrow)
+      const tb = document.getElementById('trashBtn'), tc = document.getElementById('trBadge');
+      if (tb && tc) {
+        const r = await sb.from('trash').select('id', { count: 'exact' }).limit(1);
+        const c = r && !r.error ? (r.count != null ? r.count : (r.data ? r.data.length : null)) : null;
+        tc.textContent = c > 99 ? '99+' : c || ''; tc.style.display = c ? '' : 'none'; tb.classList.toggle('has-n', !!c);
+      }
+    } catch (e) { ntBusy = false; console.warn('[notif]', e && e.message); }
   }
   window.addEventListener('focus', () => setTimeout(ntRefresh, 300));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(ntRefresh, 300); });
@@ -525,7 +596,7 @@
       await loadTab(state.tab);
       const pend = state.tab === 'requests' ? state.reqs.filter(r => r.status === 'pending').length : (D.role.pending || 0);
       const bd = $(m, '[data-b="requests"]'); if (bd) { bd.textContent = pend; bd.style.display = pend ? 'inline-block' : 'none'; }
-      D.role.pending = pend; syncDrawer();
+      D.role.pending = pend; syncDrawer(); if (state.tab === 'trash') setTimeout(() => { try { ntRefresh(); } catch (e) {} }, 600);
       label.textContent = ({ admins: 'Everyone who can manage the material', requests: 'Requests from other admins', history: 'A private record of what happens', trash: 'Deleted and replaced items wait here for 30 days' })[state.tab];
       if (state.err) { list.innerHTML = '<div class="am-warn">' + esc(state.err) + '</div>'; foot.innerHTML = '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="amClose" style="flex:1">Close</button></div>'; $(foot, '#amClose').onclick = () => closeSheet(m); return; }
       ({ admins: renderAdmins, requests: renderRequests, history: renderHistory, trash: renderTrash })[state.tab]();
@@ -590,13 +661,11 @@
     const sizeTxt = n => !n ? '' : n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
     function trashPreview(t) {
       const p = t.payload || {}, box = (inner, url) => '<div class="am-pv"' + (url ? ' data-open="' + esc(url) + '" title="Open"' : '') + '>' + inner + '</div>';
-      const img = path => '<img alt="" loading="lazy" decoding="async" src="' + esc(D.thumbOf(path) || D.fileUrl(path)) + '" data-full="' + esc(D.fileUrl(path)) + '">';
-      if (t.kind === 'subject') { const sj = p.subject || {}, n = (p.content || []).length; return { html: box(sj.image_path ? img(sj.image_path) : '<span class="am-pv-ic">📚</span>', sj.image_path ? D.fileUrl(sj.image_path) : ''), info: n + ' material' + (n === 1 ? '' : 's') }; }
-      const path = p.file_path, type = String(p.type || '').toLowerCase(), ext = path ? (path.split('.').pop() || '').toUpperCase().slice(0, 4) : '';
+      if (t.kind === 'subject') { const sj = p.subject || {}, n = (p.content || []).length; return { html: box(sj.image_path ? pvHtml({ name: t.title, type: 'image', path: sj.image_path }) : pvIcon('doc', 28), sj.image_path ? D.fileUrl(sj.image_path) : ''), info: n + ' material' + (n === 1 ? '' : 's') }; }
+      const path = p.file_path, ext = path ? (path.split('.').pop() || '').toUpperCase().slice(0, 4) : '';
       const info = [ext, sizeTxt(p.size_bytes)].filter(Boolean).join(' · ');
-      if (!path && (type === 'text' || p.text_body)) return { html: box('<span class="am-pv-tx">' + esc(String(p.text_body || '').slice(0, 110) || 'Empty note') + '</span>'), info: 'Note' };
-      if (path && (type === 'image' || /^(JPE?G|PNG|WEBP|AVIF|BMP|GIF)$/.test(ext))) return { html: box(img(path), D.fileUrl(path)), info };
-      return { html: box('<span class="am-pv-ic">' + esc(ext || 'FILE') + '</span>', path ? D.fileUrl(path) : ''), info };
+      if (!path && (String(p.type || '').toLowerCase() === 'text' || p.text_body)) return { html: box(pvHtml({ name: t.title, type: 'text', text: p.text_body })), info: 'Note' };
+      return { html: box(pvHtml({ name: p.name || t.title, type: p.type, path, id: p.content_id != null ? p.content_id : p.id }), path ? D.fileUrl(path) : ''), info };
     }
     function renderTrash() {
       list.innerHTML = state.trash.length ? '' : '<div class="am-empty">The trash is empty.<br>Anything deleted or replaced waits here for 30 days.</div>';
@@ -607,7 +676,6 @@
           '<small>' + (t.kind !== 'subject' && t.subject_title ? 'in ' + esc(t.subject_title) + ' · ' : '') + (t.kind === 'file' ? 'replaced by ' : 'deleted by ') + esc(t.deleted_by_name || '?') + ' · ' + fmt(t.deleted_at) + ' · ' + Math.max(0, 30 - Math.floor((Date.now() - new Date(t.deleted_at).getTime()) / 864e5)) + ' days left</small>' + (pv.info ? '<small>' + esc(pv.info) + (t.kind === 'file' ? ' · the old file' : '') + '</small>' : '') + '</div></div>' +
           '<div class="am-row2"><button class="am-btn red" data-del>Delete for good</button><button class="am-btn grn" data-res>Restore</button></div>';
         const pvEl = $(el, '.am-pv[data-open]'); if (pvEl) pvEl.onclick = () => { try { window.open(pvEl.dataset.open, '_blank', 'noopener'); } catch (e) {} };
-        const pvImg = $(el, '.am-pv img'); if (pvImg) pvImg.onerror = () => { if (pvImg.dataset.full && pvImg.src !== pvImg.dataset.full) pvImg.src = pvImg.dataset.full; else pvImg.replaceWith(Object.assign(document.createElement('span'), { className: 'am-pv-ic', textContent: 'FILE' })); };
         $(el, '[data-res]').onclick = async () => {
           const { error } = await sb.rpc('trash_restore', { p_id: t.id }); if (error) { info('Could not restore', rpcErr(error)); return; }
           try { await D.refresh(); } catch (e) {} window.dispatchEvent(new Event('cloud-data')); D.ui.flashPill('Restored', 2000); render();
@@ -618,6 +686,7 @@
         });
         list.appendChild(el);
       });
+      pvHydrate(list);
       footer(null);
     }
     function adminActions(a) {

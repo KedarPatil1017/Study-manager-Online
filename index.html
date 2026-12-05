@@ -353,7 +353,7 @@
         .filter-chip.active { background:var(--accent); border-color:var(--accent); color:#000; font-weight:600; }
         .material-section { margin-bottom:2px; content-visibility:auto; contain-intrinsic-size:0 60px; }
         .material-section-header { display:flex; justify-content:space-between; align-items:center; padding:2px 0 8px; }
-        .material-section-title { font-size:0.8rem; font-weight:700; color:#3B82F6; text-transform:uppercase; letter-spacing:0.5px; }
+        .material-section-title { font-size:0.8rem; font-weight:700; color:#e2e2e6; text-transform:uppercase; letter-spacing:0.5px; }
         .add-material-btn { width:32px; height:32px; border-radius:50%; background:var(--accent); border:none; color:#000; font-size:0.72rem; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background 0.2s var(--anim-ease), transform 0.12s var(--anim-spring); }
         .add-material-btn:hover { background:var(--accent-dark); }
         .material-list { display:flex; flex-direction:column; }
@@ -795,7 +795,8 @@
         .side-drawer .drawer-header::after { content:''; display:block; height:1px; background:rgba(255,255,255,.09); margin-top:16px; }
         .side-drawer .drawer-header h2 { font-size:1.4rem; font-weight:700; letter-spacing:-.4px; }
         .side-drawer .drawer-header p { font-size:.78rem; margin-top:2px; }
-        .side-drawer .drawer-menu { flex:0 1 auto; min-height:0; overflow-y:auto; padding:16px 12px 6px; -webkit-overflow-scrolling:touch; }
+        .side-drawer { overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }   /* phones: the whole menu scrolls as one piece, so nothing gets squeezed */
+        .side-drawer .drawer-menu { flex:none; overflow:visible; padding:16px 12px 6px; }
         .dm-credit { color:#6b6b74; }
         .dm-sec { margin-bottom:14px; }
         .dm-sec-title { font-size:.66rem; font-weight:600; letter-spacing:.8px; text-transform:uppercase; color:#6b6b74; padding:0 10px 6px; }
@@ -821,7 +822,8 @@
         .side-drawer .drawer-submenu-item .dm-ic { margin-left:0; }
         .side-drawer .drawer-submenu.open { max-height:90px; }
         .side-drawer .am-badge { margin-left:auto; }
-        .side-drawer #notifBtn.has-n .dm-chev { display:none; }
+        .side-drawer #notifBtn.has-n .dm-chev, .side-drawer #trashBtn.has-n .dm-chev { display:none; }
+        .side-drawer .dm-count { margin-left:auto; min-width:24px; height:22px; line-height:22px; padding:0 8px; border-radius:11px; background:rgba(255,255,255,.09); color:#a1a1a9; font-size:.74rem; font-weight:600; text-align:center; box-sizing:border-box; }
         .side-drawer #notifBtn .am-badge { min-width:22px; height:22px; line-height:22px; border-radius:11px; font-size:.74rem; font-weight:700; }
         .dm-acc-title { margin:-6px 12px 0; padding:0 10px 6px; }
         .dm-account { margin:0 12px; background:#1b1b1e; border-radius:12px; overflow:hidden; flex-shrink:0; }
@@ -844,7 +846,8 @@
             .bottom-nav, .drawer-overlay { display:none !important; }
             .side-drawer { transform:none !important; transition:none !important; width:var(--side); z-index:9999; padding-bottom:0; border-right:1px solid var(--border-dim); box-shadow:none; }
             .side-drawer .drawer-header { padding-top:22px; }
-            .side-drawer .drawer-menu { flex:1 1 auto; }     /* tall, steady screen: account card sits at the bottom of the panel */
+            .side-drawer { overflow:hidden; }
+            .side-drawer .drawer-menu { flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }     /* tall, steady screen: account card sits at the bottom of the panel */
             .side-drawer .drawer-footer { padding-bottom:14px; }
             .header-action-btn[onclick="openDrawer()"] { display:none !important; }
             /* pages: centred, comfortable width, no room reserved for a bottom bar */
@@ -883,6 +886,7 @@
             <button class="drawer-menu-item admin-only main-only" onclick="closeDrawer();CloudUI.openCheck()"><span class="dm-ic c-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.5h6a1 1 0 0 1 1 1V7H8V5.5a1 1 0 0 1 1-1z"/><path d="M8 6H6.5a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 17.5 6H16"/><path d="m9.2 14.2 2 2 3.8-4"/></svg></span><span class="dm-label">Check data</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dm-chev"><path d="m9.500 6 6 6-6 6"/></svg></button>
             <button class="drawer-menu-item" id="manageAdminsBtn" style="display:none" onclick="closeDrawer();AdminUI.openManage()"><span class="dm-ic c-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2 19.5 6v5.6c0 4.2-3 7.4-7.5 9.2-4.5-1.8-7.5-5-7.5-9.2V6z"/><path d="m9 12 2.2 2.2L15.2 10"/></svg></span><span class="dm-label">Manage admins<span class="am-badge" id="amBadge" style="display:none"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dm-chev"><path d="m9.500 6 6 6-6 6"/></svg></button>
             <button class="drawer-menu-item" id="notifBtn" style="display:none" onclick="closeDrawer();AdminUI.openNotifications()"><span class="dm-ic c-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8.500a6 6 0 0 1 12 0c0 6.500 2.500 8.500 2.500 8.500h-17S6 15 6 8.500"/><path d="M10.300 20.500a1.900 1.900 0 0 0 3.400 0"/></svg></span><span class="dm-label">Notifications<span class="am-badge" id="ntBadge" style="display:none"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dm-chev"><path d="m9.500 6 6 6-6 6"/></svg></button>
+            <button class="drawer-menu-item" id="trashBtn" style="display:none" onclick="closeDrawer();AdminUI.openManage('trash')"><span class="dm-ic c-indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 7h15M9.500 7V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2"/><path d="M6.500 7l.8 11.500A1.500 1.500 0 0 0 8.800 20h6.400a1.500 1.500 0 0 0 1.500-1.500L17.500 7"/></svg></span><span class="dm-label">Trash<span class="dm-count" id="trBadge" style="display:none"></span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dm-chev"><path d="m9.500 6 6 6-6 6"/></svg></button>
             <button class="drawer-menu-item" id="adminRequestsBtn" style="display:none" onclick="closeDrawer();AdminUI.openRequests()"><span class="dm-ic c-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="8.3" r="3.3"/><path d="M3.5 19.5c.4-3.2 3-5 6-5s5.600 1.800 6 5"/><path d="M18.5 8.5v5M16 11h5"/></svg></span><span class="dm-label">Request an admin</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="dm-chev"><path d="m9.500 6 6 6-6 6"/></svg></button>
         </div></div>
         <div class="dm-sec"><div class="dm-sec-title">Data</div><div class="dm-group">
@@ -901,7 +905,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.37</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.38</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
