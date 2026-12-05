@@ -48,19 +48,40 @@
   const CSS = `
     .am-tabs{flex:0 0 auto;min-height:44px;display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid var(--border-pop,#2a2a2a);overflow-x:auto}
     .am-tab{flex:1;white-space:nowrap;background:none;border:none;color:#888;font:inherit;font-size:.85rem;font-weight:600;padding:10px 6px;border-bottom:2px solid transparent;cursor:pointer;position:relative}
-    .am-tab.on{color:var(--accent,#4fc3f7);border-bottom-color:var(--accent,#4fc3f7)}
+.nt-btn{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:12px 16px 6px;padding:0 16px;height:54px;border-radius:18px;border:none;background:#1c1c1e;color:#fff;font:inherit;font-size:.95rem;font-weight:600;cursor:pointer;position:relative;text-align:left}
+    .nt-btn svg{flex-shrink:0}.nt-btn em{margin-left:auto;font-style:normal;color:#6f6f75;font-size:1.3rem}
+    .nt-dot{position:absolute;top:-7px;right:-3px;min-width:24px;height:24px;line-height:20px;border-radius:12px;background:#ff453a;color:#fff;font-style:normal;font-size:.72rem;font-weight:700;text-align:center;padding:0 6px;border:2px solid #000;box-sizing:border-box}
+    .nt-filters{flex:0 0 auto;display:flex;gap:6px;padding:10px 16px 12px;overflow-x:auto;scrollbar-width:none}.nt-filters::-webkit-scrollbar{display:none}
+    .nt-chip{white-space:nowrap;padding:7px 12px;border-radius:18px;border:none;background:#1c1c1e;color:#c9c9ce;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}.nt-chip.on{background:#fff;color:#000}
+    .nt-day{font-size:.7rem;font-weight:700;letter-spacing:.07em;color:#6f6f75;padding:12px 16px 6px}
+    .nt-row{position:relative;padding:12px 16px 12px 16px;border-bottom:1px solid #151517;display:flex;flex-wrap:wrap;gap:12px}.nt-row.un{background:#0f0f11}
+    .nt-row.un::before{content:'';position:absolute;left:5px;top:27px;width:7px;height:7px;border-radius:50%;background:#fff}
+    .nt-ic{width:40px;height:40px;border-radius:13px;background:#1c1c1e;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .nt-main{flex:1;min-width:0}.nt-t{font-size:.88rem;line-height:1.35;color:#e6e6ea}.nt-t b{color:#fff}.nt-s{font-size:.74rem;color:#7c7c82;margin-top:3px}
+    .nt-tg{margin-top:6px;padding:0;border:none;background:none;color:#fff;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
+    .nt-ex{flex:1 0 100%;border-radius:16px;background:#161618;padding:4px 12px}
+    .nt-f{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #202023}.nt-f:last-child{border:0}.nt-f.go{cursor:pointer}
+    .nt-f b{font-size:.82rem;font-weight:600;display:block;word-break:break-word}.nt-f small{color:#7c7c82;font-size:.7rem}
+    .nt-fi{width:40px;height:44px;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85);flex-shrink:0}
+    .nt-fi.cov{border-radius:9px;background:#2a2a2e;border:1px solid #3a3a3e;overflow:hidden;width:46px;height:58px}.nt-fi.cov img{width:100%;height:100%;object-fit:cover}
+    .nt-fi.big{width:100%;height:70px;border-radius:10px;background:#2a2a2e}
+    .nt-more{border:none;background:none;color:#fff;font:inherit;font-size:.74rem;font-weight:700;padding:8px 0;cursor:pointer}
+    .nt-vs{flex:1 0 100%;display:flex;gap:8px}.nt-vs>div{flex:1;border-radius:14px;background:#161618;padding:8px;text-align:center}.nt-vs small{display:block;margin-top:6px;color:#8a8a90;font-size:.7rem;line-height:1.35;word-break:break-word}
+    .nt-btns{flex:1 0 100%;display:flex;gap:8px}.nt-b{padding:8px 14px;border-radius:16px;border:none;background:#26262a;color:#e6e6ea;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}.nt-b.pri{background:#fff;color:#000}.nt-b:disabled{opacity:.5}
+    .nt-done{flex:1 0 100%;color:#b8b8be;font-size:.76rem;font-weight:700}
+    .am-tab.on{color:var(--accent,#ffffff);border-bottom-color:var(--accent,#ffffff)}
     .am-badge{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#e53935;color:#fff;font-size:.68rem;text-align:center;margin-left:5px;padding:0 5px}
-    .am-ava{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#0288d1,#4fc3f7);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1.05rem}
+    .am-ava{width:44px;height:44px;border-radius:50%;background:#ffffff;color:#000;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1.05rem}
     .am-ava.off{background:#444}
     .am-chip{display:inline-block;font-size:.68rem;padding:2px 8px;border-radius:9px;background:#2a2a2a;color:#bbb;margin-left:6px;vertical-align:middle}
     .am-chip.ok{background:rgba(102,187,106,.16);color:#66bb6a}.am-chip.warn{background:rgba(255,183,77,.16);color:#ffb74d}.am-chip.bad{background:rgba(229,57,53,.16);color:#ef5350}
     .am-pad{padding:14px 16px}
     .am-label{display:block;font-size:.72rem;font-weight:700;letter-spacing:.5px;color:#888;text-transform:uppercase;margin:14px 0 6px}
     .am-input{width:100%;padding:12px;background:#121212;border:1px solid #333;border-radius:10px;color:#eee;font:inherit;font-size:16px;-webkit-user-select:text;user-select:text}
-    .am-input:focus{outline:none;border-color:var(--accent,#4fc3f7)}
+    .am-input:focus{outline:none;border-color:var(--accent,#ffffff)}
     .am-seg{display:flex;background:#121212;border:1px solid #333;border-radius:10px;overflow:hidden}
     .am-seg button{flex:1;padding:10px 4px;background:none;border:none;color:#aaa;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
-    .am-seg button.on{background:var(--accent,#4fc3f7);color:#000}
+    .am-seg button.on{background:var(--accent,#ffffff);color:#000}
     .am-sw{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid #222;gap:12px}
     .am-sw span small{display:block;color:#777;font-size:.74rem;margin-top:2px}
     .am-toggle{width:46px;height:27px;border-radius:14px;background:#3a3a3a;position:relative;flex-shrink:0;cursor:pointer;border:none;transition:background .15s}
@@ -71,7 +92,7 @@
     .am-box{background:#121212;border:1px solid #333;border-radius:10px;padding:12px;word-break:break-all;font-size:.82rem;color:#ddd;margin:8px 0;-webkit-user-select:text;user-select:text}
     .am-row2{display:flex;gap:8px;margin-top:8px}.am-row2>*{flex:1}.am-row2>.am-pre{flex:0 0 auto;display:flex;align-items:center;padding:0 12px;background:#121212;border:1px solid #333;border-radius:10px;color:#aaa;font-weight:600}
     .am-btn{padding:12px 10px;border-radius:10px;border:none;font:inherit;font-weight:600;font-size:.9rem;cursor:pointer;background:#2a2a2a;color:#ddd}
-    .am-btn.pri{background:var(--accent,#4fc3f7);color:#000}.am-btn.red{background:rgba(229,57,53,.15);color:#ef5350}.am-btn.grn{background:rgba(102,187,106,.18);color:#66bb6a}
+    .am-btn.pri{background:var(--accent,#ffffff);color:#000}.am-btn.red{background:rgba(229,57,53,.15);color:#ef5350}.am-btn.grn{background:rgba(102,187,106,.18);color:#66bb6a}
     .am-btn:disabled{opacity:.5}
     .am-empty{padding:34px 20px;text-align:center;color:#777;font-size:.9rem}
     .am-warn{margin:14px 16px;padding:12px 14px;border-radius:10px;background:rgba(255,183,77,.12);color:#ffb74d;font-size:.85rem;line-height:1.45}
@@ -79,7 +100,7 @@
     .am-sub{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #1f1f1f;cursor:pointer}
     .am-sub img,.am-sub .ph{width:48px;height:48px;border-radius:10px;object-fit:cover;background:#222;flex-shrink:0;display:flex;align-items:center;justify-content:center}
     .am-chk{width:22px;height:22px;border-radius:50%;border:2px solid #444;margin-left:auto;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#000}
-    .am-sub.on .am-chk{background:var(--accent,#4fc3f7);border-color:var(--accent,#4fc3f7)}
+    .am-sub.on .am-chk{background:var(--accent,#ffffff);border-color:var(--accent,#ffffff)}
     #cloudAdminSheet .home-select-sheet,#cloudAdminForm .home-select-sheet,#cloudRequestSheet .home-select-sheet{max-width:560px}
     #cloudAdminSheet .home-select-sheet-list,#cloudAdminForm .home-select-sheet-list,#cloudRequestSheet .home-select-sheet-list{min-height:240px}
     @media (min-width:1024px) and (pointer:fine){#cloudAdminSheet .home-select-sheet{max-width:720px}}
@@ -124,7 +145,7 @@
     .am-chipn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:72px;border-radius:16px;background:#1c1c1e;border:1px solid #2e2e32;color:#fff;font:inherit;font-size:1.55rem;font-weight:700;cursor:pointer;transition:background .15s,transform .1s}
     .am-chipn small{font-size:.7rem;font-weight:500;color:#8a8a90}
     .am-chipn:active{transform:scale(.97)}
-    .am-chipn.on{background:var(--accent,#4fc3f7);border-color:var(--accent,#4fc3f7);color:#000}.am-chipn.on small{color:rgba(0,0,0,.65)}
+    .am-chipn.on{background:var(--accent,#ffffff);border-color:var(--accent,#ffffff);color:#000}.am-chipn.on small{color:rgba(0,0,0,.65)}
     .am-chipn.wide{grid-column:1/-1;flex-direction:row;height:56px;font-size:1rem;gap:10px}
     /* the four tools of the Main Admin (drag, edit, delete, lock) stay inside the tile: two rows of two on a phone */
     @media (max-width:700px){.subject-actions.am-4{max-width:94px;flex-wrap:wrap;justify-content:flex-end}}
@@ -250,7 +271,7 @@
     const orig = window.openAddSubjectModal;
     window.openAddSubjectModal = function () {
       const q = D.subjectQuota && D.subjectQuota();
-      if (q && q.made >= q.max) { info('Subject limit reached', 'You can have ' + q.max + ' subject' + (q.max === 1 ? '' : 's') + ' at a time and you have made ' + q.made + '. Ask the Main Admin to raise the limit.'); return; }
+      if (q && q.made >= q.max) { try { D.noteBlocked('limit'); } catch (e) {} info('Subject limit reached', 'You can have ' + q.max + ' subject' + (q.max === 1 ? '' : 's') + ' at a time and you have made ' + q.made + '. Ask the Main Admin to raise the limit.'); return; }
       return orig.apply(this, arguments);
     };
     window.openAddSubjectModal._am = true;
@@ -271,12 +292,12 @@
   new MutationObserver(mf).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: false });
 
   // ── Manage admins ─────────────────────────────────────────────────────
-  const state = { tab: 'admins', admins: [], reqs: [], hist: [], trash: [], err: '' };
+  const state = { tab: 'admins', admins: [], reqs: [], hist: [], trash: [], err: '', nUnread: null };
   async function loadTab(tab) {
     state.err = '';
     const q = (t, o) => o(sb.from(t).select('*')).then(r => { if (r.error) throw r.error; return r.data || []; });
     try {
-      if (tab === 'admins') state.admins = await q('admins', x => x.order('created_at', { ascending: true }));
+      if (tab === 'admins') { state.admins = await q('admins', x => x.order('created_at', { ascending: true })); state.nUnread = await ntUnread(); }
       if (tab === 'requests') { await sb.rpc('my_role'); state.reqs = await q('admin_requests', x => x.order('created_at', { ascending: false }).limit(60)); }
       if (tab === 'history') state.hist = await q('audit_log', x => x.order('id', { ascending: false }).limit(150));
       if (tab === 'trash') { try { const { data: old } = await sb.rpc('trash_purge_old'); if (old && old.length) D.removePaths(old.concat(old.map(p => D.thumbPathOf ? D.thumbPathOf(p) : null).filter(Boolean))); } catch (e) { /* older server: skip */ } }
@@ -292,6 +313,185 @@
     material_added: 'added material', material_renamed: 'renamed material', material_replaced: 'replaced the file of', material_deleted: 'deleted material', subject_added: 'added subject', subject_renamed: 'renamed subject', subject_locked: 'locked subject', subject_unlocked: 'unlocked subject', subject_deleted: 'deleted subject',
     restored_from_trash: 'restored from trash:', purged_from_trash: 'deleted for good:',
   };
+
+  // ── Notifications (Main Admin only) ───────────────────────────────────
+  // Built from the History and the Trash. Uploads or deletions by the same admin in the same subject
+  // within one minute of each other show as a single line.
+  const NT_ACTS = ['material_added', 'material_deleted', 'material_replaced', 'subject_added', 'subject_deleted', 'blocked_attempt', 'request_made'];
+  const NT_FILTERS = [['all', 'All'], ['del', 'Deleted'], ['rep', 'Replaced'], ['add', 'Added'], ['adm', 'Admins']];
+  const NT_OF = { material_deleted: 'del', subject_deleted: 'del', material_replaced: 'rep', material_added: 'add', subject_added: 'add', blocked_attempt: 'adm', request_made: 'adm' };
+  const NT_GAP = 60 * 1000;
+  const ntSvg = (p, w) => '<svg viewBox="0 0 24 24" width="' + (w || 20) + '" height="' + (w || 20) + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+  const NT_IC = {
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', trash: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+    swap: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>',
+    subj: '<path d="M4 5h16v14H4zM4 9h16"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    warn: '<path d="M12 8v5M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    page: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14h6M9 17h4"/>',
+    img: '<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.4"/><path d="m4 17 5-4 4 3 3-2 4 3"/>',
+    note: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/>',
+    book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  };
+  const ntFileIc = (name, type) => { const ext = String(name || '').split('.').pop().toLowerCase(), t = String(type || '').toLowerCase(); return t === 'text' ? 'note' : (t === 'image' || /^(jpe?g|png|webp|avif|bmp|gif|heic)$/.test(ext)) ? 'img' : 'page'; };
+  const ntTime = t => new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const ntDay = t => { const d = new Date(t), n = new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()), b = new Date(n.getFullYear(), n.getMonth(), n.getDate()), k = Math.round((b - a) / 864e5); return k <= 0 ? 'Today' : k === 1 ? 'Yesterday' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
+  const ntStamp = t => { const d = ntDay(t); return d === 'Today' ? ntTime(t) : d + ' ' + ntTime(t); };
+  const keepGet = () => { try { return JSON.parse(localStorage.getItem('smNotifKeep') || '[]'); } catch (e) { return []; } };
+  const keepAdd = id => { try { const k = keepGet(); k.push(id); localStorage.setItem('smNotifKeep', JSON.stringify(k.slice(-200))); } catch (e) {} };
+
+  // turn history lines (any order) into lines for the list: newest group first
+  function ntGroup(rows, seen) {
+    const asc = [...rows].filter(r => NT_ACTS.includes(r.action)).sort((a, b) => a.id - b.id), out = [], open = {};
+    asc.forEach(r => {
+      const t = Date.parse(r.at) || 0;
+      const groupable = r.action === 'material_added' || r.action === 'material_deleted' || r.action === 'material_replaced';
+      const key = groupable ? r.action + '|' + (r.actor_email || r.actor_name || '') + '|' + (r.note || '') : null;
+      let g = key ? open[key] : null;
+      if (g && t - g.last <= NT_GAP) { g.rows.push(r); g.last = t; g.maxId = Math.max(g.maxId, r.id); }
+      else { g = { action: r.action, actor: r.actor_name || 'Someone', subject: r.note || '', rows: [r], first: t, last: t, maxId: r.id, kind: NT_OF[r.action] }; out.push(g); if (key) open[key] = g; }
+    });
+    out.forEach(g => { g.unread = g.rows.some(r => r.id > seen); g.at = g.rows[g.rows.length - 1].at; g.firstAt = g.rows[0].at; });
+    return out.reverse();
+  }
+  const ntMissing = e => missing(e) || /function .* does not exist|notif_seen/i.test((e && e.message) || '');
+  // the number in the red circle: lines (not single files) that are new since the panel was last opened
+  async function ntUnread() {
+    try {
+      const s = await sb.rpc('notif_seen_get'); if (s.error) return null;
+      const seen = Number(s.data) || 0;
+      const r = await sb.from('audit_log').select('id,at,action,actor_name,actor_email,note').in('action', NT_ACTS).gt('id', seen).order('id', { ascending: true }).limit(500);
+      if (r.error) return null;
+      return ntGroup((r.data || []).filter(x => x.id > seen), seen).length;
+    } catch (e) { return null; }
+  }
+  async function ntLoad() {
+    const since = new Date(Date.now() - 30 * 864e5).toISOString();
+    const [lg, tr, sn] = await Promise.all([
+      sb.from('audit_log').select('*').in('action', NT_ACTS.concat(['restored_from_trash'])).gte('at', since).order('id', { ascending: false }).limit(500),
+      sb.from('trash').select('*').order('deleted_at', { ascending: false }).limit(300),
+      sb.rpc('notif_seen_get'),
+    ]);
+    if (lg.error) throw lg.error;
+    if (sn.error) throw sn.error;
+    return { log: lg.data || [], trash: tr.data || [], seen: Number(sn.data) || 0 };
+  }
+  // the Trash rows that belong to a group (same title and subject, deleted at about the same time)
+  function ntTrashFor(g, trash, used) {
+    const kind = g.action === 'material_replaced' ? 'file' : g.action === 'subject_deleted' ? 'subject' : 'content', out = [];
+    g.rows.forEach(r => {
+      const t = Date.parse(r.at) || 0;
+      const hit = trash.find(x => !used.has(x.id) && x.kind === kind && (x.title || '') === (r.target_name || '') && (kind === 'subject' || (x.subject_title || '') === (r.note || '')) && Math.abs((Date.parse(x.deleted_at) || 0) - t) < 15000);
+      if (hit) { used.add(hit.id); out.push({ row: r, trash: hit }); } else out.push({ row: r, trash: null });
+    });
+    return out;
+  }
+  const ntSize = n => !n ? '' : n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  function ntText(g) {
+    const n = g.rows.length, first = g.rows[0], who = '<b>' + esc(g.actor) + '</b>', sj = g.subject ? ' <b>' + esc(g.subject) + '</b>' : '';
+    const what = n === 1 ? '<b>' + esc(first.target_name || 'a file') + '</b>' : n + ' files';
+    switch (g.action) {
+      case 'material_added': return who + ' added ' + what + (g.subject ? ' to' + sj : '');
+      case 'material_deleted': return who + ' deleted ' + what + (g.subject ? ' in' + sj : '');
+      case 'material_replaced': return who + ' replaced ' + (n === 1 ? 'a file' : n + ' files') + (g.subject ? ' in' + sj : '');
+      case 'subject_added': return who + ' created subject <b>' + esc(first.target_name || '') + '</b>';
+      case 'subject_deleted': return who + ' deleted subject <b>' + esc(first.target_name || '') + '</b>';
+      case 'request_made': return who + ' asked to add admin <b>' + esc(first.target_name || '') + '</b>';
+      case 'blocked_attempt': {
+        const s = first.target_name ? '<b>' + esc(first.target_name) + '</b>' : '';
+        return who + ({ locked: ' tried to change ' + (s || 'a subject') + ', which is locked', limit: ' reached their subject limit' + (s ? ' (' + s + ')' : ''), noaccess: ' tried to change ' + (s || 'a subject') + ' they no longer have access to', denied: ' tried to do something they are not allowed to' + (s ? ' in ' + s : '') }[first.note] || ' was blocked');
+      }
+    }
+    return who + ' ' + esc(g.action);
+  }
+  const ntIcon = g => g.action === 'material_added' ? 'plus' : g.kind === 'del' ? 'trash' : g.kind === 'rep' ? 'swap' : g.action === 'subject_added' ? 'subj' : g.action === 'request_made' ? 'user' : (g.rows[0].note === 'locked' ? 'lock' : 'warn');
+
+  async function openNotifications() {
+    const nm = sheet('cloudAdminNotifs', 'Notifications');
+    const list = $(nm, '.home-select-sheet-list'), foot = $(nm, '.home-select-sheet-footer'), label = $(nm, '.home-select-sheet-label');
+    label.textContent = 'What your admins did in the last 30 days';
+    let bar = $(nm, '.nt-filters');
+    if (!bar) { bar = document.createElement('div'); bar.className = 'nt-filters'; $(nm, '.home-select-sheet-header').after(bar); }
+    const st = { f: 'all', data: null, groups: [], open: {} };
+    foot.innerHTML = '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="ntClose" style="flex:1">Close</button></div>';
+    $(foot, '#ntClose').onclick = () => closeSheet(nm);
+    const closeAfter = () => { if (D._amRender) D._amRender(); };
+    if (!nm._ntObs) { nm._ntObs = new MutationObserver(() => { if (!nm.classList.contains('show') && nm._ntWas) { nm._ntWas = false; closeAfter(); } else if (nm.classList.contains('show')) nm._ntWas = true; }); nm._ntObs.observe(nm, { attributes: true, attributeFilter: ['class'] }); }
+    openSheet(nm);
+    list.innerHTML = '<div class="am-empty">Loading...</div>'; bar.innerHTML = '';
+    try { st.data = await ntLoad(); }
+    catch (e) { list.innerHTML = '<div class="am-warn">' + esc(ntMissing(e) ? 'Notifications are not installed on the server yet. Run admin-notifications-v9.sql in Supabase first.' : netWords(e.message)) + '</div>'; return; }
+    st.groups = ntGroup(st.data.log, st.data.seen);
+    const maxId = st.data.log.reduce((m, r) => Math.max(m, r.id), 0);
+    // opening the list clears the red circle; the dots stay until you leave
+    if (maxId > st.data.seen) sb.rpc('notif_seen_set', { p_id: maxId }).then(() => {}, () => {});
+    function draw() {
+      bar.innerHTML = NT_FILTERS.map(([k, t]) => '<button class="nt-chip' + (st.f === k ? ' on' : '') + '" data-f="' + k + '">' + t + '</button>').join('');
+      const used = new Set(), restored = st.data.log.filter(r => r.action === 'restored_from_trash');
+      const gs = st.groups.filter(g => st.f === 'all' || g.kind === st.f);
+      if (!gs.length) { list.innerHTML = '<div class="am-empty">' + (st.f === 'all' ? 'Nothing yet.<br>You will see what your admins do here.' : 'Nothing here.') + '</div>'; return; }
+      list.innerHTML = ''; let day = '';
+      gs.forEach((g, gi) => {
+        const d = ntDay(g.at); if (d !== day) { day = d; const h = document.createElement('div'); h.className = 'nt-day'; h.textContent = d.toUpperCase(); list.appendChild(h); }
+        const el = document.createElement('div'); el.className = 'nt-row' + (g.unread ? ' un' : '');
+        const key = g.maxId, isDel = g.kind === 'del', isRep = g.kind === 'rep', isAdd = g.action === 'material_added';
+        const tm = g.rows.length > 1 && ntTime(g.firstAt) !== ntTime(g.at) ? ntTime(g.firstAt) + ' · ' + ntTime(g.at) : ntStamp(g.at);
+        let body = '', toggle = '';
+        const links = (isDel || isRep) ? ntTrashFor(g, st.data.trash, used) : null;
+        if (isAdd && !(g.rows.length === 1 && false)) toggle = st.open[key] ? 'Hide files' : (g.rows.length === 1 ? 'Show file' : 'Show files');
+        if (links) toggle = st.open[key] ? 'Hide preview' : 'Show preview';
+        if (st.open[key]) {
+          if (isAdd) {
+            const all = st.open[key] === 'all', rows = all ? g.rows : g.rows.slice(0, 4);
+            body = '<div class="nt-ex">' + rows.map(r => '<div class="nt-f"><span class="nt-fi">' + ntSvg(NT_IC[ntFileIc(r.target_name, r.details && r.details.type)], 28) + '</span><div><b>' + esc(r.target_name || '') + '</b></div></div>').join('') +
+              (g.rows.length > 4 && !all ? '<button class="nt-more" data-more>+ ' + (g.rows.length - 4) + ' more files</button>' : '') + '</div>';
+          } else if (links && g.action === 'subject_deleted') {
+            const { row, trash: t } = links[0], n = t ? (t.payload.content || []).length : 0, sj = t ? t.payload.subject || {} : {};
+            body = '<div class="nt-ex"><div class="nt-f"><span class="nt-fi cov">' + (t && sj.image_path ? '<img alt="" src="' + esc(D.thumbOf(sj.image_path) || D.fileUrl(sj.image_path)) + '">' : ntSvg(NT_IC.book, 28)) + '</span><div><b>' + esc(row.target_name || '') + '</b><small>' + (t ? 'Subject · ' + n + ' material' + (n === 1 ? '' : 's') : 'Subject') + '</small></div></div></div>';
+          } else if (links && isDel) {
+            body = '<div class="nt-ex">' + links.map(({ row, trash: t }) => { const p = (t && t.payload) || {}, path = p.file_path; return '<div class="nt-f' + (path ? ' go' : '') + '"' + (path ? ' data-open="' + esc(D.fileUrl(path)) + '"' : '') + '><span class="nt-fi">' + ntSvg(NT_IC[ntFileIc(row.target_name, p.type || (row.details && row.details.type))], 28) + '</span><div><b>' + esc(row.target_name || '') + '</b><small>' + esc([(path || '').split('.').pop().toUpperCase().slice(0, 4), ntSize(p.size_bytes)].filter(Boolean).join(' · ') || (t ? '' : 'No longer in Trash')) + '</small></div></div>'; }).join('') + '</div>';
+          } else if (links && isRep) {
+            const { row, trash: t } = links[0], p = (t && t.payload) || {};
+            body = '<div class="nt-vs"><div><span class="nt-fi big">' + ntSvg(NT_IC.page, 46) + '</span><small>Old · ' + esc(row.target_name || '') + (ntSize(p.size_bytes) ? '<br>' + ntSize(p.size_bytes) : '') + '</small></div><div><span class="nt-fi big">' + ntSvg(NT_IC.page, 46) + '</span><small>New · ' + esc(row.target_name || '') + '</small></div></div>';
+          }
+        }
+        // buttons for deleted / replaced items that are still in the Trash
+        let btns = '';
+        if (links && st.open[key]) {
+          const live = links.filter(x => x.trash);
+          if (live.length) {
+            if (isRep) btns = keepGet().includes(key) ? '<span class="nt-done">Kept the new file</span>' : '<div class="nt-btns"><button class="nt-b pri" data-rest>Restore old version</button><button class="nt-b" data-keep>Keep new</button></div>';
+            else btns = '<div class="nt-btns"><button class="nt-b pri" data-rest>' + (g.action === 'subject_deleted' ? 'Restore subject' : live.length > 1 ? 'Restore all' : 'Restore') + '</button><button class="nt-b" data-trash>Open Trash</button></div>';
+          } else {
+            const done = restored.some(r => (links.some(x => (x.row.target_name || '') === (r.target_name || ''))) && Date.parse(r.at) >= g.firstAt);
+            btns = '<span class="nt-done">' + (done ? 'Restored by you' : 'No longer in the Trash') + '</span>';
+          }
+        }
+        el.innerHTML = '<span class="nt-ic">' + ntSvg(NT_IC[ntIcon(g)]) + '</span><div class="nt-main"><div class="nt-t">' + ntText(g) + '</div><div class="nt-s">' + esc(tm) + '</div>' + (toggle ? '<button class="nt-tg" data-tg>' + toggle + '</button>' : '') + '</div>' + body + btns;
+        // the preview and buttons use the full width, below the icon
+        const main = $(el, '.nt-main');
+        el.querySelectorAll('.nt-ex,.nt-vs,.nt-btns,.nt-done').forEach(x => el.appendChild(x));
+        const tg = $(el, '[data-tg]'); if (tg) tg.onclick = () => { st.open[key] = st.open[key] ? 0 : 1; draw(); };
+        const mo = $(el, '[data-more]'); if (mo) mo.onclick = () => { st.open[key] = 'all'; draw(); };
+        el.querySelectorAll('.nt-f.go').forEach(f => { f.onclick = () => { try { window.open(f.dataset.open, '_blank', 'noopener'); } catch (e) {} }; });
+        const tb = $(el, '[data-trash]'); if (tb) tb.onclick = () => { closeSheet(nm); setTimeout(() => openManage('trash'), 150); };
+        const kp = $(el, '[data-keep]'); if (kp) kp.onclick = () => { keepAdd(key); draw(); };
+        const rs = $(el, '[data-rest]'); if (rs) rs.onclick = async () => {
+          rs.disabled = true; let failed = null;
+          for (const x of links.filter(y => y.trash)) { const { error } = await sb.rpc('trash_restore', { p_id: x.trash.id }); if (error) { failed = rpcErr(error); break; } }
+          try { await D.refresh(); } catch (e) {} window.dispatchEvent(new Event('cloud-data'));
+          if (failed) info('Could not restore', failed); else D.ui.flashPill('Restored', 2000);
+          try { st.data = await ntLoad(); st.groups = ntGroup(st.data.log, st.data.seen); } catch (e) {}
+          draw();
+        };
+        list.appendChild(el);
+      });
+    }
+    bar.onclick = ev => { const b = ev.target.closest('.nt-chip'); if (b) { st.f = b.dataset.f; draw(); } };
+    draw();
+  }
+  D.openNotifications = openNotifications;
 
   function openManage(tab) {
     const m = sheet('cloudAdminSheet', 'Manage admins');
@@ -322,6 +522,10 @@
     function markRecent(id) { try { const m = recentMap(); m[id] = Date.now(); localStorage.setItem('smAmRecent', JSON.stringify(m)); } catch (e) {} }
     function renderAdmins() {
       list.innerHTML = state.admins.length ? '' : '<div class="am-empty">No admins yet.<br>Tap "Add admin" to invite the first one.</div>';
+      const nb = document.createElement('button'); nb.className = 'nt-btn'; nb.type = 'button';
+      nb.innerHTML = ntSvg(NT_IC.bell) + '<span>Notifications</span>' + (state.nUnread ? '<i class="nt-dot">' + (state.nUnread > 99 ? '99+' : state.nUnread) + '</i>' : '') + '<em>&rsaquo;</em>';
+      nb.onclick = () => openNotifications();
+      list.prepend(nb);
       const recent = recentMap();
       const stamp = a => Math.max(recent[a.id] || 0, Date.parse(a.last_active || '') || 0);
       [...state.admins].sort((x, y) => stamp(y) - stamp(x) || String(x.name).localeCompare(String(y.name))).forEach(a => {
