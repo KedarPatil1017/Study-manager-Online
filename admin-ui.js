@@ -217,7 +217,7 @@
   function syncDrawer() {
     const r = D.role, show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
     const manage = D.isMain && !r.legacy;
-    show('manageAdminsBtn', manage);
+    show('manageAdminsBtn', manage); show('notifBtn', manage); if (manage) setTimeout(() => { try { ntRefresh(); } catch (e) {} }, 400);
     const badge = document.getElementById('amBadge');
     if (badge) { badge.style.display = manage && r.pending ? '' : 'none'; badge.textContent = r.pending || ''; }
     show('adminRequestsBtn', D.isAdmin && !D.isMain && D.perms.request);
@@ -301,7 +301,7 @@
     state.err = '';
     const q = (t, o) => o(sb.from(t).select('*')).then(r => { if (r.error) throw r.error; return r.data || []; });
     try {
-      if (tab === 'admins') { state.admins = await q('admins', x => x.order('created_at', { ascending: true })); state.nUnread = await ntUnread(); }
+      if (tab === 'admins') { state.admins = await q('admins', x => x.order('created_at', { ascending: true })); }
       if (tab === 'requests') { await sb.rpc('my_role'); state.reqs = await q('admin_requests', x => x.order('created_at', { ascending: false }).limit(60)); }
       if (tab === 'history') state.hist = await q('audit_log', x => x.order('id', { ascending: false }).limit(150));
       if (tab === 'trash') { try { const { data: old } = await sb.rpc('trash_purge_old'); if (old && old.length) D.removePaths(old.concat(old.map(p => D.thumbPathOf ? D.thumbPathOf(p) : null).filter(Boolean))); } catch (e) { /* older server: skip */ } }
@@ -420,7 +420,7 @@
     const st = { f: 'all', data: null, groups: [], open: {} };
     foot.innerHTML = '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="ntClose" style="flex:1">Close</button></div>';
     $(foot, '#ntClose').onclick = () => closeSheet(nm);
-    const closeAfter = () => { if (D._amRender) D._amRender(); };
+    const closeAfter = () => { ntRefresh(); };
     if (!nm._ntObs) { nm._ntObs = new MutationObserver(() => { if (!nm.classList.contains('show') && nm._ntWas) { nm._ntWas = false; closeAfter(); } else if (nm.classList.contains('show')) nm._ntWas = true; }); nm._ntObs.observe(nm, { attributes: true, attributeFilter: ['class'] }); }
     openSheet(nm);
     list.innerHTML = '<div class="am-empty">Loading...</div>'; bar.innerHTML = '';
@@ -496,6 +496,19 @@
     draw();
   }
   D.openNotifications = openNotifications;
+  // the red circle in the side menu (it replaces the arrow while something is unread)
+  let ntBusy = false;
+  async function ntRefresh() {
+    try {
+      const btn = document.getElementById('notifBtn'), bd = document.getElementById('ntBadge');
+      if (!btn || !bd || !D.isMain || (D.role && D.role.legacy) || ntBusy) return;
+      ntBusy = true; const n = await ntUnread(); ntBusy = false;
+      bd.textContent = n > 99 ? '99+' : n || ''; bd.style.display = n ? '' : 'none'; btn.classList.toggle('has-n', !!n);
+    } catch (e) { ntBusy = false; }
+  }
+  window.addEventListener('focus', () => setTimeout(ntRefresh, 300));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(ntRefresh, 300); });
+  (function wrapDrawer() { const o = window.openDrawer; if (typeof o !== 'function' || o._nt) { if (!o) setTimeout(wrapDrawer, 600); return; } const w = function () { ntRefresh(); return o.apply(this, arguments); }; w._nt = true; window.openDrawer = w; })();
 
   function openManage(tab) {
     const m = sheet('cloudAdminSheet', 'Manage admins');
@@ -526,10 +539,6 @@
     function markRecent(id) { try { const m = recentMap(); m[id] = Date.now(); localStorage.setItem('smAmRecent', JSON.stringify(m)); } catch (e) {} }
     function renderAdmins() {
       list.innerHTML = state.admins.length ? '' : '<div class="am-empty">No admins yet.<br>Tap "Add admin" to invite the first one.</div>';
-      const nb = document.createElement('button'); nb.className = 'nt-btn'; nb.type = 'button';
-      nb.innerHTML = ntSvg(NT_IC.bell) + '<span>Notifications</span>' + (state.nUnread ? '<i class="nt-dot">' + (state.nUnread > 99 ? '99+' : state.nUnread) + '</i>' : '') + '<em>&rsaquo;</em>';
-      nb.onclick = () => openNotifications();
-      list.prepend(nb);
       const recent = recentMap();
       const stamp = a => Math.max(recent[a.id] || 0, Date.parse(a.last_active || '') || 0);
       [...state.admins].sort((x, y) => stamp(y) - stamp(x) || String(x.name).localeCompare(String(y.name))).forEach(a => {
@@ -841,6 +850,6 @@
     else if (r.kind === 'revoked') info('Admin access removed', 'Your admin access has been removed. You can still read everything.');
     else if (r.kind === 'admin') D.ui.flashPill('Your permissions were updated', 3000);
   });
-  window.AdminUI = { openManage, openRequests, syncDrawer, passwordModal };
+  window.AdminUI = { openManage, openRequests, openNotifications, syncDrawer, passwordModal };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', afterLogin); else afterLogin();
 })();
