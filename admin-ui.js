@@ -55,7 +55,7 @@
     .nt-chip{white-space:nowrap;padding:7px 12px;border-radius:18px;border:none;background:rgba(255,255,255,.07);color:#c9c9ce;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer}.nt-chip.on{background:#fff;color:#000}
     .nt-day{font-size:.7rem;font-weight:700;letter-spacing:.07em;color:#6f6f75;padding:12px 16px 6px}
     .nt-row{position:relative;padding:12px 16px 12px 16px;border-bottom:1px solid #151517;display:flex;flex-wrap:wrap;gap:12px}.nt-row.un{background:#0f0f11}
-    .nt-row.un::before{content:'';position:absolute;left:5px;top:27px;width:7px;height:7px;border-radius:50%;background:#fff}
+    .nt-row.un .nt-av{position:relative}.nt-row.un .nt-av::after{content:'';position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid #0f0f11;box-sizing:border-box}
     .nt-av{width:40px;height:40px;border-radius:50%;background:#2c2c31;border:1px solid rgba(255,255,255,.1);color:#f2f2f7;font-weight:700;font-size:.9rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
     .nt-ic{width:36px;height:36px;border-radius:12px;background:transparent;color:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;flex-shrink:0}
     .nt-main{flex:1;min-width:0}.nt-t{font-size:.88rem;line-height:1.35;color:#e6e6ea}.nt-t b{color:#fff}.nt-s{font-size:.74rem;color:#7c7c82;margin-top:3px}
@@ -131,6 +131,7 @@
     .subject-card.x-ed .subject-actions [data-testid^="edit-subject"],.subject-card.x-dl .subject-actions .action-icon.delete{display:none!important}
     html.not-main .subject-card.x-ed.x-dl .subject-actions,.subject-card.foreign .subject-actions{display:none!important}
     html.no-edit #matPencilBtn{display:none!important}
+    html.s-noedit .drag-handle{display:none!important}
     /* each material follows the rights in ITS OWN subject (set on the item by the app), so nothing leaks from one subject to another */
     .xi-ed .drag-handle,
     .xi-ed .edit-action-panel > *:not([onclick^="downloadContent"]):not(.edit-panel-rename-row):not(label.edit-panel-btn),
@@ -334,7 +335,7 @@
     try { if (typeof _initPdfWorker === 'function') _initPdfWorker(); else pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } catch (e) {}
     const pdf = await pdfjsLib.getDocument({ url, disableFontFace: true, cMapPacked: true, useWorkerFetch: false }).promise;
     try {
-      const page = await pdf.getPage(1), v0 = page.getViewport({ scale: 1 }), v = page.getViewport({ scale: Math.min(2, 240 / v0.width) });
+      const page = await pdf.getPage(1), v0 = page.getViewport({ scale: 1 }), v = page.getViewport({ scale: Math.min(2.5, 360 / v0.width) });
       const cv = document.createElement('canvas'); cv.width = Math.ceil(v.width); cv.height = Math.ceil(v.height);
       const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
       await page.render({ canvasContext: cx, viewport: v }).promise; page.cleanup();
@@ -347,8 +348,7 @@
       const run = async () => {
         pvActive++;
         try {
-          let d = null; if (id != null && typeof _idbGetThumb === 'function') { try { d = await _idbGetThumb(Number(id)); } catch (e) {} }
-          resolve(d || await pvRenderPdf(url));
+          resolve(await pvRenderPdf(url));
         } catch (e) { reject(e); }
         finally { pvActive--; const n = pvQ.shift(); if (n) n(); }
       };
@@ -506,7 +506,12 @@
         if (links) toggle = st.open[key] ? 'Hide preview' : 'Show preview';
         if (st.open[key]) {
           const row = (d, name, sub, url) => '<div class="nt-f' + (url ? ' go' : '') + '"' + (url ? ' data-open="' + esc(url) + '"' : '') + '><span class="nt-pvb">' + pvHtml(d) + '</span><div><b>' + esc(name || '') + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div></div>';
-          const cur = (name, subj) => { const c = D.findContent ? D.findContent(name, subj) : null; return c ? { d: { name, type: c.type, path: c.path, url: c.url, text: c.text, id: c.id }, url: c.url, size: c.size } : { d: { name, type: '' }, url: '', size: 0 }; };
+          const cur = (name, subj) => {
+            const c = D.findContent ? D.findContent(name, subj) : null;
+            if (c) return { d: { name, type: c.type, path: c.path, url: c.url, text: c.text, id: c.id }, url: c.url, size: c.size };
+            const t = (st.data.trash || []).find(x => x.kind === 'content' && (x.title || '') === (name || '') && (x.subject_title || '') === (subj || '')), p = t && t.payload;
+            return p ? { d: { name, type: p.type, path: p.file_path, text: p.text_body, id: p.id }, url: p.file_path ? D.fileUrl(p.file_path) : '', size: p.size_bytes || 0 } : { d: { name, type: '' }, url: '', size: 0 };
+          };
           if (isAdd) {
             const all = st.open[key] === 'all', rows = all ? g.rows : g.rows.slice(0, 4);
             body = '<div class="nt-ex">' + rows.map(r => { const c = cur(r.target_name, g.subject); if (!c.d.type && r.details && r.details.type) c.d.type = r.details.type; return row(c.d, r.target_name, ntSize(c.size), c.url); }).join('') +
@@ -542,7 +547,7 @@
         const tg = $(el, '[data-tg]'); if (tg) tg.onclick = () => { st.open[key] = st.open[key] ? 0 : 1; draw(); };
         const mo = $(el, '[data-more]'); if (mo) mo.onclick = () => { st.open[key] = 'all'; draw(); };
         el.querySelectorAll('.nt-f.go,.nt-pvb.go').forEach(f => { f.onclick = () => { try { window.open(f.dataset.open, '_blank', 'noopener'); } catch (e) {} }; });
-        const tb = $(el, '[data-trash]'); if (tb) tb.onclick = () => { closeSheet(nm); setTimeout(() => openManage('trash'), 150); };
+        const tb = $(el, '[data-trash]'); if (tb) tb.onclick = () => { closeSheet(nm); setTimeout(() => openManage('trash', true), 150); };
         const kp = $(el, '[data-keep]'); if (kp) kp.onclick = () => { keepAdd(key); draw(); };
         const rs = $(el, '[data-rest]'); if (rs) rs.onclick = async () => {
           rs.disabled = true; let failed = null;
@@ -581,11 +586,11 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(ntRefresh, 300); });
   (function wrapDrawer() { const o = window.openDrawer; if (typeof o !== 'function' || o._nt) { if (!o) setTimeout(wrapDrawer, 600); return; } const w = function () { ntRefresh(); return o.apply(this, arguments); }; w._nt = true; window.openDrawer = w; })();
 
-  function openManage(tab) {
-    const m = sheet('cloudAdminSheet', 'Manage admins');
-    if (!$(m, '.am-tabs')) {
+  function openManage(tab, solo) {
+    const m = sheet(solo ? 'cloudAdminTrash' : 'cloudAdminSheet', solo ? 'Trash' : 'Manage admins');
+    if (!solo && !$(m, '.am-tabs')) {
       const tabs = document.createElement('div'); tabs.className = 'am-tabs';
-      tabs.innerHTML = ['admins:Admins', 'requests:Requests', 'history:History', 'trash:Trash'].map(x => { const [k, t] = x.split(':'); return '<button class="am-tab" data-t="' + k + '">' + t + '<span class="am-badge" data-b="' + k + '" style="display:none"></span></button>'; }).join('');
+      tabs.innerHTML = ['admins:Admins', 'requests:Requests', 'history:History'].map(x => { const [k, t] = x.split(':'); return '<button class="am-tab" data-t="' + k + '">' + t + '<span class="am-badge" data-b="' + k + '" style="display:none"></span></button>'; }).join('');
       $(m, '.home-select-sheet-header').after(tabs);
       tabs.addEventListener('click', e => { const b = e.target.closest('.am-tab'); if (b) { state.tab = b.dataset.t; render(); } });
     }
@@ -722,7 +727,7 @@
         try { const r = await fn({ action: 'reset_password', id: a.id, password: pw }); showResult({ email: r.email, password: r.password, name: a.name }); } catch (e) { info('Could not do that', e.message); }
       });
     }
-    state.tab = tab || state.tab || 'admins';
+    state.tab = solo ? 'trash' : (tab && tab !== 'trash' ? tab : (state.tab && state.tab !== 'trash' ? state.tab : 'admins'));
     D._amRender = render;
     openSheet(m); render();
   }
@@ -919,6 +924,6 @@
     else if (r.kind === 'revoked') info('Admin access removed', 'Your admin access has been removed. You can still read everything.');
     else if (r.kind === 'admin') D.ui.flashPill('Your permissions were updated', 3000);
   });
-  window.AdminUI = { openManage, openRequests, openNotifications, syncDrawer, passwordModal };
+  window.AdminUI = { openManage, openTrash: () => openManage('trash', true), openRequests, openNotifications, syncDrawer, passwordModal };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', afterLogin); else afterLogin();
 })();
