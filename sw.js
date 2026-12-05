@@ -13,7 +13,7 @@
 //
 // Bump CACHE_VERSION whenever index.html (or anything in APP_SHELL) changes,
 // so returning visitors pick up the update instead of a stale cached copy.
-const CACHE_VERSION = 'online-35';
+const CACHE_VERSION = 'online-36';
 // Every GitHub Pages repository of one account shares this storage, so the name
 // carries this app's own address: copies in other repositories can't clear it.
 const SHELL_PREFIX = `sm-shell:${self.registration.scope}:`;

@@ -71,9 +71,9 @@
     <style>
         /* ── CSS Custom Properties ── */
         :root {
-            --accent:      #ffffff;
-            --accent-dark: #e0e0e0;
-            --accent-deep: #bdbdbd;
+            --accent:      #e2e2e6;
+            --accent-dark: #cfcfd4;
+            --accent-deep: #a9a9b0;
             --danger:      #ef5350;
             --bg-page:     #000;
             --bg-card:     #1c1c1e;
@@ -152,7 +152,7 @@
         .drawer-menu-item { display:flex; align-items:center; gap:14px; padding:14px 20px; color:#ccc; cursor:pointer; transition:background 0.2s, transform 0.1s var(--anim-ease); border:none; background:none; width:100%; text-align:left; font-family:inherit; font-size:0.95rem; min-height:48px; }
         .drawer-menu-item:hover { background:rgba(255,255,255,0.05); }
         .drawer-menu-item:active { background:rgba(255,255,255,0.09); transform:scale(0.985); }
-        .drawer-menu-item.active { color:var(--accent); background:rgba(255,255,255,0.08); }
+        .drawer-menu-item.active { color:var(--accent); background:rgba(226,226,230,0.08); }
         .drawer-menu-item i { width:22px; text-align:center; }
         .drawer-footer { padding:16px 20px; border-top:1px solid var(--border-dim); font-size:0.75rem; color:var(--text-ghost); }
 
@@ -161,7 +161,7 @@
         .drawer-menu-item.has-submenu .drawer-item-left { display:flex; align-items:center; gap:14px; }
         .drawer-menu-item.has-submenu .drawer-chevron { font-size:0.7rem; color:var(--text-faint); transition:transform 0.22s var(--anim-ease); flex-shrink:0; }
         .drawer-menu-item.has-submenu.expanded .drawer-chevron { transform:rotate(180deg); }
-        .drawer-menu-item.has-submenu.expanded { color:var(--accent); background:rgba(255,255,255,0.06); }
+        .drawer-menu-item.has-submenu.expanded { color:var(--accent); background:rgba(226,226,230,0.06); }
         .drawer-submenu { overflow:hidden; max-height:0; transition:max-height 0.28s var(--anim-ease); background:transparent; }
         .drawer-submenu.open { max-height:110px; }
         /* Export submenu card — compact popup style */
@@ -214,7 +214,7 @@
         .action-icon { width:42px; height:42px; border-radius:50%; background:var(--glass-bg); backdrop-filter:var(--glass-blur); -webkit-backdrop-filter:var(--glass-blur); border:1px solid var(--glass-border); box-shadow:var(--glass-shadow); color:var(--text-primary); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:0.85rem; opacity:0; transform:scale(0.85); transition:opacity 0.15s ease-out, transform 0.15s ease-out, background 0.15s; }
         .subject-card.long-pressed .action-icon { opacity:1; transform:none; }
         @media (hover:hover) and (pointer:fine) {
-            .action-icon:hover { background:rgba(255,255,255,0.75); }
+            .action-icon:hover { background:rgba(226,226,230,0.75); }
             .action-icon.delete:hover { background:rgba(239,83,80,0.75); }
         }
         .action-icon.drag-handle-card { cursor:grab; touch-action:none; }
@@ -660,7 +660,7 @@
         .content-item-wrapper.select-checked .content-item-select-check { background:var(--accent); border-color:var(--accent); animation:checkSpring 0.2s var(--anim-spring) both; }
         .content-item-wrapper.select-checked .content-item-select-check::after { content:''; display:block; width:5px; height:9px; border:2px solid #000; border-top:none; border-left:none; transform:rotate(45deg) translate(-1px,-1px); }
         .content-select-mode .content-item { background:rgba(255,255,255,0.02); border-radius:8px; padding:11px 4px 11px 8px; }
-        .content-item-wrapper.select-checked .content-item { background:rgba(255,255,255,0.07); border-radius:8px; padding:11px 4px 11px 8px; }
+        .content-item-wrapper.select-checked .content-item { background:rgba(226,226,230,0.07); border-radius:8px; padding:11px 4px 11px 8px; }
         /* select topbar inside detail */
         .content-select-topbar { display:none; align-items:center; justify-content:space-between; padding:6px 14px; background:var(--bg-surface); border-bottom:1px solid var(--border-dim); border-radius:10px 10px 0 0; }
         .content-select-topbar.show { display:flex; }
@@ -703,7 +703,7 @@
         .mat-select-topbar { display:none; align-items:center; justify-content:space-between; padding:0 14px; height:36px; background:transparent; border-bottom:none; border-radius:0; margin:-10px 0 0; }
         .mat-select-topbar.show { display:flex; }
         .mat-select-topbar-select { background:none; border:1.5px solid rgba(255,255,255,0.22); color:var(--text-body); font-size:0.8rem; font-weight:600; cursor:pointer; padding:5px 16px; font-family:inherit; border-radius:999px; line-height:1; }
-        .mat-select-topbar-cancel { background:none; border:1.5px solid rgba(255,255,255,0.45); color:var(--accent); font-size:0.8rem; font-weight:600; cursor:pointer; padding:5px 16px; font-family:inherit; border-radius:999px; line-height:1; }
+        .mat-select-topbar-cancel { background:none; border:1.5px solid rgba(226,226,230,0.45); color:var(--accent); font-size:0.8rem; font-weight:600; cursor:pointer; padding:5px 16px; font-family:inherit; border-radius:999px; line-height:1; }
         /* In select mode, hide per-item action buttons and show check circle */
         .mat-select-active .material-actions { display:none !important; }
         .mat-select-active .mat-item-check { display:flex !important; }
@@ -803,13 +803,13 @@
         .side-drawer .drawer-menu-item { position:relative; gap:12px; padding:0 12px; min-height:44px; font-size:.9rem; font-weight:500; color:#f2f2f7; border-radius:0; align-items:center; transition:background .15s; }
         .side-drawer .drawer-menu-item:hover { background:rgba(255,255,255,.04); }
         .side-drawer .drawer-menu-item:active { background:rgba(255,255,255,.08); transform:none; }
-        .side-drawer .drawer-menu-item.active { background:rgba(255,255,255,.13); color:#fff; }
+        .side-drawer .drawer-menu-item.active { background:rgba(226,226,230,.13); color:#fff; }
         .side-drawer .drawer-menu-item:not(.dm-first)::before { content:''; position:absolute; top:0; left:50px; right:0; height:1px; background:rgba(255,255,255,.07); }
         .dm-ic { width:27px; height:27px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; color:#fff; }
         .dm-ic svg { width:16px; height:16px; display:block; }
         .dm-ic.sm { width:24px; height:24px; border-radius:50%; } .dm-ic.sm svg { width:14px; height:14px; }
         .dm-ic { background:#3a3a3d; color:#fff; }
-        .side-drawer .drawer-menu-item.active .dm-ic { background:rgba(255,255,255,.20); color:var(--accent); }
+        .side-drawer .drawer-menu-item.active .dm-ic { background:rgba(226,226,230,.20); color:var(--accent); }
         .dm-label { flex:1; text-align:left; display:flex; align-items:center; gap:8px; min-width:0; }
         .dm-chev { width:13px; height:13px; color:#5c5c66; flex-shrink:0; transition:transform .22s var(--anim-ease); }
         .side-drawer .drawer-menu-item.active .dm-chev { color:var(--accent); }
@@ -898,7 +898,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.35</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.36</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1132,7 +1132,7 @@
         <div class="modal-header"><h2 class="modal-title">Add Content</h2><button class="close-btn" onclick="closeAddContentMenu()"><i class="fas fa-times"></i></button></div>
         <div class="content-menu">
             <button class="content-menu-btn" onclick="openAddImageModal()"><i class="fas fa-image"></i><span>Image</span></button>
-            <button class="content-menu-btn" onclick="openAddPDFModal()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;display:block;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>PDF Document</span></button>
+            <button class="content-menu-btn" onclick="openAddPDFModal()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e2e2e6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;display:block;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>PDF Document</span></button>
         </div>
     </div>
 </div>
@@ -1171,14 +1171,14 @@
     <div id="viewerEditPopupBackdrop" onclick="closeViewerEditPopup()" style="display:none;position:absolute;inset:0;z-index:15;"></div>
     <div id="viewerEditPopup" style="display:none;position:absolute;top:calc(env(safe-area-inset-top,0px) + 62px);right:12px;z-index:20;background:#1e1e1e;border-radius:12px;overflow:hidden;min-width:170px;box-shadow:0 10px 40px rgba(0,0,0,0.65);border:1px solid #2a2a2a;will-change:transform,opacity;transition:opacity 0.2s ease,transform 0.2s ease;">
         <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;background:none;width:100%;text-align:left;font-family:inherit;font-size:0.85rem;color:#e5e5e5;transition:background 0.15s;border-bottom:1px solid #2a2a2a;">
-            <i class="fas fa-upload" style="color:#ffffff;width:16px;text-align:center;font-size:0.82rem;flex-shrink:0;"></i> Replace Image
+            <i class="fas fa-upload" style="color:#e2e2e6;width:16px;text-align:center;font-size:0.82rem;flex-shrink:0;"></i> Replace Image
             <input type="file" accept="image/*" style="display:none;" id="viewerReplaceInput" onchange="viewerReplaceImage(this)">
         </label>
         <button onclick="viewerShare()" style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;background:none;border:none;width:100%;text-align:left;font-family:inherit;font-size:0.85rem;color:#e5e5e5;transition:background 0.15s;border-bottom:1px solid #2a2a2a;">
-            <i class="fas fa-share" style="color:#ffffff;width:16px;text-align:center;font-size:0.82rem;flex-shrink:0;"></i> Share
+            <i class="fas fa-share" style="color:#e2e2e6;width:16px;text-align:center;font-size:0.82rem;flex-shrink:0;"></i> Share
         </button>
         <button onclick="viewerDownload()" style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;background:none;border:none;width:100%;text-align:left;font-family:inherit;font-size:0.85rem;color:#e5e5e5;transition:background 0.15s;border-bottom:1px solid #2a2a2a;">
-            <i class="fas fa-download" style="color:#ffffff;width:16px;text-align:center;font-size:0.82rem;flex-shrink:0;"></i> Download
+            <i class="fas fa-download" style="color:#e2e2e6;width:16px;text-align:center;font-size:0.82rem;flex-shrink:0;"></i> Download
         </button>
         <button onclick="viewerDelete()" style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;background:none;border:none;width:100%;text-align:left;font-family:inherit;font-size:0.85rem;color:#ef5350;transition:background 0.15s;">
             <i class="fas fa-trash" style="color:#ef5350;width:16px;text-align:center;font-size:0.82rem;flex-shrink:0;"></i> Delete
