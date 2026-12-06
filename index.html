@@ -1143,11 +1143,12 @@
 <!-- Add Content Menu -->
 <div class="modal sheet-modal" id="addContentMenuModal">
     <div class="modal-content">
-        <div class="modal-header"><h2 class="modal-title">Add Content</h2><button class="close-btn" onclick="closeAddContentMenu()"><i class="fas fa-times"></i></button></div>
-        <div class="content-menu">
-            <button class="content-menu-btn" onclick="openAddImageModal()"><i class="fas fa-image"></i><span>Image</span></button>
-            <button class="content-menu-btn" onclick="openAddPDFModal()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e2e2e6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;display:block;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg><span>PDF Document</span></button>
+        <div class="ac-head"><div><h2>Add Content</h2><p>to <b id="acSubj"></b></p></div><button class="ac-close" type="button" onclick="closeAddContentMenu()" aria-label="Close"><i class="fas fa-times"></i></button></div>
+        <div class="ac-cards">
+            <button class="ac-card" type="button" onclick="openAddImageModal()"><span class="ac-chip" id="acImgN"></span><span class="ac-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg></span><b>Image</b><span>JPG or PNG from your gallery</span></button>
+            <button class="ac-card" type="button" onclick="openAddPDFModal()"><span class="ac-chip" id="acPdfN"></span><span class="ac-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7.5A2.5 2.5 0 005 5.5v13A2.5 2.5 0 007.5 21h9a2.5 2.5 0 002.5-2.5V8zM14 3v5h5M9 13h6M9 16.5h4"/></svg></span><b>PDF Document</b><span>PDF files from your phone</span></button>
         </div>
+        <div class="ac-hints"><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.1"/></svg>You can pick several files at once.</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 01-.4-9A6 6 0 0118 10a4 4 0 01-.5 8z"/></svg>Saved in this subject and available offline.</div></div>
     </div>
 </div>
 
@@ -3582,7 +3583,19 @@ async function replacePDF(id, input) {
 }
 
 // ── Content Management ─────────────────────────────────────────────────────────
-function openAddContentMenu()  { _el('addContentMenuModal').classList.add('show'); }
+function openAddContentMenu() {
+    _el('acSubj').textContent = _el('subjectDetailTitle').textContent;
+    _el('acImgN').textContent = ''; _el('acPdfN').textContent = '';
+    _el('addContentMenuModal').classList.add('show');
+    let im = 0, pd = 0;      // only to show how many of each are already in this subject
+    try {
+        db.transaction(['content'], 'readonly').objectStore('content').index('subjectId').openCursor(IDBKeyRange.only(currentSubjectId)).onsuccess = e => {
+            const c = e.target.result;
+            if (c) { const t = c.value.type; if (t === 'image') im++; else if (t === 'pdf') pd++; c.continue(); }
+            else { _el('acImgN').textContent = im + ' added'; _el('acPdfN').textContent = pd + ' added'; }
+        };
+    } catch (e) {}
+}
 function closeAddContentMenu() { _closeWithAnim(_el('addContentMenuModal')); }
 
 // ── Multi-file name deduplication ─────────────────────────────────────────────
@@ -6427,6 +6440,26 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 #addSubjectModal .as-prev .file-input-wrapper{position:absolute;inset:0}
 #addSubjectModal .as-prev.has .file-input-wrapper{display:none}
 #addSubjectModal .as-prev .remove-image-btn{border:1px solid rgba(255,255,255,.12);background:rgba(20,20,22,.78)}
+
+/* ---- Add Content sheet ---- */
+#addContentMenuModal .modal-content{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+.ac-head{display:flex;justify-content:space-between;align-items:flex-start;margin:10px 0 18px}
+.ac-head h2{font-size:1.45rem;font-weight:700;letter-spacing:-.3px;color:#f2f2f4}
+.ac-head p{font-size:.95rem;color:#a1a1a6;margin-top:3px}.ac-head p b{color:#f2f2f4;font-weight:700}
+.ac-close{width:42px;height:42px;border-radius:50%;background:#2a2a2d;border:1px solid #3a3a3e;color:#f2f2f4;display:flex;align-items:center;justify-content:center;font-size:1rem;cursor:pointer;flex:none}
+.ac-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ac-card{position:relative;text-align:left;display:flex;flex-direction:column;gap:0;padding:16px 16px 18px;border-radius:24px;background:#1c1c1e;border:1px solid #2c2c2f;color:#f2f2f4;font-family:inherit;cursor:pointer;min-height:172px;-webkit-tap-highlight-color:transparent;transition:background .15s ease,border-color .15s ease}
+.ac-card:active{background:#252528;border-color:#48484a}
+@media (hover:hover){.ac-card:hover{background:#252528;border-color:#48484a}}
+.ac-tile{width:58px;height:58px;border-radius:18px;background:#2a2a2d;display:flex;align-items:center;justify-content:center;margin-bottom:22px;color:#f2f2f4}
+.ac-tile svg{width:28px;height:28px}
+.ac-card b{font-size:1.1rem;font-weight:700;letter-spacing:-.2px}
+.ac-card>span:last-child{font-size:.82rem;line-height:1.35;color:#8e8e93;margin-top:5px}
+.ac-chip{position:absolute;top:14px;right:14px;font-size:.74rem;font-weight:600;color:#c7c7cc;background:#2a2a2d;border-radius:14px;padding:5px 11px}
+.ac-chip:empty{display:none}
+.ac-hints{display:flex;flex-direction:column;gap:12px;margin-top:20px;padding:0 4px}
+.ac-hints div{display:flex;align-items:center;gap:14px;font-size:.88rem;color:#a1a1a6}
+.ac-hints svg{width:22px;height:22px;flex:none;color:#8e8e93}
 </style>
 </body>
 </html>
