@@ -50,6 +50,7 @@
 
   // ── helpers ───────────────────────────────────────────────────────────────
   const rand = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const isPrivSubj = sid => { const s = subjects.get(Number(sid)); return !!(s && s.isPrivate); };   // (subjects is defined further down; only called later)
   const pubUrl = path => SUPABASE_URL + '/storage/v1/object/public/' + BUCKET + '/' + path.split('/').map(encodeURIComponent).join('/');
   const PUB_PREFIX = SUPABASE_URL + '/storage/v1/object/public/' + BUCKET + '/';
   const pathFromUrl = u => (typeof u === 'string' && u.startsWith(PUB_PREFIX)) ? decodeURIComponent(u.slice(PUB_PREFIX.length)) : null;
@@ -260,7 +261,7 @@
       id: r.id, title: r.title, subtitle: r.subtitle,
       image: r.image_path ? pubUrl(r.image_path) : null,
       createdAt: r.created_at, subjectInfo: r.subject_info, categoryInfo: r.category_info,
-      createdBy: r.created_by || null, createdByName: r.created_by_name || null, locked: !!r.locked
+      createdBy: r.created_by || null, createdByName: r.created_by_name || null, locked: !!r.locked, isPrivate: !!r.is_private
     });
   }
   function contentFromRow(r) {
@@ -300,14 +301,26 @@
   // background refresh: only when no write is in flight, so nothing optimistic is lost
   let syncing = false;
   async function bgSync() {
-    if (syncing || pendingWrites > 0 || !online() || !CloudDB.ready) return;
-    syncing = true;
-    try { if (await loadCaches()) fireChange(); } catch (e) { /* offline or server busy: keep what we have */ }
+    if (syncing || pendingWrites > 0 || !online() || !CloudDB.ready) return false;
+    syncing = true; let ok = false;
+    try { if (await loadCaches()) fireChange(); ok = true; } catch (e) { /* offline or server busy: keep what we have */ }
     finally { syncing = false; }
+    return ok;
   }
+  // every few seconds: ask the server for one tiny value; the whole library is downloaded only when that value changed
+  let stampBad = false, lastStamp = null, slowTick = 0;
+  async function quickSync() {
+    if (document.visibilityState !== 'visible' || syncing || pendingWrites > 0 || !online() || !CloudDB.ready) return;
+    if (stampBad) { if (++slowTick % 5 === 0) await bgSync(); return; }      // admin-private-v10.sql not installed yet: the old way, about once a minute
+    let data = null;
+    try { const r = await sb.rpc('library_stamp'); if (r.error || typeof r.data !== 'string') { stampBad = true; return; } data = r.data; } catch (e) { return; }
+    if (data === lastStamp) return;
+    if (await bgSync()) lastStamp = data;
+  }
+  CloudDB.quickSync = quickSync;
   CloudDB.sync = bgSync;
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') bgSync(); });
-  setInterval(() => { if (document.visibilityState === 'visible') bgSync(); }, 60000);
+  (function tick() { setTimeout(async () => { try { await quickSync(); } catch (e) {} tick(); }, CloudDB.isAdmin ? 10000 : 15000); })();
 
   // ── settings sync (titles, icons, subject order) ──────────────────────────
   const pushTimers = {};
@@ -413,6 +426,51 @@
     const s = subjects.get(Number(sid)); if (s) s.locked = !!on;
     try { fireChange(); } catch (e) {}
   };
+  CloudDB.isPrivate = sid => isPrivSubj(sid);
+  // Main Admin: make a subject private (only the Main Admin sees it) or public again.
+  // Its files move to a hidden folder with new names (old links stop working); the new names are saved in one step on the server.
+  CloudDB.setPrivate = async (sid, on, progress) => {
+    sid = Number(sid); on = !!on;
+    if (!CloudDB.isMain) throw fail('Only the Main Admin can do this.');
+    const sub = subjects.get(sid); if (!sub) throw fail('Subject not found.');
+    if (!online()) throw fail('You are offline. Try again when you are connected.');
+    const st = sb.storage.from(BUCKET);
+    const wrong = p => p && (on ? !p.startsWith('private/') : p.startsWith('private/'));
+    const jobs = new Map();      // old path -> { to, copy }
+    const shared = new Set();    // paths that another subject's material also uses: those are copied, never moved
+    content.forEach(c => { const m = meta.content.get(c.id); if (m && m.path && c.subjectId !== sid) shared.add(m.path); });
+    const want = (p, folder) => {
+      if (!wrong(p) || jobs.has(p)) return;
+      const ext = (p.match(/\.[^./]+$/) || [''])[0];
+      jobs.set(p, { to: (on ? 'private/' : '') + folder + rand() + ext, copy: shared.has(p) });
+    };
+    content.forEach(c => { if (c.subjectId === sid) { const m = meta.content.get(c.id); if (m) want(m.path, 'files/' + sid + '/'); } });
+    const cp = (meta.subjects.get(sid) || {}).path;                       // a picture of its own (not one of the built-in covers)
+    if (cp && !/(^|\/)c\d+\.(png|jpe?g|webp)$/i.test(cp)) want(cp, 'covers/');
+    try {                                                                  // files of its deleted items, so Restore still works
+      const { data: tr } = await sb.from('trash').select('kind,payload').in('kind', ['content', 'file']);
+      (tr || []).forEach(t => { const p = t.payload || {}; if (Number(p.subject_id) === sid && p.file_path) want(p.file_path, 'files/' + sid + '/'); });
+    } catch (e) { /* no Trash access: nothing to add */ }
+    const done = [];                                                       // for undo if anything fails
+    const total = jobs.size; let n = 0;
+    const undo = async () => { for (const d of done.reverse()) { try { if (d.copy) await st.remove([d.to]); else await st.move(d.to, d.from); } catch (e) {} } };
+    try {
+      for (const [from, j] of jobs) {
+        const r = j.copy ? await st.copy(from, j.to) : await st.move(from, j.to);
+        if (r.error) throw fail('Could not move a file: ' + why(r.error));
+        done.push({ from, to: j.to, copy: j.copy });
+        if (THUMB_OK.test(from)) {                                         // its small picture goes along (optional)
+          try { const t = j.copy ? await st.copy(thumbPathOf(from), thumbPathOf(j.to)) : await st.move(thumbPathOf(from), thumbPathOf(j.to)); if (!t.error) done.push({ from: thumbPathOf(from), to: thumbPathOf(j.to), copy: j.copy }); } catch (e) {}
+        }
+        n++; if (progress) try { progress(n, total); } catch (e) {}
+      }
+      const map = {}; jobs.forEach((j, from) => { map[from] = j.to; });
+      const { error } = await sb.rpc('set_subject_private', { p_id: sid, p_private: on, p_map: map });
+      if (error) throw new Error(/function|schema|not find/i.test(error.message || '') ? 'Run admin-private-v10.sql in Supabase first.' : why(error));
+    } catch (e) { await undo(); throw e; }
+    await loadCaches(); try { lastStamp = null; fireChange(); } catch (e) {}
+    return total;
+  };
   // is this subject one of mine? (all subjects, a chosen one, or one I created while "Subjects they create" is on)
   CloudDB.inScope = sid => {
     if (CloudDB.isMain) return true;
@@ -479,7 +537,7 @@
     } catch (e) { /* offline or busy: keep what we have */ }
     finally { roleBusy = false; }
   };
-  setInterval(() => { if (document.visibilityState === 'visible') CloudDB.refreshRole(); }, 60000);
+  setInterval(() => { if (document.visibilityState === 'visible') CloudDB.refreshRole(); }, 10000);
   // a suspended account that the Main Admin has restored: tell the person, who then logs in again
   let restoredBusy = false;
   // anything in the Trash for more than 30 days is removed for good (checked once a day, by the Main Admin's app)
@@ -509,7 +567,7 @@
     } catch (e) { /* offline or slow: try again later */ }
     finally { restoredBusy = false; }
   };
-  setInterval(() => { if (document.visibilityState === 'visible') CloudDB.checkRestored(); }, 60000);
+  setInterval(() => { if (document.visibilityState === 'visible') CloudDB.checkRestored(); }, 15000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') CloudDB.checkRestored(); });
   setTimeout(() => CloudDB.checkRestored(), 2500);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') CloudDB.refreshRole(); });
@@ -763,8 +821,8 @@
       // the database row is written afterwards, in order
       let prep = null;
       if (CloudDB.isAdmin && online()) {
-        if (this.name === 'subjects' && isData(rec.image)) prep = uploadData(rec.image, 'covers');
-        else if (this.name === 'content' && rec.type !== 'text' && isData(rec.content)) prep = uploadData(rec.content, 'files/' + rec.subjectId);
+        if (this.name === 'subjects' && isData(rec.image)) prep = uploadData(rec.image, (rec.isPrivate ? 'private/' : '') + 'covers');
+        else if (this.name === 'content' && rec.type !== 'text' && isData(rec.content)) prep = uploadData(rec.content, (isPrivSubj(rec.subjectId) ? 'private/' : '') + 'files/' + rec.subjectId);
         if (prep) prep.catch(() => {});
       }
       return this._req(() => enqueue(() => (this.name === 'subjects' ? putSubject(rec, isAdd, tx, prep) : putContent(rec, isAdd, tx, prep))), true);
@@ -826,7 +884,7 @@
 
   // ── writes ────────────────────────────────────────────────────────────────
   async function putSubject(rec, isAdd, tx, prep) {
-    const { id, title, subtitle, image, createdAt, subjectInfo, categoryInfo, createdBy, createdByName, locked, ...extra } = rec;
+    const { id, title, subtitle, image, createdAt, subjectInfo, categoryInfo, createdBy, createdByName, locked, isPrivate, ...extra } = rec;
     const old = id !== undefined ? meta.subjects.get(id) : null;
     let path = null;
     const oldPath = old ? old.path : null;
@@ -844,7 +902,9 @@
       if (!CloudDB.isMain && CloudDB.isAdmin) { CloudDB.mySubjects.add(Number(data.id)); try { CloudDB.role.subject_ids = [...CloudDB.mySubjects]; } catch (e) {} }
     } else {
       if (!subjects.has(id)) tx._needBump = true;
-      const { data, error } = await tmo(sb.from('subjects').upsert(Object.assign({ id }, row)).select('*').single(), 30000);
+      // an existing subject is UPDATED (an upsert also runs the insert checks, such as the subject limit)
+      const q = subjects.has(id) ? sb.from('subjects').update(row).eq('id', id) : sb.from('subjects').upsert(Object.assign({ id }, row));
+      const { data, error } = await tmo(q.select('*').single(), 30000);
       if (error) { if (isData(image)) removeFiles([path]); throw fail('Could not save subject: ' + why(error)); }
       subjects.set(id, subjectFromRow(data));
     }
@@ -852,6 +912,16 @@
     return newId;
   }
 
+  async function rehome(path, sid) {
+    const want = isPrivSubj(sid), has = path.startsWith('private/');
+    if (want === has) return path;
+    const ext = (path.match(/\.[^./]+$/) || [''])[0];
+    const np = (want ? 'private/' : '') + 'files/' + sid + '/' + rand() + ext;
+    const { error } = await sb.storage.from(BUCKET).copy(path, np);
+    if (error) throw fail('Could not copy the file: ' + why(error));
+    if (THUMB_OK.test(path)) { try { await sb.storage.from(BUCKET).copy(thumbPathOf(path), thumbPathOf(np)); } catch (e) { /* thumbnail is optional */ } }
+    return np;
+  }
   async function putContent(rec, isAdd, tx, prep) {
     const { id, subjectId, type, content: body, name, order, createdAt, ...extra } = rec;
     const old = id !== undefined ? meta.content.get(id) : null;
@@ -861,6 +931,8 @@
     if (type === 'text') { text = body == null ? '' : String(body); size = text.length; }
     else if (uploaded) { const up = await prep; path = up.path; size = up.size; }
     else if (body) path = pathFromUrl(body) || oldPath;
+    // a file that is copied or moved between a private and a public subject changes folder, so private files never sit in public ones
+    if (!uploaded && type !== 'text' && path && CloudDB.isMain) path = await rehome(path, subjectId);
     const row = {
       subject_id: subjectId, type, name: name ?? null, text_body: text, file_path: path, size_bytes: size,
       sort_order: order ?? 0, created_at: createdAt || new Date().toISOString(), extra
@@ -1157,7 +1229,7 @@
   const TICK = '<i class="fas fa-check"></i>';
   const CloudUI = window.CloudUI = {};
   CloudDB.ui = { sheet, openSheet, closeSheet, esc, mb, flashPill };
-  CloudDB.subjectList = () => [...subjects.values()].sort(cmpId).map(x => ({ id: x.id, title: x.title, image: x.image || '', by: x.createdByName || '', owner: x.createdBy || null, locked: !!x.locked }));
+  CloudDB.subjectList = () => [...subjects.values()].sort(cmpId).map(x => ({ id: x.id, title: x.title, image: x.image || '', by: x.createdByName || '', owner: x.createdBy || null, priv: !!x.isPrivate, locked: !!x.locked }));
   // look a material up by name inside a subject (the newest one), for previews
   CloudDB.findContent = (name, subjectTitle) => {
     let best = null;

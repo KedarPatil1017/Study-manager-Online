@@ -16,7 +16,7 @@
     <title>Study Manager</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" fetchpriority="high">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Mukta:wght@400;500;600;700;800&display=swap" rel="stylesheet" fetchpriority="high">
     <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" async></script>
@@ -106,7 +106,7 @@
         img:not([src]), img[src=""] { visibility:hidden; }
         img { pointer-events:none; -webkit-user-drag:none; user-drag:none; }
         html { -webkit-text-size-adjust:100%; text-size-adjust:100%; height:100%; }
-        body { font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:var(--bg-page); color:var(--text-body); -webkit-font-smoothing:antialiased; overflow-x:hidden; padding-top:0 !important; -webkit-overflow-scrolling:touch; overscroll-behavior:none; min-height:100%; min-height:-webkit-fill-available; }
+        body { font-family:'Inter','Mukta',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:var(--bg-page); color:var(--text-body); -webkit-font-smoothing:antialiased; overflow-x:hidden; padding-top:0 !important; -webkit-overflow-scrolling:touch; overscroll-behavior:none; min-height:100%; min-height:-webkit-fill-available; }
         #homeView { padding-bottom:calc(56px + var(--safe-bottom)); touch-action:pan-y; }
         .header, .top-bar { padding-top:0; }
 
@@ -591,12 +591,12 @@
         .rename-popup-overlay.hiding .rename-popup-box { animation:modalOut 0.18s var(--anim-ease) both; }
         .rename-popup-box { background:var(--bg-elevated); border:1px solid var(--border-pop); border-radius:16px; padding:20px; width:100%; max-width:320px; box-shadow:0 16px 48px rgba(0,0,0,0.7); will-change:transform,opacity; }
         .rename-popup-title { font-size:1rem; font-weight:700; color:var(--text-primary); margin-bottom:16px; }
-        .rename-popup-input { width:100%; padding:11px 13px; background:var(--bg-mid); border:1px solid var(--accent); border-radius:9px; color:var(--text-primary); font-size:16px; font-family:'Inter',system-ui,sans-serif; outline:none; -webkit-appearance:none; -webkit-user-select:text; user-select:text; touch-action:auto; }
+        .rename-popup-input { width:100%; padding:11px 13px; background:var(--bg-mid); border:1px solid var(--accent); border-radius:9px; color:var(--text-primary); font-size:16px; font-family:'Inter','Mukta',system-ui,sans-serif; outline:none; -webkit-appearance:none; -webkit-user-select:text; user-select:text; touch-action:auto; }
         .rename-popup-input::placeholder { color:var(--text-ghost); }
         .rename-popup-actions { display:flex; gap:10px; margin-top:14px; }
-        .rename-popup-cancel { flex:1; padding:11px; background:var(--bg-mid); border:none; border-radius:9px; color:var(--text-muted); font-size:0.88rem; font-weight:500; cursor:pointer; font-family:'Inter',system-ui,sans-serif; transition:background 0.15s; }
+        .rename-popup-cancel { flex:1; padding:11px; background:var(--bg-mid); border:none; border-radius:9px; color:var(--text-muted); font-size:0.88rem; font-weight:500; cursor:pointer; font-family:'Inter','Mukta',system-ui,sans-serif; transition:background 0.15s; }
         .rename-popup-cancel:hover { background:var(--border-soft); }
-        .rename-popup-save { flex:1.4; padding:11px; background:var(--accent); border:none; border-radius:9px; color:#000; font-size:0.88rem; font-weight:700; cursor:pointer; font-family:'Inter',system-ui,sans-serif; transition:background 0.15s; }
+        .rename-popup-save { flex:1.4; padding:11px; background:var(--accent); border:none; border-radius:9px; color:#000; font-size:0.88rem; font-weight:700; cursor:pointer; font-family:'Inter','Mukta',system-ui,sans-serif; transition:background 0.15s; }
         .rename-popup-save:hover { background:var(--accent-dark); }
         .rename-popup-save:active { transform:scale3d(0.98,0.98,1); }
 
@@ -905,7 +905,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.40</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.44</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1669,11 +1669,10 @@ async function _applyImportedOrder(fileIds, idMap, newIds, wholeBackup) {
     const all = (await _idbGetAll('subjects')).map(s => s.id);
     const here = _sortByHomeOrder(all.map(id => ({ id }))).map(s => s.id);
     const fromFile = fileIds.map(id => idMap.get(id)).filter(id => id !== undefined);
-    if (wholeBackup) _setSavedOrder(fromFile.concat(here));
-    else if (newIds.length) {
-        const added = new Set(newIds); // an old saved order may still mention these ids
-        _setSavedOrder(here.filter(id => !added.has(id)).concat(fromFile.filter(id => added.has(id))));
-    }
+    const added = new Set(newIds); // an old saved order may still mention these ids
+    const existing = here.filter(id => !added.has(id));
+    if (wholeBackup && !existing.length) _setSavedOrder(fromFile.concat(here));
+    else if (newIds.length) _setSavedOrder(existing.concat(fromFile.filter(id => added.has(id))).concat(newIds.filter(id => !fromFile.includes(id))));
 }
 
 // Passive scroll listener helper
@@ -3062,6 +3061,16 @@ async function _checkShareInbox() {
         const q = params.toString();
         history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash);
     }
+    {   // only admins may add: tell everyone else first, before the subject list could appear
+        const _cd = window.CloudDB;
+        const _why = !_cd ? null : !_cd.isAdmin ? 'Only admins can add files to the library.' : (!_cd.isMain && !_cd.can('add')) ? 'You do not have permission to add materials.' : null;
+        if (_why) {
+            let any = flag !== null;
+            if (!any && 'caches' in window) { try { any = (await (await caches.open(SHARE_CACHE)).keys()).length > 0; } catch (e) {} }
+            if (any) { try { await caches.delete(SHARE_CACHE); } catch (e) {} showInfoDialog('Admins only', _why); }
+            return;
+        }
+    }
     if (flag === 'error') { showInfoDialog('Import Failed', _netOr('The shared files could not be received. Your device storage may be full.')); return; }
     if (!('caches' in window)) return;
     const cache = await caches.open(SHARE_CACHE);
@@ -3281,7 +3290,7 @@ async function confirmShareImport() {
         }
     } catch (err) {
         console.error('Share import failed:', err);
-        showInfoDialog('Import Failed', _netOr('Nothing was saved. Your device storage may be full.'));
+        showInfoDialog('Import Failed', (err && err.name === 'CloudError' && err.message) || _netOr('Nothing was saved. Your device storage may be full.'));
     } finally {
         _shareBusy = false;
         _updateShareButton();

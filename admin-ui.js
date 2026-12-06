@@ -58,7 +58,7 @@
     .nt-row.un .nt-av{position:relative}.nt-row.un .nt-av::after{content:'';position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid #0f0f11;box-sizing:border-box}
     .nt-av{width:40px;height:40px;border-radius:50%;background:#2c2c31;border:1px solid rgba(255,255,255,.1);color:#f2f2f7;font-weight:700;font-size:.9rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
     .nt-ic{width:36px;height:36px;border-radius:12px;background:transparent;color:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-    .nt-main{flex:1;min-width:0}.nt-t{font-size:.88rem;line-height:1.35;color:#e6e6ea}.nt-t b{color:#fff}.nt-s{font-size:.74rem;color:#7c7c82;margin-top:3px}
+    .nt-main{flex:1;min-width:0}.nt-t{font-size:.88rem;line-height:1.35;color:#e6e6ea;overflow-wrap:anywhere;word-break:break-word}.nt-row{overflow:hidden}#cloudAdminNotifs .home-select-sheet-list,#cloudAdminNotifs .am-body{overflow-x:hidden}.nt-s{overflow-wrap:anywhere}.nt-t b{color:#fff}.nt-s{font-size:.74rem;color:#7c7c82;margin-top:3px}
     .nt-tg{margin-top:6px;padding:0;border:none;background:none;color:#fff;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
     .nt-ex{flex:1 0 100%;border-radius:16px;background:#161618;padding:4px 12px}
     .nt-f{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #202023}.nt-f:last-child{border:0}.nt-f.go{cursor:pointer}
@@ -109,8 +109,10 @@
     .am-hist{padding:11px 16px;border-bottom:1px solid #222;font-size:.86rem;line-height:1.4}.am-hist small{display:block;color:#777;font-size:.74rem;margin-top:2px}
     .am-sub{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #1f1f1f;cursor:pointer}
     .am-sub img,.am-sub .ph{width:48px;height:48px;border-radius:10px;object-fit:cover;background:#222;flex-shrink:0;display:flex;align-items:center;justify-content:center}
-    .am-chk{width:22px;height:22px;border-radius:50%;border:2px solid #444;margin-left:auto;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#000}
-    .am-sub.on .am-chk{background:var(--accent,#e2e2e6);border-color:var(--accent,#e2e2e6)}
+    .am-chk{width:24px;height:24px;border-radius:50%;border:1.5px solid #4a4a50;margin-left:auto;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#000;box-sizing:border-box;transition:background .15s,border-color .15s}
+    .am-sub.on .am-chk{background:var(--accent,#e2e2e6);border-color:var(--accent,#e2e2e6)}.am-sub.on .am-chk svg{animation:amPop .18s ease-out}
+    @keyframes amPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+    .am-sub.lk{cursor:default}.am-sub.lk .am-chk{border:none;width:auto;color:#8e8e93;background:none}
     #cloudAdminSheet .home-select-sheet,#cloudAdminForm .home-select-sheet,#cloudRequestSheet .home-select-sheet{max-width:560px}
     #cloudAdminSheet .home-select-sheet-list,#cloudAdminForm .home-select-sheet-list,#cloudRequestSheet .home-select-sheet-list{min-height:240px}
     @media (min-width:1024px) and (pointer:fine){#cloudAdminSheet .home-select-sheet{max-width:720px}}
@@ -164,6 +166,10 @@
     .action-icon.am-lock{display:none}html:not(.not-main) .action-icon.am-lock{display:flex}
     .action-icon.am-lock.on{background:rgba(255,255,255,.9)!important;color:#111!important}
     .subject-card.is-locked::before{content:"";position:absolute;top:8px;left:8px;width:26px;height:26px;border-radius:50%;z-index:3;background:rgba(0,0,0,.62) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center/15px no-repeat;pointer-events:none}
+    /* private subject (only the Main Admin sees it): a small eye badge beside the lock badge */
+    .subject-card.is-private::after{content:"";position:absolute;top:8px;left:8px;width:26px;height:26px;border-radius:50%;z-index:3;background:rgba(0,0,0,.62) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17.9 17.9A10.1 10.1 0 0 1 12 20c-6.5 0-10-8-10-8a18.5 18.5 0 0 1 5.1-6.1M9.9 4.2A9.1 9.1 0 0 1 12 4c6.5 0 10 8 10 8a18.5 18.5 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2'/%3E%3Cpath d='M2 2l20 20'/%3E%3C/svg%3E") center/15px no-repeat;pointer-events:none}
+    .subject-card.is-locked.is-private::after{left:40px}
+    .am-priv-item{display:none}html:not(.not-main) .am-priv-item{display:flex}
   `;
   function injectCss() { if (document.getElementById('amStyle')) return; const st = document.createElement('style'); st.id = 'amStyle'; st.textContent = CSS; document.head.appendChild(st); }
   injectCss();
@@ -255,6 +261,7 @@
       c.classList.toggle('x-dl', !D.can('delete', sid));        // no delete icon on a subject they may not delete
       const lk = !!(D.subjectLocked && D.subjectLocked(sid));
       c.classList.toggle('is-locked', lk);
+      c.classList.toggle('is-private', !!(D.isPrivate && D.isPrivate(sid)));
       if (D.isMain) {   // the lock button (Main Admin only)
         const acts = c.querySelector('.subject-actions');
         let b = acts && acts.querySelector('.am-lock');
@@ -288,6 +295,38 @@
     window.openAddSubjectModal._am = true;
   }
   guardAddSubject(); window.addEventListener('load', guardAddSubject);
+  // Private subject (Main Admin): an item at the end of the subject's Edit menu
+  const EYE_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M17.9 17.9A10.1 10.1 0 0 1 12 20c-6.5 0-10-8-10-8a18.5 18.5 0 0 1 5.1-6.1M9.9 4.2A9.1 9.1 0 0 1 12 4c6.5 0 10 8 10 8a18.5 18.5 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>';
+  let privBusy = false;
+  const curSub = () => { try { return typeof currentSubjectId !== 'undefined' && currentSubjectId != null ? Number(currentSubjectId) : null; } catch (e) { return null; } };
+  function privMenu() {
+    const menu = document.getElementById('subjectEditPopupMenu'); if (!menu || !D.isMain) return;
+    let b = menu.querySelector('.am-priv-item');
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'subject-edit-popup-item am-priv-item'; b.addEventListener('click', onPriv); menu.appendChild(b); }
+    b.innerHTML = EYE_SVG + '<span style="margin-left:2px">' + (D.isPrivate(curSub()) ? 'Make public' : 'Make private (only me)') + '</span>';
+  }
+  function onPriv() {
+    const sid = curSub(); if (sid == null || privBusy) return;
+    const now = !D.isPrivate(sid), t = ((D.subjectList().find(x => x.id === sid)) || {}).title || 'this subject';
+    try { closeSubjectEditPopup(); } catch (e) {}
+    const msg = now
+      ? '“' + t + '” and everything in it will be hidden from visitors and from every other admin, even the ones ticked for it. Its files move to a private folder and get new links, so old links stop working. Only you will see it.'
+      : '“' + t + '” will be visible to everyone again. Its files get new public links.';
+    confirmBox(now ? 'Make private' : 'Make public', msg, now ? 'Make private' : 'Make public', async () => {
+      privBusy = true;
+      try {
+        D.ui.flashPill('Working…', 4000);
+        await D.setPrivate(sid, now, (n, tot) => { try { D.ui.flashPill('Moving files ' + n + ' of ' + tot + '…', 4000); } catch (e) {} });
+        markForeign(); D.ui.flashPill(now ? 'Private. Only you can see this subject.' : 'Public again.', 3200);
+      } catch (e) { info(now ? 'Make private' : 'Make public', (e && e.message) || 'Could not change this. Nothing was moved.'); }
+      privBusy = false;
+    });
+  }
+  function bindPriv() {
+    const pop = document.getElementById('subjectEditPopup'); if (!pop || pop._amPriv) return; pop._amPriv = true;
+    new MutationObserver(() => { if (pop.classList.contains('open')) privMenu(); }).observe(pop, { attributes: true, attributeFilter: ['class'] });
+  }
+  bindPriv(); window.addEventListener('load', bindPriv);
   // the lock button on a subject card
   document.addEventListener('click', ev => {
     const b = ev.target.closest && ev.target.closest('.am-lock'); if (!b) return;
@@ -321,7 +360,7 @@
     request_made: 'asked to add', request_approved: 'approved the request for', request_rejected: 'rejected the request for', request_withdrawn: 'withdrew the request for',
     admin_added: 'added admin', admin_revoked: 'revoked', admin_reinstated: 'made an admin again:', admin_suspended: 'suspended', admin_restored: 'restored', admin_removed: 'removed',
     permissions_changed: 'changed the permissions of', password_set: 'chose a new password', password_reset: 'reset the password of',
-    material_added: 'added material', material_renamed: 'renamed material', material_replaced: 'replaced the file of', material_deleted: 'deleted material', subject_added: 'added subject', subject_renamed: 'renamed subject', subject_locked: 'locked subject', subject_unlocked: 'unlocked subject', subject_deleted: 'deleted subject',
+    material_added: 'added material', material_renamed: 'renamed material', material_replaced: 'replaced the file of', material_deleted: 'deleted material', subject_added: 'added subject', subject_renamed: 'renamed subject', subject_locked: 'locked subject', subject_unlocked: 'unlocked subject', subject_private: 'made private', subject_public: 'made public', subject_deleted: 'deleted subject',
     restored_from_trash: 'restored from trash:', purged_from_trash: 'deleted for good:',
   };
 
@@ -582,6 +621,19 @@
       }
     } catch (e) { ntBusy = false; console.warn('[notif]', e && e.message); }
   }
+  // every 10 s (Main Admin): one tiny check; the full list is only rebuilt when something new was logged or the Trash count changed
+  let ntKey = null;
+  async function ntPoll() {
+    if (!D.isMain || document.hidden || ntBusy || (D.role && D.role.legacy)) return;
+    try {
+      syncDrawer();   // picks up a new request count that the role check just fetched
+      const [a, t] = await Promise.all([sb.from('audit_log').select('id').order('id', { ascending: false }).limit(1), sb.from('trash').select('id', { count: 'exact' }).limit(1)]);
+      if (a.error) return;
+      const key = (a.data && a.data[0] ? a.data[0].id : 0) + '|' + (t && t.count != null ? t.count : '');
+      if (key === ntKey) return; ntKey = key; ntRefresh();
+    } catch (e) { /* try again in 10 s */ }
+  }
+  setInterval(ntPoll, 10000);
   window.addEventListener('focus', () => setTimeout(ntRefresh, 300));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(ntRefresh, 300); });
   (function wrapDrawer() { const o = window.openDrawer; if (typeof o !== 'function' || o._nt) { if (!o) setTimeout(wrapDrawer, 600); return; } const w = function () { ntRefresh(); return o.apply(this, arguments); }; w._nt = true; window.openDrawer = w; })();
@@ -767,8 +819,8 @@
     label.textContent = edit ? a.name + ' · ' + shw(a.email) : 'Choose how they get in and what they may do';
     const f = { method: 'invite', pw: genPassword(), preset: edit ? a.preset : 'trial', all: edit ? a.all_subjects : true, subs: new Set(edit ? a.subject_ids : []), name: edit ? a.name : (req ? req.name : ''), email: edit ? a.email : (req && !D.isPhoneId(req.email) ? req.email : ''), kind: req && D.isPhoneId(req.email) ? 'phone' : 'email', phone: req && D.isPhoneId(req.email) ? shw(req.email).replace('+91 ', '') : '',
       own: true, limit: edit ? (a.max_subjects != null ? Number(a.max_subjects) : ((a.can_add_subject != null ? a.can_add_subject : a.can_add) ? 'unl' : 1)) : 1, addsub: edit ? (a.can_add_subject != null ? a.can_add_subject : a.can_add) : true, add: edit ? a.can_add : true, editsub: edit ? (a.can_edit_subject != null ? a.can_edit_subject : a.can_edit) : false, editp: edit ? a.can_edit : false, del: edit ? a.can_delete : false, request: edit ? a.can_request : false };
-    const subjects = D.subjectList();
-    const subRow = s => '<div class="am-sub' + (f.subs.has(s.id) ? ' on' : '') + '" data-sid="' + s.id + '"><img alt="" decoding="async" data-full="' + esc(s.image || '') + '" src="' + esc(s.image ? (D.thumbUrl(s.image) || s.image) : PH) + '"><span>' + esc(s.title) + (s.locked ? '<svg class="am-lk" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:7px;vertical-align:-2px;opacity:.75"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><small style="display:block;color:#888;font-size:.74rem;margin-top:2px">Locked: admins cannot change it</small>' : '') + '</span><span class="am-chk">' + (f.subs.has(s.id) ? '✓' : '') + '</span></div>';
+    const subjects = D.subjectList().filter(s => !s.priv);   // a private subject is only for the Main Admin
+    const subRow = s => '<div class="am-sub' + (s.locked ? ' lk' : (f.subs.has(s.id) ? ' on' : '')) + '" data-sid="' + s.id + '"><img alt="" decoding="async" data-full="' + esc(s.image || '') + '" src="' + esc(s.image ? (D.thumbUrl(s.image) || s.image) : PH) + '"><span>' + esc(s.title) + (s.locked ? '<small style="display:block;color:#888;font-size:.74rem;margin-top:2px">Locked: admins cannot change it</small>' : '') + '</span><span class="am-chk">' + (s.locked ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>' : (f.subs.has(s.id) ? '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.8l4.2 4.2L18.5 8"/></svg>' : '')) + '</span></div>';
     imgFallback(list);
     function draw() {
       const sw = (k, t, s) => '<div class="am-sw"><span>' + t + '<small>' + s + '</small></span><button class="am-toggle' + (f[k] ? ' on' : '') + '" data-k="' + k + '" aria-label="' + t + '"></button></div>';
@@ -795,7 +847,7 @@
         else if (t.dataset.m) f.method = t.dataset.m;
         else if (t.dataset.p) { f.preset = t.dataset.p; if (PRESETS[f.preset]) { const p = PRESETS[f.preset]; f.addsub = p.addsub; f.limit = p.limit; f.add = p.add; f.editsub = p.editsub; f.editp = p.edit; f.del = p.delete; f.request = p.request; f.all = true; } }
         else if (t.dataset.s) { f.all = t.dataset.s === 'all'; if (!f.all) f.preset = 'custom'; }
-        else if (t.dataset.sid) { const id = Number(t.dataset.sid); f.subs.has(id) ? f.subs.delete(id) : f.subs.add(id); }
+        else if (t.dataset.sid) { if (t.classList.contains('lk')) return; const id = Number(t.dataset.sid); f.subs.has(id) ? f.subs.delete(id) : f.subs.add(id); }
         draw();
       };
     }
