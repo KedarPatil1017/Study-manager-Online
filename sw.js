@@ -32,10 +32,6 @@ const APP_SHELL = [
   './manifest.json',
   './icon-192-v2.png',
   './icon-512-v2.png',
-  './fonts/mukta-devanagari-400.woff2',
-  './fonts/mukta-devanagari-500.woff2',
-  './fonts/mukta-devanagari-600.woff2',
-  './fonts/mukta-devanagari-700.woff2',
 ];
 
 // Known CDN entry points — precached up front so the very first offline

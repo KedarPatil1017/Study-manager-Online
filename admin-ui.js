@@ -106,6 +106,19 @@
     .am-btn:disabled{opacity:.5}
     .am-empty{padding:34px 20px;text-align:center;color:#777;font-size:.9rem}
     .am-warn{margin:14px 16px;padding:12px 14px;border-radius:10px;background:rgba(255,183,77,.12);color:#ffb74d;font-size:.85rem;line-height:1.45}
+    .am-hchips{display:flex;gap:7px;padding:12px 16px 2px;overflow-x:auto}.am-hchips button{flex:none;font:inherit;font-size:.78rem;font-weight:500;height:28px;padding:0 12px;border-radius:14px;border:1px solid #2c2c2f;background:none;color:#a1a1a6;cursor:pointer}.am-hchips button.on{background:#2a2a2d;color:#fff;border-color:#2a2a2d}
+    .am-hday{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:#8e8e93;font-weight:600;margin:14px 18px 2px}
+    .am-hrow{display:flex;gap:12px;padding:12px 16px!important;border-bottom:1px solid #222225!important}
+    .am-hic{width:34px;height:34px;border-radius:50%;background:#222225;display:flex;align-items:center;justify-content:center;flex:none;color:#d8d8dc}
+    .am-hbody{min-width:0;flex:1}.am-htx{font-size:.86rem;line-height:1.38;color:#c7c7cc;overflow-wrap:anywhere}.am-htx b{color:#f2f2f4;font-weight:600}
+    .am-hmail{display:block;font-size:.76rem;color:#8e8e93}
+    .am-hbody small{display:flex!important;gap:8px;align-items:center;flex-wrap:wrap;color:#8e8e93!important;font-size:.72rem!important;margin-top:4px!important}
+    .am-hbody small u{text-decoration:none;border:1px solid #333;border-radius:9px;padding:1px 8px;font-size:.66rem;color:#a1a1a6}
+    .am-asub{color:#8e8e93}
+    #cloudAdminSheet .home-select-sheet-row2:has(> #amClose){display:none!important}
+        .home-select-sheet-item:has(> .am-ava){background:#1c1c1e;border:1px solid #2a2a2d;border-radius:18px;margin:10px 16px 0;padding:14px}
+    .am-more::before{content:''!important;display:block;width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22black%22%3E%3Ccircle cx=%225.5%22 cy=%2212%22 r=%221.8%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%221.8%22/%3E%3Ccircle cx=%2218.5%22 cy=%2212%22 r=%221.8%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22black%22%3E%3Ccircle cx=%225.5%22 cy=%2212%22 r=%221.8%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%221.8%22/%3E%3Ccircle cx=%2218.5%22 cy=%2212%22 r=%221.8%22/%3E%3C/svg%3E") center/contain no-repeat}
+    .am-more{font-size:0!important;display:flex;align-items:center}
     .am-hist{padding:11px 16px;border-bottom:1px solid #222;font-size:.86rem;line-height:1.4}.am-hist small{display:block;color:#777;font-size:.74rem;margin-top:2px}
     .am-sub{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #1f1f1f;cursor:pointer}
     .am-sub img,.am-sub .ph{width:48px;height:48px;border-radius:10px;object-fit:cover;background:#222;flex-shrink:0;display:flex;align-items:center;justify-content:center}
@@ -303,7 +316,7 @@
     const menu = document.getElementById('subjectEditPopupMenu'); if (!menu || !D.isMain) return;
     let b = menu.querySelector('.am-priv-item');
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'subject-edit-popup-item am-priv-item'; b.addEventListener('click', onPriv); menu.appendChild(b); }
-    b.innerHTML = EYE_SVG + '<span style="margin-left:2px">' + (D.isPrivate(curSub()) ? 'Make public' : 'Make private (only me)') + '</span>';
+    const pv = D.isPrivate(curSub()); b.innerHTML = EYE_SVG + '<span>' + (pv ? 'Make public' : 'Make private') + '<small>' + (pv ? 'Visible to everyone again' : 'Only the Main Admin sees it') + '</small></span>';
   }
   function onPriv() {
     const sid = curSub(); if (sid == null || privBusy) return;
@@ -673,7 +686,7 @@
         const el = document.createElement('div'); el.className = 'home-select-sheet-item';
         el.innerHTML = '<div class="am-ava' + (a.status !== 'active' ? ' off' : '') + '">' + esc((a.name || '?').trim().charAt(0).toUpperCase()) + '</div>' +
           '<div class="home-select-sheet-item-info"><span class="home-select-sheet-item-name">' + esc(a.name) + statusChip(a) + '</span>' +
-          '<span class="home-select-sheet-item-sub">' + esc(shw(a.email)) + '</span><span class="home-select-sheet-item-sub">' + presetText(a) + ' · active ' + ago(a.last_active) + '</span></div><i class="fas fa-chevron-right" style="color:#555;font-size:.8rem"></i>';
+          '<span class="home-select-sheet-item-sub">' + esc(shw(a.email)) + '</span><span class="home-select-sheet-item-sub am-asub">' + presetText(a) + ' · active ' + ago(a.last_active) + '</span></div><i class="fas fa-chevron-right am-more" style="color:#a1a1a6"></i>';
         el.onclick = () => { markRecent(a.id); adminActions(a); setTimeout(() => { if (state.tab === 'admins') renderAdmins(); }, 400); };
         list.appendChild(el);
       });
@@ -702,14 +715,44 @@
       }
       footer(null);
     }
+    // History: grouped by day, one small icon per kind of event, filter chips (look only: same rows, same text)
+    const HI = (p) => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+    const HICON = { add: HI('<path d="M12 5v14M5 12h14"/>'), del: HI('<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7"/>'), edit: HI('<path d="M4 20h4L19 9l-4-4L4 16v4z"/>'), block: HI('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>'),
+      key: HI('<circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5L19 4M16 7l2.5 2.5"/>'), eye: HI('<path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0112 6c5 0 8.5 4.2 9.5 6-.4.8-1.3 2-2.6 3.2M6.5 7.6C4.4 9 3 11 2.5 12c1 1.8 4.5 6 9.5 6 1.5 0 2.8-.4 4-1M9.9 10a3 3 0 004.1 4.1"/>'),
+      lock: HI('<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/>'), user: HI('<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0114 0"/>'), undo: HI('<path d="M4 9h11a5 5 0 010 10H8M8 5L4 9l4 4"/>'), dot: HI('<circle cx="12" cy="12" r="2"/>') };
+    function histIcon(a) {
+      if (a === 'blocked_attempt') return 'block';
+      if (/_added$/.test(a) || a === 'request_made') return 'add';
+      if (/_deleted$|_removed$|purged|_revoked$/.test(a)) return 'del';
+      if (/_renamed$|_replaced$/.test(a)) return 'edit';
+      if (a === 'subject_private' || a === 'subject_public') return 'eye';
+      if (/locked$/.test(a)) return 'lock';
+      if (/permissions|password|admin_|request_/.test(a)) return a.indexOf('admin_') === 0 ? 'user' : 'key';
+      if (/restored/.test(a)) return 'undo';
+      return 'dot';
+    }
+    const histGroup = a => a === 'blocked_attempt' ? 'blocked' : /^(material|subject)_/.test(a) ? 'materials' : /permissions|password|admin_|request_/.test(a) ? 'permissions' : 'other';
+    function dayLabel(t) {
+      const d = new Date(t), n = new Date(), s0 = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), diff = Math.round((s0(n) - s0(d)) / 864e5);
+      return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+    }
     function renderHistory() {
-      list.innerHTML = state.hist.length ? '' : '<div class="am-empty">Nothing recorded yet.</div>';
-      state.hist.forEach(h => {
-        const el = document.createElement('div'); el.className = 'am-hist';
+      const flt = state.hf || 'all';
+      list.innerHTML = '<div class="am-hchips">' + [['all', 'All'], ['materials', 'Materials'], ['permissions', 'Permissions'], ['blocked', 'Blocked']].map(c => '<button type="button" data-hf="' + c[0] + '" class="' + (flt === c[0] ? 'on' : '') + '">' + c[1] + '</button>').join('') + '</div>';
+      list.querySelector('.am-hchips').addEventListener('click', e => { const b = e.target.closest('[data-hf]'); if (b) { state.hf = b.dataset.hf; renderHistory(); } });
+      const rows = state.hist.filter(h => flt === 'all' || histGroup(h.action) === flt);
+      if (!rows.length) { const em = document.createElement('div'); em.className = 'am-empty'; em.textContent = state.hist.length ? 'Nothing here.' : 'Nothing recorded yet.'; list.appendChild(em); }
+      let lastDay = '';
+      rows.forEach(h => {
+        const dl = dayLabel(h.at);
+        if (dl !== lastDay) { lastDay = dl; const g = document.createElement('div'); g.className = 'am-hday'; g.textContent = dl; list.appendChild(g); }
+        const el = document.createElement('div'); el.className = 'am-hist am-hrow';
         const verb = ACT[h.action] || h.action.replace(/_/g, ' ');
-        const target = h.target_name ? ' <b>' + esc(h.target_name) + '</b>' + (h.target_email ? ' <span style="color:#888">(' + esc(shw(h.target_email)) + ')</span>' : '') : '';
-        const extra = [h.note ? esc(h.note) : '', h.details && h.details.was ? 'was “' + esc(h.details.was) + '”' : '', h.details && h.details.method ? esc(h.details.method) : ''].filter(Boolean).join(' · ');
-        el.innerHTML = '<b>' + esc(h.actor_name || 'Someone') + '</b> ' + esc(verb) + target + '<small>' + fmt(h.at) + (extra ? ' · ' + extra : '') + '</small>';
+        const target = h.target_name ? ' <b>' + esc(h.target_name) + '</b>' + (h.target_email ? ' <span class="am-hmail">' + esc(shw(h.target_email)) + '</span>' : '') : '';
+        const extra = [h.note ? esc(h.note) : '', h.details && h.details.was ? 'was “' + esc(h.details.was) + '”' : '', h.details && h.details.method ? esc(h.details.method) : ''].filter(Boolean);
+        const tm = new Date(h.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+        el.innerHTML = '<div class="am-hic">' + HICON[histIcon(h.action)] + '</div><div class="am-hbody"><div class="am-htx"><b>' + esc(h.actor_name || 'Someone') + '</b> ' + esc(verb) + target + '</div>' +
+          '<small>' + tm + extra.map(x => '<u>' + x + '</u>').join('') + '</small></div>';
         list.appendChild(el);
       });
       footer(null);
