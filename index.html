@@ -16,7 +16,13 @@
     <title>Study Manager</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Mukta:wght@400;500;600;700;800&display=swap" rel="stylesheet" fetchpriority="high">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" fetchpriority="high">
+    <style>@font-face{font-family:'Mukta';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/mukta-devanagari-400.woff2) format('woff2');unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF;ascent-override:100%;descent-override:35%;line-gap-override:0%}
+@font-face{font-family:'Mukta';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/mukta-devanagari-500.woff2) format('woff2');unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF;ascent-override:100%;descent-override:35%;line-gap-override:0%}
+@font-face{font-family:'Mukta';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/mukta-devanagari-600.woff2) format('woff2');unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF;ascent-override:100%;descent-override:35%;line-gap-override:0%}
+@font-face{font-family:'Mukta';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/mukta-devanagari-700.woff2) format('woff2');unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF;ascent-override:100%;descent-override:35%;line-gap-override:0%}
+@font-face{font-family:'Mukta';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/mukta-devanagari-700.woff2) format('woff2');unicode-range:U+0900-097F,U+1CD0-1CF9,U+200C-200D,U+20A8,U+20B9,U+25CC,U+A830-A839,U+A8E0-A8FF;ascent-override:100%;descent-override:35%;line-gap-override:0%}
+</style>
     <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" async></script>
@@ -905,7 +911,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.44</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.47</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -3049,6 +3055,8 @@ function _contentChanged() {
 const SHARE_CACHE = 'sm-share:' + new URL('./', location.href).href;
 let _shareFiles = [];           // { file, type, name, url }
 let _shareSelected = new Set(); // subject ids
+const _shareOwn = new Set(); // subjects made from the share menu itself
+const _shareCan = id => _shareOwn.has(id) || !window.CloudDB || CloudDB.isMain || CloudDB.can('add', Number(id));
 let _shareBusy = false;
 let _shareListReady = false;
 let _shareListWait = null;
@@ -3120,15 +3128,21 @@ async function _openShareImport(found, skipped) {
     let done;
     _shareListReady = false;
     _shareListWait = new Promise(r => done = r);
-    if (early) _sortByHomeOrder(early.map(c => ({ id: c.id, title: c.t }))).forEach(s => _addShareSubjectRow(s));
+    { const nb = document.querySelector('[onclick="_toggleShareNewSubject()"]'); if (nb) nb.style.display = (!window.CloudDB || CloudDB.can('addsubject')) ? '' : 'none'; }
+    if (early) _sortByHomeOrder(early.map(c => ({ id: c.id, title: c.t })).filter(s => _shareCan(s.id))).forEach(s => _addShareSubjectRow(s));
     _updateShareButton();
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     _el('shareImportModal').classList.add('show');
     setTimeout(_drawSharePreviews, 320); // after the opening animation
     try {
         for (let i = 0; i < 100 && !_subjectsCache; i++) await new Promise(r => setTimeout(r, 30));
-        const real = _sortByHomeOrder((_subjectsCache || await _idbGetAll('subjects')).slice());
+        const real = _sortByHomeOrder((_subjectsCache || await _idbGetAll('subjects')).slice().filter(s => _shareCan(s.id)));
         if (files !== _shareFiles) return;
+        if (!real.length && !(window.CloudDB && CloudDB.can('addsubject'))) {   // nowhere this admin may add to
+            try { await caches.delete(SHARE_CACHE); } catch (e) {}
+            _closeShareImport(); showInfoDialog('No access', 'You do not have access to add materials to any subject.');
+            return;
+        }
         const box = _el('shareImportSubjects');
         const same = box.children.length === real.length &&
             real.every((s, i) => box.children[i].dataset.id === String(s.id) && box.children[i].textContent.trim().endsWith(s.title.trim()));
@@ -3185,6 +3199,7 @@ function _addShareSubjectRow(s) {
     item.innerHTML = `<div class="subject-selector-item-thumb"><span class="subject-selector-item-thumb-fallback">📚</span></div><div class="subject-selector-item-text"><span class="subject-selector-item-name">${escHtml(s.title)}</span></div><div class="subject-selector-item-check"></div>`;
     _setShareIcon(item, s);
     item.addEventListener('click', () => {
+        if (!_shareCan(s.id)) return;   // never tickable without add access
         if (_shareSelected.has(s.id)) _shareSelected.delete(s.id); else _shareSelected.add(s.id);
         item.classList.toggle('selected', _shareSelected.has(s.id));
         _updateShareButton();
@@ -3223,6 +3238,7 @@ async function createShareSubject() {
             const all = (await _idbGetAll('subjects')).map(x => x.id).filter(x => x !== id);
             _setSavedOrder(_sortByHomeOrder(all.map(x => ({ id: x }))).map(x => x.id).concat(id));
         }
+        _shareOwn.add(id);
         const row = _addShareSubjectRow(Object.assign({ id }, record));
         row.click();
         row.scrollIntoView({ block: 'nearest' });
@@ -3256,7 +3272,8 @@ async function confirmShareImport() {
     _shareBusy = true;
     _updateShareButton();
     try {
-        const ids = [..._shareSelected];
+        const ids = [..._shareSelected].filter(_shareCan);
+        if (!ids.length) { _shareBusy = false; _updateShareButton(); return; }
         const items = [];
         for (let i = 0; i < _shareFiles.length; i++) {
             const f = _shareFiles[i];
@@ -6165,5 +6182,71 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     });
 }
 </script>
+<style id="uiRevamp">
+/* ===== UI revamp 47 (look only) ===== */
+.material-actions i.fas::before, .mat-edit-panel i.fas::before{content:''!important;display:block;width:17px;height:17px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.material-actions i.fas, .mat-edit-panel i.fas{display:flex;align-items:center;justify-content:center;font-size:0;width:auto}
+.material-actions i.fa-ellipsis-v, .mat-edit-panel i.fa-ellipsis-v{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22black%22%3E%3Ccircle cx=%2212%22 cy=%225.5%22 r=%221.9%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%221.9%22/%3E%3Ccircle cx=%2212%22 cy=%2218.5%22 r=%221.9%22/%3E%3C/svg%3E")}
+.material-actions i.fa-download, .mat-edit-panel i.fa-download{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14%22/%3E%3C/svg%3E")}
+.material-actions i.fa-trash, .mat-edit-panel i.fa-trash{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5%22/%3E%3C/svg%3E")}
+.material-actions i.fa-share, .mat-edit-panel i.fa-share{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 15V4M8 7.5L12 3.5l4 4M6 11H5.5A1.5 1.5 0 004 12.5v6A1.5 1.5 0 005.5 20h13a1.5 1.5 0 001.5-1.5v-6a1.5 1.5 0 00-1.5-1.5H18%22/%3E%3C/svg%3E")}
+.material-actions i.fa-font, .mat-edit-panel i.fa-font{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4%22/%3E%3C/svg%3E")}
+.material-actions i.fa-upload, .mat-edit-panel i.fa-upload{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 9a7 7 0 0112-2.5L19 9M19 4v5h-5M19 15a7 7 0 01-12 2.5L5 15M5 20v-5h5%22/%3E%3C/svg%3E")}
+.material-actions i.fa-copy, .mat-edit-panel i.fa-copy{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%228.5%22 y=%228.5%22 width=%2211%22 height=%2211%22 rx=%222.5%22/%3E%3Cpath d=%22M15.5 8.5V6A2.5 2.5 0 0013 3.5H6A2.5 2.5 0 003.5 6v7A2.5 2.5 0 006 15.5h2.5%22/%3E%3C/svg%3E")}
+.material-actions i.fa-arrow-right, .mat-edit-panel i.fa-arrow-right{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 7a2 2 0 012-2h4l2 2.5h8a2 2 0 012 2V17a2 2 0 01-2 2H5a2 2 0 01-2-2zM10 13h6M13.5 10.5L16 13l-2.5 2.5%22/%3E%3C/svg%3E")}
+
+.material-actions{gap:0}
+.material-action-btn{width:30px;height:30px;color:#cfcfd4;transition:color .15s ease,background .15s ease}
+.material-action-btn.delete{color:#a1a1a6}
+.material-action-btn.mat-menu-btn.panel-open{background:#2a2a2d;color:#fff}
+.material-action-btn.mat-menu-btn::after{display:none}
+.material-actions i.fa-ellipsis-v::before{width:17px;height:17px}
+@media (hover:hover) and (pointer:fine){.material-action-btn.delete:hover{color:#fff}}
+.mat-pdf-thumb,.mat-img-thumb{border-radius:10px!important}
+/* the ... menu becomes a small floating menu (kept inline where :has is unsupported) */
+.mat-edit-panel{background:#1c1c1e!important;border:1px solid #2e2e31!important;border-radius:14px!important;margin:0 0 10px 50px!important;padding:4px}
+.mat-edit-panel .edit-panel-btn{display:flex;align-items:center;gap:11px;height:38px;padding:0 11px;border:none!important;border-radius:10px;font-size:.82rem;font-weight:500;color:#f2f2f4;width:100%}
+.mat-edit-panel .edit-panel-btn:hover,.mat-edit-panel .edit-panel-btn:active{background:#2a2a2d}
+.mat-edit-panel .edit-panel-btn i{width:16px;height:16px;color:#e5e5ea;flex:none}
+.mat-edit-panel .edit-panel-btn i::before{width:16px;height:16px}
+@supports selector(:has(*)){
+ .material-item:has(.mat-edit-panel[style*="block"]){content-visibility:visible;z-index:5}
+ .mat-edit-panel{position:absolute;right:92px;top:52px;width:176px;margin:0!important;z-index:30;box-shadow:0 14px 34px rgba(0,0,0,.7)}
+ .mat-edit-panel::before{content:'';position:absolute;right:15px;top:-6px;width:10px;height:10px;background:#1c1c1e;border-left:1px solid #2e2e31;border-top:1px solid #2e2e31;transform:rotate(45deg)}
+}
+
+/* ---- sheets: Add Subject / Edit Info / Add content ---- */
+#addSubjectModal,#editInfoModal,#addContentMenuModal,#addImageModal,#addPDFModal{padding:0;align-items:flex-end}
+#addSubjectModal .modal-content,#editInfoModal .modal-content,#addContentMenuModal .modal-content,#addImageModal .modal-content,#addPDFModal .modal-content{max-width:520px;border-radius:28px 28px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));background:#161618;border:none;border-top:1px solid #2c2c2f;position:relative}
+#addSubjectModal .modal-content::before,#editInfoModal .modal-content::before,#addContentMenuModal .modal-content::before,#addImageModal .modal-content::before,#addPDFModal .modal-content::before{content:'';display:block;width:38px;height:4px;border-radius:2px;background:#48484a;margin:0 auto 4px}
+#addSubjectModal.show .modal-content,#editInfoModal.show .modal-content,#addContentMenuModal.show .modal-content,#addImageModal.show .modal-content,#addPDFModal.show .modal-content{animation:sheetUp .26s cubic-bezier(.2,.9,.25,1) both}
+#addSubjectModal.hiding .modal-content,#editInfoModal.hiding .modal-content,#addContentMenuModal.hiding .modal-content,#addImageModal.hiding .modal-content,#addPDFModal.hiding .modal-content{animation:sheetDown .16s ease-in both}
+@keyframes sheetUp{from{transform:translate3d(0,100%,0)}to{transform:translate3d(0,0,0)}}
+@keyframes sheetDown{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,100%,0)}}
+@media (min-width:700px){#addSubjectModal,#editInfoModal,#addContentMenuModal,#addImageModal,#addPDFModal{align-items:center;padding:16px}
+ #addSubjectModal .modal-content,#editInfoModal .modal-content,#addContentMenuModal .modal-content,#addImageModal .modal-content,#addPDFModal .modal-content{border-radius:24px;max-width:440px;border:1px solid #2c2c2f}
+ #addSubjectModal .modal-content::before,#editInfoModal .modal-content::before,#addContentMenuModal .modal-content::before,#addImageModal .modal-content::before,#addPDFModal .modal-content::before{display:none}}
+#addSubjectModal .modal-header,#editInfoModal .modal-header,#addContentMenuModal .modal-header,#addImageModal .modal-header,#addPDFModal .modal-header{margin:6px 0 14px}
+#addSubjectModal .modal-title,#editInfoModal .modal-title,#addContentMenuModal .modal-title,#addImageModal .modal-title,#addPDFModal .modal-title{font-size:1.25rem;font-weight:700;letter-spacing:-.2px}
+#addSubjectModal .close-btn,#editInfoModal .close-btn,#addContentMenuModal .close-btn,#addImageModal .close-btn,#addPDFModal .close-btn{width:32px;height:32px;background:#2a2a2d;color:#f2f2f4;font-size:.85rem}
+#addSubjectModal .form-label,#editInfoModal .form-label,#addImageModal .form-label,#addPDFModal .form-label{font-size:.72rem;letter-spacing:.08em;color:#8e8e93;margin:0 0 7px 2px}
+#addSubjectModal .form-input,#editInfoModal .form-input,#addImageModal .form-input,#addPDFModal .form-input{height:48px;padding:0 14px;border-radius:14px;background:#1f1f22;border:1px solid #2c2c2f;font-size:16px}
+#addSubjectModal .form-input:focus,#editInfoModal .form-input:focus,#addImageModal .form-input:focus,#addPDFModal .form-input:focus{border-color:#f2f2f4}
+#addSubjectModal .file-input-label,#addImageModal .file-input-label,#addPDFModal .file-input-label{flex-direction:column;gap:6px;min-height:104px;border-radius:18px;background:linear-gradient(160deg,#202023,#1a1a1c);border:1px dashed #3a3a3e;color:#c7c7cc;font-size:.88rem}
+#addSubjectModal .file-input-label i{font-size:1.5rem}
+#addSubjectModal .file-input-label:hover,#addImageModal .file-input-label:hover,#addPDFModal .file-input-label:hover{border-color:#8e8e93;color:#f2f2f4}
+#addSubjectModal .preview-image{height:170px;border-radius:18px;border:1px solid #2c2c2f}
+#addSubjectModal .remove-image-btn{border:1px solid #3a3a3e;color:#d8d8dc;border-radius:14px;height:42px;background:#1f1f22}
+#addSubjectModal .remove-image-btn:hover{background:#2a2a2d;color:#fff}
+#addSubjectModal .btn,#editInfoModal .btn,#addImageModal .btn,#addPDFModal .btn{height:50px;border-radius:15px;background:#e5e5ea;color:#000;font-weight:600;margin-top:4px}
+
+/* ---- Manage admins ---- */
+.am-tabs{margin:6px 16px 4px;padding:3px!important;gap:2px!important;background:#1f1f22;border:none!important;border-radius:14px;min-height:0!important;flex:0 0 auto}
+.am-tab{border-radius:11px!important;border-bottom:none!important;padding:9px 6px!important;color:#8e8e93}
+.am-tab.on{background:#e5e5ea;color:#000!important}
+.am-badge{background:#48484a!important;color:#fff!important}
+.am-tab.on .am-badge{background:#000!important;color:#fff!important}
+.am-chip.ok,.am-chip.warn,.am-chip.bad{background:#2a2a2d;color:#d8d8dc}
+</style>
 </body>
 </html>

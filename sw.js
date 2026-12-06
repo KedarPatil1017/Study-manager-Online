@@ -13,7 +13,7 @@
 //
 // Bump CACHE_VERSION whenever index.html (or anything in APP_SHELL) changes,
 // so returning visitors pick up the update instead of a stale cached copy.
-const CACHE_VERSION = 'online-44';
+const CACHE_VERSION = 'online-47';
 // Every GitHub Pages repository of one account shares this storage, so the name
 // carries this app's own address: copies in other repositories can't clear it.
 const SHELL_PREFIX = `sm-shell:${self.registration.scope}:`;
@@ -32,6 +32,10 @@ const APP_SHELL = [
   './manifest.json',
   './icon-192-v2.png',
   './icon-512-v2.png',
+  './fonts/mukta-devanagari-400.woff2',
+  './fonts/mukta-devanagari-500.woff2',
+  './fonts/mukta-devanagari-600.woff2',
+  './fonts/mukta-devanagari-700.woff2',
 ];
 
 // Known CDN entry points — precached up front so the very first offline
@@ -41,7 +45,7 @@ const CDN_SHELL = [
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Mukta:wght@400;500;600;700;800&display=swap',
+  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js',
 ];
 
