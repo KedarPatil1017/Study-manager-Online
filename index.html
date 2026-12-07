@@ -909,7 +909,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.58</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.59</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1828,7 +1828,6 @@ function openAdminLogin() {
     if (CloudDB.email) { showConfirmDialog('Log out', 'Log out of ' + CloudDB.show(CloudDB.email) + ' on this device? You can then log in with a different account.', 'Log out', () => CloudDB.logout()); return; }
     _el('adminLoginError').style.display = 'none'; _el('alPwField').classList.remove('al-bad');
     _el('adminLoginModal').classList.add('show');
-    setTimeout(() => { const e = _el('adminEmail'); if (e) e.focus(); }, 150);
 }
 function closeAdminLogin() { _el('adminLoginModal').classList.remove('show'); }
 const _EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>', _EYEOFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5c2 0 3.7.6 5.1 1.4M22 12s-3.6 6.5-10 6.5c-2 0-3.7-.6-5.1-1.4"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
@@ -1852,7 +1851,6 @@ function setLoginMode(m, keep) {
 window._fillLogin = function (id) {
     const ph = CloudDB.isPhoneId(id); setLoginMode(ph ? 'phone' : 'email', true);
     _el('adminEmail').value = ph ? CloudDB.show(id).replace('+91 ', '') : id;
-    setTimeout(() => { const p = _el('adminPassword'); if (p) p.focus(); }, 200);
 };
 async function submitAdminLogin(ev) {
     ev.preventDefault();
@@ -3241,6 +3239,7 @@ function _addShareSubjectRow(s) {
     const item = document.createElement('div');
     item.className = 'subject-selector-item';
     item.dataset.id = s.id;
+    item.dataset.sub = s.subtitle || '';
     item.innerHTML = `<div class="subject-selector-item-thumb"><span class="subject-selector-item-thumb-fallback">📚</span></div><div class="subject-selector-item-text"><span class="subject-selector-item-name">${escHtml(s.title)}</span>${s.locked ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="ss-lk"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></svg>' : ''}<span class="ss-sub"></span></div><div class="subject-selector-item-check"></div>`;
     _setShareIcon(item, s);
     clearTimeout(window._ssT); window._ssT = setTimeout(() => _ssFillSub(_el('shareImportSubjects')), 60);
@@ -4799,7 +4798,16 @@ function _ssFillSub(box) {
 }
 function _ssFilter(inp) {
     const q = inp.value.trim().toLowerCase(), sheet = inp.closest('.subject-selector-sheet');
-    sheet.querySelectorAll('.subject-selector-item[data-id]').forEach(it => { const nm = (it.querySelector('.subject-selector-item-name') || {}).textContent || ''; it.style.display = !q || nm.toLowerCase().indexOf(q) > -1 ? '' : 'none'; });
+    let shown = 0;
+    sheet.querySelectorAll('.subject-selector-item[data-id]').forEach(it => {
+        const nm = ((it.querySelector('.subject-selector-item-name') || {}).textContent || '').toLowerCase();
+        const sb = (it.dataset.sub || '').toLowerCase();
+        const ok = !q || nm.indexOf(q) > -1 || sb.indexOf(q) > -1;
+        it.style.display = ok ? '' : 'none'; if (ok) shown++;
+    });
+    let em = sheet.querySelector('.ss-nofound');
+    if (!em) { em = document.createElement('div'); em.className = 'ss-nofound'; em.textContent = 'No subjects found'; const l = sheet.querySelector('#subjectSelectorList, #shareImportSubjects'); if (l) l.insertAdjacentElement('afterend', em); }
+    em.style.display = q && !shown ? 'block' : 'none';
     const nw = sheet.querySelector('.ss-new'); if (nw) nw.style.display = q ? 'none' : '';
 }
 let _ssCur = null, _ssCurName = '';
@@ -4849,6 +4857,7 @@ function openSubjectSelectorModal(title, mode) {
             const isCur = s.id === _ssCur;
             item.className = 'subject-selector-item' + (isCur ? ' is-current' : '');
             item.setAttribute('data-id', s.id);
+            item.dataset.sub = s.subtitle || '';
             const thumbHtml = s.image ? `<img alt="" decoding="async">` : `<span class="subject-selector-item-thumb-fallback">📚</span>`;
             item.innerHTML = `<div class="subject-selector-item-thumb">${thumbHtml}</div><div class="subject-selector-item-text"><span class="subject-selector-item-name">${escHtml(s.title)}</span>${isCur ? '<span class="ss-badge">Current</span>' : ''}${s.locked ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="ss-lk"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></svg>' : ''}<span class="ss-sub"></span></div><div class="subject-selector-item-check"></div>`;
             if (s.image) { const imgEl = item.querySelector('.subject-selector-item-thumb img'); if (imgEl) imgPairs.push([imgEl, s.image, s.id]); }
@@ -5399,7 +5408,8 @@ function toggleDrawerSubmenu(which) {
     } else {
         exportBtn.classList.add('expanded');
         exportSub.classList.add('open');
-        setTimeout(() => { try { exportSub.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 320);
+        const _dm = document.querySelector('#sideDrawer .drawer-menu');
+        [120, 340, 600].forEach(t => setTimeout(() => { try { if (_dm && exportSub.classList.contains('open')) _dm.scrollTo({ top: _dm.scrollHeight, behavior: 'smooth' }); } catch (e) {} }, t));
     }
 }
 
@@ -6613,7 +6623,8 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 #adminLoginModal .form-group{margin-bottom:12.8px}
 #adminLoginModal .form-label{font-size:0.624rem;letter-spacing:.09em;text-transform:uppercase;color:#a1a1a6;font-weight:600;margin:0 0 7.2px 2px}
 .al-field{display:flex;align-items:center;gap:9.6px;height:48px;padding:0 12.8px;background:#232326;border:1px solid #2c2c2f;border-radius:14.4px;transition:border-color .15s,box-shadow .15s}
-.al-field:focus-within{border-color:#f2f2f4;box-shadow:0 0 0 3px #2c2c2f}
+.al-field:focus-within{border-color:#7a7a80;box-shadow:none}
+.al-field input,.al-field input:focus,.al-field input:focus-visible{outline:none!important;box-shadow:none!important;border:none!important}
 .al-field .form-input{flex:1;min-width:0;height:100%;padding:0!important;background:transparent!important;border:none!important;box-shadow:none!important;color:#f2f2f4;font-size:0.88rem;border-radius:0}
 .al-field .form-input::placeholder{color:#636366}
 .al-ic{display:flex;color:#a1a1a6;flex:none}.al-ic svg{width:19.2px;height:19.2px}
@@ -6630,7 +6641,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 .al-sw i{position:absolute;inset:0;border-radius:12px;background:#3a3a3e;transition:background .18s}
 .al-sw i::after{content:'';position:absolute;top:3px;left:3px;width:19.2px;height:19.2px;border-radius:50%;background:#e5e5ea;transition:transform .18s}
 .al-sw input:checked+i{background:#e5e5ea}
-.al-sw input:checked+i::after{transform:translateX(22px);background:#161618}
+.al-sw input:checked+i::after{transform:translateX(16px);background:#161618}
 #adminLoginModal .btn-primary{height:48px;border-radius:14.4px;background:#e5e5ea;color:#000;font-weight:700;font-size:0.92rem;display:flex;align-items:center;justify-content:center;gap:9.6px;margin:0}
 #adminLoginSubmit::after{content:'';width:17.6px;height:17.6px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222.2%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M5%2012h14M13%206l6%206-6%206%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222.2%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M5%2012h14M13%206l6%206-6%206%22/%3E%3C/svg%3E") center/contain no-repeat}
 #adminLoginSubmit:disabled{opacity:.7}
@@ -6769,7 +6780,7 @@ body:has(.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-m
 @media (min-width:1024px) and (pointer:fine){
  html:has(.side-drawer.open),body:has(.side-drawer.open){overflow:auto!important}
  .side-drawer .drawer-menu{padding-bottom:14px}
- .side-drawer #dmAccTitle{margin-top:0;padding-top:6px;flex:none;position:relative;z-index:2;background:var(--bg-surface,#101012)}
+ .side-drawer #dmAccTitle{margin-top:0;padding-top:6px;flex:none;position:relative;z-index:2;background:transparent}
  .side-drawer .dm-account{flex:none}
 }
 
@@ -6798,6 +6809,8 @@ body:has(.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-m
 #cloudOfflineSheet .home-select-sheet-delete-btn:disabled{background:#222225;color:#5a3a39}
 #cloudOfflineSheet .home-select-sheet-cancel-btn{height:50px;border-radius:15px;background:#2a2a2d;color:#f2f2f4;font-weight:600;border:none}
 #cloudOfflineSheet .cloud-allsaved{color:#f2f2f4}
+
+.ss-nofound{display:none;text-align:center;color:#8e8e93;font-size:.92rem;padding:34px 20px}
 </style>
 </body>
 </html>

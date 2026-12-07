@@ -119,7 +119,13 @@
         .home-select-sheet-item:has(> .am-ava){background:#1c1c1e;border:1px solid #2a2a2d;border-radius:18px;margin:10px 16px 0;padding:14px}
     .am-more::before{content:''!important;display:block;width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22black%22%3E%3Ccircle cx=%225.5%22 cy=%2212%22 r=%221.8%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%221.8%22/%3E%3Ccircle cx=%2218.5%22 cy=%2212%22 r=%221.8%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22black%22%3E%3Ccircle cx=%225.5%22 cy=%2212%22 r=%221.8%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%221.8%22/%3E%3Ccircle cx=%2218.5%22 cy=%2212%22 r=%221.8%22/%3E%3C/svg%3E") center/contain no-repeat}
     .am-more{font-size:0!important;display:flex;align-items:center}
-    .am-rqtop{display:flex;gap:12px;align-items:center}.am-rqtxt{min-width:0;flex:1;word-break:break-word}.am-rqtop .am-ava{flex:none}.am-hist{padding:11px 16px;border-bottom:1px solid #222;font-size:.86rem;line-height:1.4}.am-hist small{display:block;color:#777;font-size:.74rem;margin-top:2px}
+    .am-rqtop{display:flex;gap:12px;align-items:center}.am-rqtxt{min-width:0;flex:1;word-break:break-word}.am-rqtop .am-ava{flex:none}.am-tbar{display:flex;align-items:center;gap:10px;padding:2px 2px 12px}.am-tcount{flex:1;color:#a1a1a6;font-size:.86rem}
+.am-tb{background:#2a2a2d;color:#f2f2f4;border:none;border-radius:12px;height:36px;padding:0 16px;font-weight:600;font-size:.86rem;font-family:inherit;cursor:pointer}
+.am-selrow{display:flex;align-items:center;gap:12px;cursor:pointer}.am-selrow>*:not(.am-ck){min-width:0}.am-selrow .am-row2{display:none}.am-selrow .am-pvrow{flex:1;min-width:0}
+.am-selrow.on{border-color:#e5e5ea!important}
+.am-ck{flex:none;width:26px;height:26px;border-radius:50%;border:1.6px solid #5a5a5e;display:flex;align-items:center;justify-content:center;color:transparent}
+.am-selrow.on .am-ck{background:#e5e5ea;border-color:#e5e5ea;color:#000}.am-ck svg{width:15px;height:15px}
+.am-hist{padding:11px 16px;border-bottom:1px solid #222;font-size:.86rem;line-height:1.4}.am-hist small{display:block;color:#777;font-size:.74rem;margin-top:2px}
     .am-sub{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #1f1f1f;cursor:pointer}
     .am-sub img,.am-sub .ph{width:48px;height:48px;border-radius:10px;object-fit:cover;background:#222;flex-shrink:0;display:flex;align-items:center;justify-content:center}
     .am-chk{width:24px;height:24px;border-radius:50%;border:1.5px solid #4a4a50;margin-left:auto;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#000;box-sizing:border-box;transition:background .15s,border-color .15s}
@@ -769,8 +775,21 @@
     }
     function renderTrash() {
       list.innerHTML = state.trash.length ? '' : '<div class="am-empty">The trash is empty.<br>Anything deleted or replaced waits here for 30 days.</div>';
+      const sel = state.tsel || (state.tsel = new Set()); const selMode = !!state.tselMode;
+      if (!state.trash.length) { state.tselMode = false; sel.clear(); }
+      else {
+        sel.forEach(id => { if (!state.trash.some(x => x.id === id)) sel.delete(id); });
+        const tb = document.createElement('div'); tb.className = 'am-tbar';
+        tb.innerHTML = selMode
+          ? '<button class="am-tb" id="amSelAll">' + (sel.size === state.trash.length ? 'Clear all' : 'Select all') + '</button><span class="am-tcount">' + (sel.size ? sel.size + ' selected' : 'Tap items to select') + '</span><button class="am-tb" id="amSelDone">Done</button>'
+          : '<span class="am-tcount">' + state.trash.length + (state.trash.length === 1 ? ' item' : ' items') + '</span><button class="am-tb" id="amSelOn">Select</button>';
+        list.appendChild(tb);
+        const on = $(tb, '#amSelOn'); if (on) on.onclick = () => { state.tselMode = true; renderTrash(); };
+        const dn = $(tb, '#amSelDone'); if (dn) dn.onclick = () => { state.tselMode = false; sel.clear(); renderTrash(); };
+        const al = $(tb, '#amSelAll'); if (al) al.onclick = () => { if (sel.size === state.trash.length) sel.clear(); else state.trash.forEach(x => sel.add(x.id)); renderTrash(); };
+      }
       state.trash.forEach(t => {
-        const el = document.createElement('div'); el.className = 'am-hist';
+        const el = document.createElement('div'); el.className = 'am-hist' + (selMode ? ' am-selrow' + (sel.has(t.id) ? ' on' : '') : '');
         const pv = trashPreview(t);
         el.innerHTML = '<div class="am-pvrow">' + pv.html + '<div class="am-pvtxt">' + '<b>' + esc(t.title || '(untitled)') + '</b> <span class="am-chip">' + (t.kind === 'subject' ? 'Subject' : t.kind === 'file' ? 'Replaced file' : 'Material') + '</span>' +
           '<small>' + (t.kind !== 'subject' && t.subject_title ? 'in ' + esc(t.subject_title) + ' · ' : '') + (t.kind === 'file' ? 'replaced by ' : 'deleted by ') + esc(t.deleted_by_name || '?') + ' · ' + fmt(t.deleted_at) + ' · ' + Math.max(0, 30 - Math.floor((Date.now() - new Date(t.deleted_at).getTime()) / 864e5)) + ' days left</small>' + (pv.info ? '<small>' + esc(pv.info) + (t.kind === 'file' ? ' · the old file' : '') + '</small>' : '') + '</div></div>' +
@@ -784,10 +803,33 @@
           const { data, error } = await sb.rpc('trash_purge', { p_id: t.id }); if (error) { info('Could not delete', rpcErr(error)); return; }
           const paths = data || []; D.removePaths(paths.concat(paths.map(p => D.thumbPathOf ? D.thumbPathOf(p) : null).filter(Boolean))); render();
         });
+        if (selMode) {
+          const ck = document.createElement('div'); ck.className = 'am-ck'; ck.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; el.insertBefore(ck, el.firstChild);
+          el.onclick = () => { if (sel.has(t.id)) sel.delete(t.id); else sel.add(t.id); renderTrash(); };
+        }
         list.appendChild(el);
       });
       pvHydrate(list);
-      footer(null);
+      if (selMode) trashSelFooter(); else footer(null);
+    }
+    function trashSelFooter() {
+      const n = state.tsel.size;
+      foot.innerHTML = '<button class="home-select-sheet-export-btn" id="amTRes"' + (n ? '' : ' disabled') + '>' + (n ? 'Restore ' + n + (n === 1 ? ' item' : ' items') : 'Restore') + '</button><div class="home-select-sheet-row2"><button class="home-select-sheet-delete-btn" id="amTDel"' + (n ? '' : ' disabled') + ' style="flex:1">Delete for good</button><button class="home-select-sheet-cancel-btn" id="amClose" style="flex:1">Close</button></div>';
+      $(foot, '#amClose').onclick = () => closeSheet(m);
+      $(foot, '#amTRes').onclick = async () => {
+        const ids = [...state.tsel]; let bad = 0;
+        for (const id of ids) { const { error } = await sb.rpc('trash_restore', { p_id: id }); if (error) bad++; }
+        try { await D.refresh(); } catch (e) {} window.dispatchEvent(new Event('cloud-data'));
+        if (bad) info('Some items could not be restored', bad + ' of ' + ids.length + ' failed. Try again.'); else D.ui.flashPill('Restored ' + ids.length, 2000);
+        state.tsel.clear(); state.tselMode = false; render();
+      };
+      $(foot, '#amTDel').onclick = () => confirmBox('Delete for good', 'This permanently deletes ' + n + (n === 1 ? ' item' : ' items') + ' and their files. It cannot be undone.', 'Delete', async () => {
+        const ids = [...state.tsel]; let bad = 0, all = [];
+        for (const id of ids) { const { data, error } = await sb.rpc('trash_purge', { p_id: id }); if (error) bad++; else all = all.concat(data || []); }
+        D.removePaths(all.concat(all.map(p => D.thumbPathOf ? D.thumbPathOf(p) : null).filter(Boolean)));
+        if (bad) info('Some items could not be deleted', bad + ' of ' + ids.length + ' failed. Try again.');
+        state.tsel.clear(); state.tselMode = false; render();
+      });
     }
     function adminActions(a) {
       const am = sheet('cloudAdminActions', a.name);
