@@ -909,7 +909,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.48</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.54</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -918,17 +918,17 @@
 <!-- ══ IMPORT FROM SHARE MENU ══ -->
 <div class="subject-selector-modal" id="shareImportModal">
     <div class="subject-selector-sheet">
-        <div class="subject-selector-header">
-            <span class="subject-selector-title">Import to Subject</span>
-            <button class="subject-selector-close" onclick="cancelShareImport()" title="Cancel"><i class="fas fa-times"></i></button>
-        </div>
-        <div class="subject-selector-list">
+        <div class="subject-selector-header"><div><span class="subject-selector-title">Import to Subject</span><div class="ss-sub1" id="shareImportSub">1 file ready to import</div></div><button class="subject-selector-close" onclick="cancelShareImport()" aria-label="Close"><i class="fas fa-times"></i></button></div>
+        <div class="ss-top">
             <div id="shareImportNote" class="share-import-note"></div>
             <div id="shareImportFiles"></div>
-            <div class="share-import-label">Choose subject(s)</div>
-            <div class="subject-selector-item" onclick="_toggleShareNewSubject()">
-                <div class="subject-selector-item-thumb"><i class="fas fa-plus"></i></div>
-                <div class="subject-selector-item-text"><span class="subject-selector-item-name">New Subject</span></div>
+            <div class="ss-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="shareSearch" type="text" placeholder="Search subjects" autocomplete="off" oninput="_ssFilter(this)"></div>
+            <div class="ss-count"><span>CHOOSE SUBJECT(S)</span><em id="shareSel">None selected</em></div>
+        </div>
+        <div class="subject-selector-list">
+            <div class="subject-selector-item ss-new" onclick="_toggleShareNewSubject()">
+                <div class="subject-selector-item-thumb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></div>
+                <div class="subject-selector-item-text"><span class="subject-selector-item-name">New Subject</span><span class="ss-sub">Create one and import into it</span></div>
             </div>
             <div class="share-import-new" id="shareNewRow">
                 <input type="text" class="form-input" id="shareNewName" placeholder="Subject name" onkeydown="if(event.key==='Enter')createShareSubject()">
@@ -937,7 +937,7 @@
             <div id="shareImportSubjects"></div>
         </div>
         <div class="subject-selector-footer">
-            <button class="subject-selector-confirm" id="shareImportConfirm" onclick="confirmShareImport()" disabled>Import</button>
+            <button class="subject-selector-confirm" id="shareImportConfirm" onclick="confirmShareImport()" disabled>Choose a subject</button>
         </div>
     </div>
 </div>
@@ -1105,16 +1105,17 @@
 <!-- ══ MODALS ══ -->
 
 <!-- Admin login -->
-<div class="modal" id="adminLoginModal" onclick="if(event.target===this)closeAdminLogin()">
+<div class="modal sheet-modal" id="adminLoginModal" onclick="if(event.target===this)closeAdminLogin()">
     <div class="modal-content">
-        <div class="modal-header"><h2 class="modal-title">Admin login</h2><button class="close-btn" onclick="closeAdminLogin()"><i class="fas fa-times"></i></button></div>
+        <div class="ac-head al-head"><span class="al-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.5c0 4.3-2.9 8.1-7 9.5-4.1-1.4-7-5.2-7-9.5V6l7-3z"/></svg></span><div><h2>Admin login</h2><p>Sign in to manage the library</p></div><button class="ac-close" type="button" onclick="closeAdminLogin()" aria-label="Close"><i class="fas fa-times"></i></button></div>
         <form onsubmit="submitAdminLogin(event)">
-            <div class="form-group"><div class="am-seg" id="adminIdSeg"><button type="button" data-m="email" class="on" onclick="setLoginMode('email')">Email</button><button type="button" data-m="phone" onclick="setLoginMode('phone')">Mobile</button></div></div>
-            <div class="form-group"><label class="form-label" id="adminIdLabel">Email</label><div style="display:flex;gap:8px;align-items:stretch"><span id="adminPre" style="display:none;align-items:center;padding:0 12px;background:#121212;border:1px solid #333;border-radius:10px;color:#aaa;font-weight:600">+91</span><input type="email" class="form-input" id="adminEmail" autocomplete="username" style="flex:1;min-width:0" required></div></div>
-            <div class="form-group"><label class="form-label">Password</label><input type="password" class="form-input" id="adminPassword" autocomplete="current-password" required></div>
-            <div id="adminLoginError" style="color:#ff6b6b;font-size:0.85rem;margin-bottom:10px;display:none;"></div>
+            <div class="form-group"><div class="am-seg" id="adminIdSeg"><button type="button" data-m="email" class="on" onclick="setLoginMode('email')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg>Email</button><button type="button" data-m="phone" onclick="setLoginMode('phone')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>Mobile</button></div></div>
+            <div class="form-group"><label class="form-label" id="adminIdLabel">Email</label><div class="al-field"><span class="al-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg></span><span id="adminPre" class="al-pre" style="display:none">+91</span><input type="email" class="form-input" id="adminEmail" autocomplete="username" required></div></div>
+            <div class="form-group"><label class="form-label">Password</label><div class="al-field" id="alPwField"><span class="al-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></svg></span><input type="password" class="form-input" id="adminPassword" autocomplete="current-password" required><button type="button" class="al-eye" id="alEye" onclick="alToggleEye()" aria-label="Show password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+            <div id="adminLoginError" class="al-err" style="display:none;"></div>
+            <label class="al-stay"><span>Stay signed in on this phone</span><span class="al-sw"><input type="checkbox" id="adminStay" checked><i></i></span></label>
             <button type="submit" class="btn btn-primary" id="adminLoginSubmit">Log in</button>
-            <p style="color:#777;font-size:0.78rem;margin:12px 0 0;line-height:1.4;">Forgot your password? Ask the Main Admin to reset it for you.</p>
+            <div class="al-forgot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2.5 2.5"/></svg><div><b>Forgot your password?</b><span>Ask the Main Admin to reset it for you.</span></div></div>
         </form>
     </div>
 </div>
@@ -1222,13 +1223,17 @@
 <!-- Custom Subject Selector Modal (Move & Copy) -->
 <div class="subject-selector-modal" id="subjectSelectorModal">
     <div class="subject-selector-sheet">
-        <div class="subject-selector-header">
-            <span class="subject-selector-title" id="subjectSelectorTitle">Select Subject</span>
-            <button class="subject-selector-close" onclick="closeSubjectSelectorModal()"><i class="fas fa-times"></i></button>
+        <div class="subject-selector-header"><div><span class="subject-selector-title" id="subjectSelectorTitle">Move to Subject</span><div class="ss-sub1" id="subjectSelectorSub">1 file selected</div></div><button class="subject-selector-close" onclick="closeSubjectSelectorModal()" aria-label="Close"><i class="fas fa-times"></i></button></div>
+        <div class="ss-top">
+            <div class="ss-seg" id="ssSeg"><button type="button" data-m="move" onclick="ssSetMode('move')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Move</button><button type="button" data-m="copy" onclick="ssSetMode('copy')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg>Copy</button></div>
+            <div class="ss-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.1"/></svg><span id="ssInfoTxt"></span></div>
+            <div class="ss-file"><span class="ss-ftile" id="ssFTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7.5A2.5 2.5 0 005 5.5v13A2.5 2.5 0 007.5 21h9a2.5 2.5 0 002.5-2.5V8zM14 3v5h5M9 13h6M9 16.5h4"/></svg></span><div><b id="ssFileName"></b><span id="ssFileMeta"></span></div></div>
+            <div class="ss-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="ssSearch" type="text" placeholder="Search subjects" autocomplete="off" oninput="_ssFilter(this)"></div>
+            <div class="ss-count"><span id="ssLabel">CHOOSE A SUBJECT</span><em id="ssSel">None selected</em></div>
         </div>
         <div class="subject-selector-list" id="subjectSelectorList"></div>
         <div class="subject-selector-footer">
-            <button class="subject-selector-confirm" id="subjectSelectorConfirm" onclick="confirmSubjectSelector()" disabled>Confirm</button>
+            <button class="subject-selector-confirm" id="subjectSelectorConfirm" onclick="confirmSubjectSelector()" disabled>Choose a subject</button>
         </div>
     </div>
 </div>
@@ -1329,14 +1334,13 @@
 <div id="headerEditPopup" class="header-edit-popup">
     <div class="header-edit-popup-backdrop" onclick="closeHeaderEditMenu()"></div>
     <div class="header-edit-popup-menu" id="headerEditPopupMenu">
-        <button class="header-edit-popup-item" onclick="closeHeaderEditMenu();enterHomeSelectMode();"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><polyline points="7 12.5 10.5 16 17 9"/></svg> Select</button>
-        <button class="header-edit-popup-item" onclick="closeHeaderEditMenu();openReorderModal();"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="color:var(--accent);flex-shrink:0;width:16px;text-align:center;"><circle cx="9" cy="5" r="1.1"/><circle cx="15" cy="5" r="1.1"/><circle cx="9" cy="12" r="1.1"/><circle cx="15" cy="12" r="1.1"/><circle cx="9" cy="19" r="1.1"/><circle cx="15" cy="19" r="1.1"/></svg> Reorder Subjects</button>
-        <button class="header-edit-popup-item" onclick="closeHeaderEditMenu();startHomeTitleEdit();"><i class="fas fa-font"></i> Rename Title</button>
-        <label class="header-edit-popup-item" style="cursor:pointer;" onclick="closeHeaderEditMenu();">
-            <i class="fas fa-image"></i> Replace Image
+        <button class="header-edit-popup-item" onclick="closeHeaderEditMenu();enterHomeSelectMode();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.5"/></svg><span>Select<small>Pick several subjects</small></span></button>
+        <button class="header-edit-popup-item" onclick="closeHeaderEditMenu();openReorderModal();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h.01M16 6h.01M8 12h.01M16 12h.01M8 18h.01M16 18h.01" stroke-width="3"/></svg><span>Reorder Subjects<small>Drag to change the order</small></span></button>
+        <button class="header-edit-popup-item" onclick="closeHeaderEditMenu();startHomeTitleEdit();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l6.5-15h1L18 20M6.8 14.5h8.4"/></svg><span>Rename Title<small>Change the Library heading</small></span></button>
+        <label class="header-edit-popup-item" style="cursor:pointer;" onclick="closeHeaderEditMenu();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg><span>Replace Image<small>Change the header icon</small></span>
             <input type="file" accept="image/*" style="display:none;position:absolute;opacity:0;" onchange="applyHeaderIcon(this)">
         </label>
-        <button class="header-edit-popup-item destructive" id="homeRemoveIconBtn" onclick="closeHeaderEditMenu();removeHeaderIcon();"><i class="fas fa-times-circle"></i> Remove Icon</button>
+        <button class="header-edit-popup-item destructive" id="homeRemoveIconBtn" onclick="closeHeaderEditMenu();removeHeaderIcon();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Remove Icon<small>Back to the default</small></span></button>
     </div>
 </div>
 
@@ -1356,7 +1360,7 @@
     <div class="subject-edit-popup-backdrop" onclick="closeSubjectEditPopup()"></div>
     <div class="subject-edit-popup-menu" id="subjectEditPopupMenu">
         <button class="subject-edit-popup-item" onclick="enterContentSelectFromPopup()"><i class="fas fa-check-circle"></i> Select</button>
-        <button class="subject-edit-popup-item se-edit-details" onclick="closeSubjectEditPopup();openEditSubjectSheet()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg><span>Edit details<small>Name, subtitle, info, image</small></span></button>
+        <button class="subject-edit-popup-item se-edit-details" onclick="closeSubjectEditPopup();openEditSubjectSheet()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 2.5 21.5l1.1-5.3L17 3.2z"/></svg><span>Edit details<small>Name, subtitle, info, image</small></span></button>
         <button class="subject-edit-popup-item" onclick="toggleSubjectEditInline('title')"><i class="fas fa-font"></i> Rename Title</button>
         <div class="subject-edit-inline-row" id="seInlineTitle">
             <input class="subject-edit-inline-input" id="seInputTitle" placeholder="Enter title…"
@@ -1426,8 +1430,8 @@
             autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
             onkeydown="if(event.key==='Enter'){event.preventDefault();saveRenamePopup();}if(event.key==='Escape'){event.preventDefault();closeRenamePopup();}">
         <div class="rename-popup-actions">
+            <button class="rename-popup-save" onclick="saveRenamePopup()">Save</button>
             <button class="rename-popup-cancel" onclick="closeRenamePopup()">Cancel</button>
-            <button class="rename-popup-save" onclick="saveRenamePopup()">Save Changes</button>
         </div>
     </div>
 </div>
@@ -1822,11 +1826,19 @@ function openAdminLogin() {
     if (CloudDB.email && CloudDB.forgetDeadLogin) CloudDB.forgetDeadLogin();   // the menu said logged in but this device holds no login any more: treat it as logged out
     if (CloudDB.email && CloudDB.role && CloudDB.role.kind === 'admin' && CloudDB.role.must_change && window.AdminUI) { AdminUI.passwordModal(); return; }   // invited, password not chosen yet: finish that first
     if (CloudDB.email) { showConfirmDialog('Log out', 'Log out of ' + CloudDB.show(CloudDB.email) + ' on this device? You can then log in with a different account.', 'Log out', () => CloudDB.logout()); return; }
-    _el('adminLoginError').style.display = 'none';
+    _el('adminLoginError').style.display = 'none'; _el('alPwField').classList.remove('al-bad');
     _el('adminLoginModal').classList.add('show');
     setTimeout(() => { const e = _el('adminEmail'); if (e) e.focus(); }, 150);
 }
 function closeAdminLogin() { _el('adminLoginModal').classList.remove('show'); }
+const _EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>', _EYEOFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5c2 0 3.7.6 5.1 1.4M22 12s-3.6 6.5-10 6.5c-2 0-3.7-.6-5.1-1.4"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
+function alToggleEye() {
+    const p = _el('adminPassword'), on = p.type === 'password';
+    p.type = on ? 'text' : 'password';
+    _el('alEye').innerHTML = on ? _EYEOFF : _EYE;
+    _el('alEye').setAttribute('aria-label', on ? 'Hide password' : 'Show password');
+}
+document.addEventListener('input', e => { if (e.target && (e.target.id === 'adminPassword' || e.target.id === 'adminEmail')) { _el('alPwField').classList.remove('al-bad'); _el('adminLoginError').style.display = 'none'; } });
 let _loginMode = 'email';
 function setLoginMode(m, keep) {
     _loginMode = m === 'phone' ? 'phone' : 'email';
@@ -1845,9 +1857,10 @@ window._fillLogin = function (id) {
 async function submitAdminLogin(ev) {
     ev.preventDefault();
     const btn = _el('adminLoginSubmit'), err = _el('adminLoginError');
-    btn.disabled = true; btn.textContent = 'Logging in...'; err.style.display = 'none';
-    try { await CloudDB.login(_el('adminEmail').value, _el('adminPassword').value, _loginMode); }
-    catch (e) { err.textContent = (e && e.message) || 'Login failed'; err.style.display = 'block'; btn.disabled = false; btn.textContent = 'Log in'; }
+    btn.disabled = true; btn.textContent = 'Logging in...'; err.style.display = 'none'; _el('alPwField').classList.remove('al-bad');
+    try { try { if (_el('adminStay').checked) localStorage.removeItem('sm_nostay'); else localStorage.setItem('sm_nostay', '1'); sessionStorage.setItem('sm_sess', '1'); } catch (x) {}
+        await CloudDB.login(_el('adminEmail').value, _el('adminPassword').value, _loginMode); }
+    catch (e) { const m = (e && e.message) || 'Login failed'; const bad = /invalid|credential|incorrect|wrong/i.test(m); err.textContent = bad ? 'Wrong email or password. Please try again.' : m; err.style.display = 'block'; if (bad) _el('alPwField').classList.add('al-bad'); btn.disabled = false; btn.textContent = 'Log in'; }
 }
 CloudDB.onChange = () => {
     if (!db) return;
@@ -1864,7 +1877,7 @@ window.addEventListener('cloud-error', ev => {
     try { showInfoDialog('Not saved', m); } catch (e) { alert(m); }
 });
 document.addEventListener('DOMContentLoaded', () => {
-    CloudDB.preload().then(() => { const t = document.getElementById('adminLoginBtnText'); if (t) t.textContent = CloudDB.email ? (CloudDB.isMain ? 'Log out (admin)' : 'Log out') : 'Admin login'; });
+    CloudDB.preload().then(() => { try { if (CloudDB.email && localStorage.getItem('sm_nostay') === '1' && !sessionStorage.getItem('sm_sess')) CloudDB.logout(); } catch (x) {} const t = document.getElementById('adminLoginBtnText'); if (t) t.textContent = CloudDB.email ? (CloudDB.isMain ? 'Log out (admin)' : 'Log out') : 'Admin login'; });
 });
 
 // ── Drawer ─────────────────────────────────────────────────────────────────────
@@ -3143,9 +3156,13 @@ async function _openShareImport(found, skipped) {
     _el('shareImportNote').textContent = skipped ? skipped + ' unsupported file(s) skipped. Only images and PDFs can be imported.' : '';
     _el('shareImportFiles').innerHTML = _shareFiles.map((f, i) => `
         <div class="share-import-file">
-            <div class="subject-selector-item-thumb"><i class="fas ${f.type === 'pdf' ? 'fa-file-pdf' : 'fa-image'}"></i></div>
-            <input type="text" class="form-input" id="shareName_${i}" value="${escAttr(f.name)}" aria-label="File name">
+            <div class="subject-selector-item-thumb">${f.type === 'pdf' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7.5A2.5 2.5 0 005 5.5v13A2.5 2.5 0 007.5 21h9a2.5 2.5 0 002.5-2.5V8zM14 3v5h5M9 13h6M9 16.5h4"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>'}</div>
+            <div class="sif-r"><label for="shareName_${i}">File name</label>
+                <div class="sif-in"><input type="text" class="form-input" id="shareName_${i}" value="${escAttr(f.name)}" aria-label="File name"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 2.5 21.5l1.1-5.3L17 3.2z"/></svg></div>
+                <span class="sif-meta">${f.type === 'pdf' ? 'PDF' : 'Image'} · ${_ssSize(f.file.size)}</span></div>
         </div>`).join('');
+    _el('shareImportSub').textContent = _shareFiles.length + (_shareFiles.length === 1 ? ' file' : ' files') + ' ready to import';
+    _el('shareSearch').value = '';
     _el('shareNewRow').classList.remove('open');
     _el('shareNewName').value = '';
     // The subject list appears at once from what is already known, then is
@@ -3173,7 +3190,7 @@ async function _openShareImport(found, skipped) {
         }
         const box = _el('shareImportSubjects');
         const same = box.children.length === real.length &&
-            real.every((s, i) => box.children[i].dataset.id === String(s.id) && box.children[i].textContent.trim().endsWith(s.title.trim()));
+            real.every((s, i) => box.children[i].dataset.id === String(s.id) && (box.children[i].querySelector('.subject-selector-item-name') || {}).textContent === s.title);
         if (same) real.forEach((s, i) => _setShareIcon(box.children[i], s));
         else {
             box.innerHTML = '';
@@ -3224,8 +3241,9 @@ function _addShareSubjectRow(s) {
     const item = document.createElement('div');
     item.className = 'subject-selector-item';
     item.dataset.id = s.id;
-    item.innerHTML = `<div class="subject-selector-item-thumb"><span class="subject-selector-item-thumb-fallback">📚</span></div><div class="subject-selector-item-text"><span class="subject-selector-item-name">${escHtml(s.title)}</span></div><div class="subject-selector-item-check"></div>`;
+    item.innerHTML = `<div class="subject-selector-item-thumb"><span class="subject-selector-item-thumb-fallback">📚</span></div><div class="subject-selector-item-text"><span class="subject-selector-item-name">${escHtml(s.title)}</span>${s.locked ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="ss-lk"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></svg>' : ''}<span class="ss-sub"></span></div><div class="subject-selector-item-check"></div>`;
     _setShareIcon(item, s);
+    clearTimeout(window._ssT); window._ssT = setTimeout(() => _ssFillSub(_el('shareImportSubjects')), 60);
     item.addEventListener('click', () => {
         if (!_shareCan(s.id)) return;   // never tickable without add access
         if (_shareSelected.has(s.id)) _shareSelected.delete(s.id); else _shareSelected.add(s.id);
@@ -3240,7 +3258,8 @@ function _updateShareButton() {
     const n = _shareSelected.size;
     const btn = _el('shareImportConfirm');
     btn.disabled = !n || _shareBusy || !_shareListReady;
-    btn.textContent = _shareBusy ? 'Importing…' : n > 1 ? `Import to ${n} subjects` : 'Import';
+    btn.textContent = _shareBusy ? 'Importing…' : n === 0 ? 'Choose a subject' : n === 1 ? 'Import to 1 subject' : `Import to ${n} subjects`;
+    _el('shareSel').textContent = n ? n + ' selected' : 'None selected';
 }
 
 function _toggleShareNewSubject() {
@@ -3635,6 +3654,27 @@ function _getNamesFromList(inputIdPrefix, count) {
     return names;
 }
 
+// Rename-style open: the first text field gets the cursor and its current text is selected (blue highlight)
+(function () {
+    const IDS = ['addSubjectModal', 'editSubjectSheet', 'editInfoModal', 'addImageModal', 'addPDFModal', 'editMaterialModal', 'addMaterialModal'];
+    function focusFirst(m) {
+        const f = m.querySelector('input[type="text"]:not([disabled]):not([readonly])');
+        if (!f || f.offsetParent === null) return;
+        try { f.focus({ preventScroll: true }); if (f.value) f.select(); } catch (e) {}
+    }
+    function watch(id) {
+        const m = document.getElementById(id);
+        if (!m) return;
+        let was = m.classList.contains('show');
+        new MutationObserver(() => {
+            const now = m.classList.contains('show');
+            if (now && !was) setTimeout(() => { if (m.classList.contains('show')) focusFirst(m); }, 380);
+            was = now;
+        }).observe(m, { attributes: true, attributeFilter: ['class'] });
+    }
+    document.addEventListener('DOMContentLoaded', () => IDS.forEach(watch));
+    if (document.readyState !== 'loading') IDS.forEach(watch);
+})();
 function acPick(t) {
     const i = _el(t === 'image' ? 'contentImage' : 'contentPDF');
     i.value = '';
@@ -4614,7 +4654,7 @@ function deleteMaterial(id) {
     });
 }
 
-function openMoveMaterialModal(id)  { movingMaterialId = id; openSubjectSelectorModal('Move to Subject', 'move'); }
+function openMoveMaterialModal(id)  { _copyingMaterialId = null; movingMaterialId = id; openSubjectSelectorModal('Move to Subject', 'move'); }
 function closeMoveMaterialModal()   { closeSubjectSelectorModal(); movingMaterialId = null; }
 function confirmMoveMaterial() {
     const ids = [..._subjectSelectorSelectedIds];
@@ -4703,7 +4743,7 @@ function openCopyMaterialModalById(id) {
     openCopyMaterialModal();
 }
 function openCopyMaterialModal() {
-    _copyingMaterialId = _materialActionTargetId;
+    movingMaterialId = null; _copyingMaterialId = _materialActionTargetId;
     openSubjectSelectorModal('Copy to Subject', 'copy');
 }
 async function confirmCopyMaterial() {
@@ -4741,47 +4781,91 @@ async function confirmCopyMaterial() {
 let _subjectSelectorMode        = 'move';
 let _subjectSelectorSelectedId  = null;
 let _subjectSelectorSelectedIds = new Set();
-function openSubjectSelectorModal(title, mode) {
-    _subjectSelectorMode = mode;
+// small helpers shared by the Move / Copy and Import sheets
+function _ssSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1).replace(/\.0$/, '') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+function _ssCounts(cb) {
+    const m = new Map();
+    try { const rq = db.transaction(['content'], 'readonly').objectStore('content').index('subjectId').openKeyCursor(); rq.onsuccess = e => { const c = e.target.result; if (c) { m.set(c.key, (m.get(c.key) || 0) + 1); c.continue(); } else cb(m); }; rq.onerror = () => cb(m); } catch (e) { cb(m); }
+}
+function _ssFillSub(box) {
+    if (!box) return;
+    _ssCounts(m => box.querySelectorAll('.subject-selector-item[data-id]').forEach(it => { const n = m.get(Number(it.dataset.id)) || 0; const s = it.querySelector('.ss-sub'); if (s) s.textContent = n + (n === 1 ? ' item' : ' items'); }));
+}
+function _ssFilter(inp) {
+    const q = inp.value.trim().toLowerCase(), sheet = inp.closest('.subject-selector-sheet');
+    sheet.querySelectorAll('.subject-selector-item[data-id]').forEach(it => { const nm = (it.querySelector('.subject-selector-item-name') || {}).textContent || ''; it.style.display = !q || nm.toLowerCase().indexOf(q) > -1 ? '' : 'none'; });
+    const nw = sheet.querySelector('.ss-new'); if (nw) nw.style.display = q ? 'none' : '';
+}
+let _ssCur = null, _ssCurName = '';
+function _ssUpdate() {
+    const n = _subjectSelectorSelectedIds.size, mv = _subjectSelectorMode === 'move';
+    _el('ssSel').textContent = n ? n + ' selected' : 'None selected';
+    const b = _el('subjectSelectorConfirm');
+    b.disabled = n === 0;
+    let nm = '';
+    if (mv && n) { const it = document.querySelector('#subjectSelectorList .subject-selector-item.selected .subject-selector-item-name'); nm = it ? it.textContent : ''; }
+    b.textContent = !n ? 'Choose a subject' : mv ? 'Move to ' + nm : n === 1 ? 'Copy to 1 subject' : 'Copy to ' + n + ' subjects';
+}
+function ssSetMode(m) {
+    _subjectSelectorMode = m;
     _subjectSelectorSelectedId = null; _subjectSelectorSelectedIds = new Set();
-    _el('subjectSelectorTitle').textContent = title;
-    _el('subjectSelectorConfirm').disabled  = true;
+    const mv = m === 'move';
+    document.querySelectorAll('#ssSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    _el('subjectSelectorTitle').textContent = mv ? 'Move to Subject' : 'Copy to Subject';
+    _el('ssLabel').textContent = mv ? 'CHOOSE A SUBJECT' : 'CHOOSE SUBJECT(S)';
+    _el('ssInfoTxt').innerHTML = mv ? 'The file leaves <b>' + escHtml(_ssCurName) + '</b> and moves to the subject.' : 'The file stays in <b>' + escHtml(_ssCurName) + '</b>. A copy is added to each.';
+    _el('subjectSelectorList').className = 'subject-selector-list ' + (mv ? 'mode-move' : 'mode-copy');
+    document.querySelectorAll('#subjectSelectorList .subject-selector-item.selected').forEach(i => i.classList.remove('selected'));
+    _ssUpdate();
+}
+function openSubjectSelectorModal(title, mode) {
+    _subjectSelectorSelectedId = null; _subjectSelectorSelectedIds = new Set();
+    const tid = movingMaterialId || _copyingMaterialId;
+    movingMaterialId = tid; _copyingMaterialId = tid;     // either action can be chosen inside the sheet
+    _ssCur = null; _ssCurName = '';
+    _el('ssSearch').value = '';
     const list = _el('subjectSelectorList');
     list.innerHTML = '';
-    const tx = db.transaction(['subjects'], 'readonly');
+    _el('subjectSelectorConfirm').disabled = true;
+    const tx = db.transaction(['subjects', 'content'], 'readonly');
+    let mat = null;
+    tx.objectStore('content').get(tid).onsuccess = e => { mat = e.target.result || null; if (mat) _ssCur = mat.subjectId; };
     tx.objectStore('subjects').getAll().onsuccess = e => {
-        const frag = document.createDocumentFragment();
-        const imgPairs = [];
-        e.target.result.forEach(s => {
+        const subs = e.target.result, frag = document.createDocumentFragment(), imgPairs = [];
+        const cur = subs.find(s => s.id === _ssCur); _ssCurName = cur ? cur.title : '';
+        if (mat) {
+            _el('ssFileName').textContent = mat.name || '';
+            _el('ssFileMeta').textContent = (mat.type === 'pdf' ? 'PDF' : 'Image') + (_ssCurName ? ' · in ' + _ssCurName : '');
+            _el('ssFTile').innerHTML = mat.type === 'pdf' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7.5A2.5 2.5 0 005 5.5v13A2.5 2.5 0 007.5 21h9a2.5 2.5 0 002.5-2.5V8zM14 3v5h5M9 13h6M9 16.5h4"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg>';
+        }
+        subs.forEach(s => {
             const item = document.createElement('div');
-            item.className = 'subject-selector-item';
+            const isCur = s.id === _ssCur;
+            item.className = 'subject-selector-item' + (isCur ? ' is-current' : '');
             item.setAttribute('data-id', s.id);
-            const thumbHtml = s.image
-                ? `<img alt="" decoding="async">`
-                : `<span class="subject-selector-item-thumb-fallback">📚</span>`;
-            item.innerHTML = `<div class="subject-selector-item-thumb">${thumbHtml}</div><div class="subject-selector-item-text"><span class="subject-selector-item-name">${escHtml(s.title)}</span></div><div class="subject-selector-item-check"></div>`;
-            if (s.image) {
-                const imgEl = item.querySelector('.subject-selector-item-thumb img');
-                if (imgEl) imgPairs.push([imgEl, s.image, s.id]);
-            }
+            const thumbHtml = s.image ? `<img alt="" decoding="async">` : `<span class="subject-selector-item-thumb-fallback">📚</span>`;
+            item.innerHTML = `<div class="subject-selector-item-thumb">${thumbHtml}</div><div class="subject-selector-item-text"><span class="subject-selector-item-name">${escHtml(s.title)}</span>${isCur ? '<span class="ss-badge">Current</span>' : ''}${s.locked ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="ss-lk"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></svg>' : ''}<span class="ss-sub"></span></div><div class="subject-selector-item-check"></div>`;
+            if (s.image) { const imgEl = item.querySelector('.subject-selector-item-thumb img'); if (imgEl) imgPairs.push([imgEl, s.image, s.id]); }
             item.addEventListener('click', () => {
-                if (_subjectSelectorSelectedIds.has(s.id)) { _subjectSelectorSelectedIds.delete(s.id); item.classList.remove('selected'); _flashTap(item); }
+                if (isCur) return;
+                if (_subjectSelectorMode === 'move') {
+                    list.querySelectorAll('.subject-selector-item.selected').forEach(i => i.classList.remove('selected'));
+                    _subjectSelectorSelectedIds = new Set([s.id]); item.classList.add('selected');
+                } else if (_subjectSelectorSelectedIds.has(s.id)) { _subjectSelectorSelectedIds.delete(s.id); item.classList.remove('selected'); _flashTap(item); }
                 else { _subjectSelectorSelectedIds.add(s.id); item.classList.add('selected'); }
                 _subjectSelectorSelectedId = _subjectSelectorSelectedIds.size > 0 ? [..._subjectSelectorSelectedIds][0] : null;
-                _el('subjectSelectorConfirm').disabled = _subjectSelectorSelectedIds.size === 0;
+                _ssUpdate();
             });
             frag.appendChild(item);
         });
         list.appendChild(frag);
         _loadImagesInBatches(imgPairs);
+        _ssFillSub(list);
+        ssSetMode(mode === 'copy' ? 'copy' : 'move');
+        _el('subjectSelectorSub').textContent = '1 file selected';
         _el('subjectSelectorModal').classList.add('show');
-        // Stagger-fade items in after modal opens
         requestAnimationFrame(function() {
-            var items = list.querySelectorAll('.subject-selector-item');
-            items.forEach(function(item, i) {
-                item.style.animationDelay = Math.min(i * 10, 80) + 'ms';
-                item.classList.add('stagger-anim');
-            });
+            list.querySelectorAll('.subject-selector-item').forEach(function(item, i) { item.style.animationDelay = Math.min(i * 10, 80) + 'ms'; item.classList.add('stagger-anim'); });
         });
     };
 }
@@ -6363,29 +6447,29 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 .mat-edit-panel .edit-panel-btn i::before,.edit-action-panel .edit-panel-btn i::before{width:17px;height:17px}
 
 /* ---- sheets: Add Subject / Edit Info / Add content ---- */
-#addSubjectModal,#editInfoModal,#addContentMenuModal,#addImageModal,#addPDFModal,#editSubjectSheet{padding:0;align-items:flex-end}
-#addSubjectModal .modal-content,#editInfoModal .modal-content,#addContentMenuModal .modal-content,#addImageModal .modal-content,#addPDFModal .modal-content,#editSubjectSheet .modal-content{max-width:520px;border-radius:28px 28px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));background:#161618;border:none;border-top:1px solid #2c2c2f;position:relative}
-#addSubjectModal .modal-content::before,#editInfoModal .modal-content::before,#addContentMenuModal .modal-content::before,#addImageModal .modal-content::before,#addPDFModal .modal-content::before,#editSubjectSheet .modal-content::before{content:'';display:block;width:38px;height:4px;border-radius:2px;background:#48484a;margin:0 auto 4px}
-#addSubjectModal.show .modal-content,#editInfoModal.show .modal-content,#addContentMenuModal.show .modal-content,#addImageModal.show .modal-content,#addPDFModal.show .modal-content,#editSubjectSheet.show .modal-content{animation:sheetUp .26s cubic-bezier(.2,.9,.25,1) both}
-#addSubjectModal.hiding .modal-content,#editInfoModal.hiding .modal-content,#addContentMenuModal.hiding .modal-content,#addImageModal.hiding .modal-content,#addPDFModal.hiding .modal-content,#editSubjectSheet.hiding .modal-content{animation:sheetDown .16s ease-in both}
+#addSubjectModal,#editInfoModal,#addContentMenuModal,#addImageModal,#addPDFModal,#adminLoginModal,#editSubjectSheet{padding:0;align-items:flex-end}
+#addSubjectModal .modal-content,#editInfoModal .modal-content,#addContentMenuModal .modal-content,#addImageModal .modal-content,#addPDFModal .modal-content,#adminLoginModal .modal-content,#editSubjectSheet .modal-content{max-width:520px;border-radius:28px 28px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));background:#161618;border:none;border-top:1px solid #2c2c2f;position:relative}
+#addSubjectModal .modal-content::before,#editInfoModal .modal-content::before,#addContentMenuModal .modal-content::before,#addImageModal .modal-content::before,#addPDFModal .modal-content::before,#adminLoginModal .modal-content::before,#editSubjectSheet .modal-content::before{content:'';display:block;width:38px;height:4px;border-radius:2px;background:#48484a;margin:0 auto 4px}
+#addSubjectModal.show .modal-content,#editInfoModal.show .modal-content,#addContentMenuModal.show .modal-content,#addImageModal.show .modal-content,#addPDFModal.show .modal-content,#adminLoginModal.show .modal-content,#editSubjectSheet.show .modal-content{animation:sheetUp .26s cubic-bezier(.2,.9,.25,1) both}
+#addSubjectModal.hiding .modal-content,#editInfoModal.hiding .modal-content,#addContentMenuModal.hiding .modal-content,#addImageModal.hiding .modal-content,#addPDFModal.hiding .modal-content,#adminLoginModal.hiding .modal-content,#editSubjectSheet.hiding .modal-content{animation:sheetDown .16s ease-in both}
 @keyframes sheetUp{from{transform:translate3d(0,100%,0)}to{transform:translate3d(0,0,0)}}
 @keyframes sheetDown{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,100%,0)}}
-@media (min-width:700px){#addSubjectModal,#editInfoModal,#addContentMenuModal,#addImageModal,#addPDFModal,#editSubjectSheet{align-items:center;padding:16px}
- #addSubjectModal .modal-content,#editInfoModal .modal-content,#addContentMenuModal .modal-content,#addImageModal .modal-content,#addPDFModal .modal-content,#editSubjectSheet .modal-content{border-radius:24px;max-width:440px;border:1px solid #2c2c2f}
- #addSubjectModal .modal-content::before,#editInfoModal .modal-content::before,#addContentMenuModal .modal-content::before,#addImageModal .modal-content::before,#addPDFModal .modal-content::before,#editSubjectSheet .modal-content::before{display:none}}
-#addSubjectModal .modal-header,#editInfoModal .modal-header,#addContentMenuModal .modal-header,#addImageModal .modal-header,#addPDFModal .modal-header,#editSubjectSheet .modal-header{margin:6px 0 14px}
-#addSubjectModal .modal-title,#editInfoModal .modal-title,#addContentMenuModal .modal-title,#addImageModal .modal-title,#addPDFModal .modal-title,#editSubjectSheet .modal-title{font-size:1.25rem;font-weight:700;letter-spacing:-.2px}
-#addSubjectModal .close-btn,#editInfoModal .close-btn,#addContentMenuModal .close-btn,#addImageModal .close-btn,#addPDFModal .close-btn,#editSubjectSheet .close-btn{width:32px;height:32px;background:#2a2a2d;color:#f2f2f4;font-size:.85rem}
-#addSubjectModal .form-label,#editInfoModal .form-label,#addImageModal .form-label,#addPDFModal .form-label,#editSubjectSheet .form-label{font-size:.72rem;letter-spacing:.08em;color:#8e8e93;margin:0 0 7px 2px}
-#addSubjectModal .form-input,#editInfoModal .form-input,#addImageModal .form-input,#addPDFModal .form-input,#editSubjectSheet .form-input{height:48px;padding:0 14px;border-radius:14px;background:#1f1f22;border:1px solid #2c2c2f;font-size:16px}
-#addSubjectModal .form-input:focus,#editInfoModal .form-input:focus,#addImageModal .form-input:focus,#addPDFModal .form-input:focus,#editSubjectSheet .form-input:focus{border-color:#f2f2f4}
+@media (min-width:700px){#addSubjectModal,#editInfoModal,#addContentMenuModal,#addImageModal,#addPDFModal,#adminLoginModal,#editSubjectSheet{align-items:center;padding:16px}
+ #addSubjectModal .modal-content,#editInfoModal .modal-content,#addContentMenuModal .modal-content,#addImageModal .modal-content,#addPDFModal .modal-content,#adminLoginModal .modal-content,#editSubjectSheet .modal-content{border-radius:24px;max-width:440px;border:1px solid #2c2c2f}
+ #addSubjectModal .modal-content::before,#editInfoModal .modal-content::before,#addContentMenuModal .modal-content::before,#addImageModal .modal-content::before,#addPDFModal .modal-content::before,#adminLoginModal .modal-content::before,#editSubjectSheet .modal-content::before{display:none}}
+#addSubjectModal .modal-header,#editInfoModal .modal-header,#addContentMenuModal .modal-header,#addImageModal .modal-header,#addPDFModal .modal-header,#adminLoginModal .modal-header,#editSubjectSheet .modal-header{margin:6px 0 14px}
+#addSubjectModal .modal-title,#editInfoModal .modal-title,#addContentMenuModal .modal-title,#addImageModal .modal-title,#addPDFModal .modal-title,#adminLoginModal .modal-title,#editSubjectSheet .modal-title{font-size:1.25rem;font-weight:700;letter-spacing:-.2px}
+#addSubjectModal .close-btn,#editInfoModal .close-btn,#addContentMenuModal .close-btn,#addImageModal .close-btn,#addPDFModal .close-btn,#adminLoginModal .close-btn,#editSubjectSheet .close-btn{width:32px;height:32px;background:#2a2a2d;color:#f2f2f4;font-size:.85rem}
+#addSubjectModal .form-label,#editInfoModal .form-label,#addImageModal .form-label,#addPDFModal .form-label,#adminLoginModal .form-label,#editSubjectSheet .form-label{font-size:.72rem;letter-spacing:.08em;color:#8e8e93;margin:0 0 7px 2px}
+#addSubjectModal .form-input,#editInfoModal .form-input,#addImageModal .form-input,#addPDFModal .form-input,#adminLoginModal .form-input,#editSubjectSheet .form-input{height:48px;padding:0 14px;border-radius:14px;background:#1f1f22;border:1px solid #2c2c2f;font-size:16px}
+#addSubjectModal .form-input:focus,#editInfoModal .form-input:focus,#addImageModal .form-input:focus,#addPDFModal .form-input:focus,#adminLoginModal .form-input:focus,#editSubjectSheet .form-input:focus{border-color:#f2f2f4}
 #addSubjectModal .file-input-label,#addImageModal .file-input-label,#addPDFModal .file-input-label{flex-direction:column;gap:6px;min-height:104px;border-radius:18px;background:linear-gradient(160deg,#202023,#1a1a1c);border:1px dashed #3a3a3e;color:#c7c7cc;font-size:.88rem}
 #addSubjectModal .file-input-label i{font-size:1.5rem}
 #addSubjectModal .file-input-label:hover,#addImageModal .file-input-label:hover,#addPDFModal .file-input-label:hover{border-color:#8e8e93;color:#f2f2f4}
 #addSubjectModal .preview-image{height:170px;border-radius:18px;border:1px solid #2c2c2f}
 #addSubjectModal .remove-image-btn{border:1px solid #3a3a3e;color:#d8d8dc;border-radius:14px;height:42px;background:#1f1f22}
 #addSubjectModal .remove-image-btn:hover{background:#2a2a2d;color:#fff}
-#addSubjectModal .btn,#editInfoModal .btn,#addImageModal .btn,#addPDFModal .btn,#editSubjectSheet .btn{height:50px;border-radius:15px;background:#e5e5ea;color:#000;font-weight:600;margin-top:4px}
+#addSubjectModal .btn,#editInfoModal .btn,#addImageModal .btn,#addPDFModal .btn,#adminLoginModal .btn,#editSubjectSheet .btn{height:50px;border-radius:15px;background:#e5e5ea;color:#000;font-weight:600;margin-top:4px}
 
 /* ---- Manage admins ---- */
 .am-tabs{margin:6px 16px 4px;padding:3px!important;gap:2px!important;background:#1f1f22;border:none!important;border-radius:14px;min-height:0!important;flex:0 0 auto}
@@ -6492,6 +6576,135 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 .ac-list input:focus{outline:none;border-color:#8e8e93!important}
 .as-prev .remove-image-btn svg,.es-pill svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .as-prev .remove-image-btn{align-items:center;justify-content:center}
+
+/* ---- Library pencil menu, Rename popup, outline pencil ---- */
+#headerEditPopupMenu{width:248px!important;padding:6px!important;background:#1c1c1e!important;border:1px solid #2c2c2f!important;border-radius:18px!important;box-shadow:0 20px 50px rgba(0,0,0,.6)!important}
+#headerEditPopupMenu .header-edit-popup-item{display:flex!important;align-items:center;gap:12px;padding:10px 12px!important;border:none!important;border-radius:12px;font-size:.95rem;color:#f2f2f4;text-align:left;width:100%;background:none}
+#headerEditPopupMenu .header-edit-popup-item:active,#headerEditPopupMenu .header-edit-popup-item:hover{background:#2a2a2d}
+#headerEditPopupMenu .header-edit-popup-item svg{width:20px;height:20px;flex:none;color:#f2f2f4}
+#headerEditPopupMenu .header-edit-popup-item span{display:block;line-height:1.2}
+#headerEditPopupMenu small{display:block;font-size:.72rem;color:#8e8e93;margin-top:2px;font-weight:400}
+#headerEditPopupMenu .destructive{border-top:1px solid #2c2c2f!important;border-radius:0 0 12px 12px;margin-top:4px;padding-top:12px!important;color:#ff6961}
+#headerEditPopupMenu .destructive svg{color:#ff6961}
+.rename-popup-box{background:#1c1c1e!important;border:1px solid #2c2c2f!important;border-radius:22px!important;padding:22px!important;max-width:340px!important}
+.rename-popup-title{font-size:1.25rem!important;font-weight:700!important;letter-spacing:-.2px;margin-bottom:14px!important}
+.rename-popup-input{background:#2a2a2d!important;border:1px solid #f2f2f4!important;border-radius:14px!important;padding:13px 14px!important;font-size:16px!important}
+.rename-popup-actions{gap:10px!important;margin-top:12px!important}
+.rename-popup-save{flex:1!important;height:48px;padding:0!important;background:#e5e5ea!important;color:#000!important;border-radius:13px!important;font-size:.95rem!important;font-weight:600!important}
+.rename-popup-cancel{flex:none!important;width:30%;height:48px;padding:0!important;background:#2a2a2d!important;color:#8e8e93!important;border-radius:13px!important;font-size:.95rem!important;font-weight:500!important}
+
+
+/* ---- Admin login (supplied design) ---- */
+#adminLoginModal .modal-content{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+.al-head{align-items:center;gap:16px;justify-content:flex-start;margin:14px 0 20px}
+.al-head>div{flex:1;min-width:0}
+.al-head h2{font-size:1.65rem!important;letter-spacing:-.4px}
+.al-tile{width:62px;height:62px;border-radius:19px;background:#232326;display:flex;align-items:center;justify-content:center;color:#f2f2f4;flex:none}
+.al-tile svg{width:28px;height:28px}
+#adminLoginModal .am-seg{display:flex;padding:5px;background:#111112;border:1px solid #2c2c2f;border-radius:18px;gap:4px;overflow:visible}
+#adminLoginModal .am-seg button{flex:1;height:50px;border:none;border-radius:14px;background:transparent;color:#a1a1a6;font-family:inherit;font-weight:600;font-size:1.05rem;display:flex;align-items:center;justify-content:center;gap:10px}
+#adminLoginModal .am-seg button svg{width:22px;height:22px}
+#adminLoginModal .am-seg button.on{background:#e5e5ea;color:#000}
+#adminLoginModal .form-group{margin-bottom:16px}
+#adminLoginModal .form-label{font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;color:#a1a1a6;font-weight:600;margin:0 0 9px 2px}
+.al-field{display:flex;align-items:center;gap:12px;height:60px;padding:0 16px;background:#232326;border:1px solid #2c2c2f;border-radius:18px;transition:border-color .15s,box-shadow .15s}
+.al-field:focus-within{border-color:#f2f2f4;box-shadow:0 0 0 3px #2c2c2f}
+.al-field .form-input{flex:1;min-width:0;height:100%;padding:0!important;background:transparent!important;border:none!important;box-shadow:none!important;color:#f2f2f4;font-size:1.1rem;border-radius:0}
+.al-field .form-input::placeholder{color:#636366}
+.al-ic{display:flex;color:#a1a1a6;flex:none}.al-ic svg{width:24px;height:24px}
+.al-field:has(#adminPre[style*="flex"]) .al-ic{display:none}
+#adminPre{display:none;align-items:center;height:26px;padding:0 14px 0 0!important;margin:0!important;background:none!important;border:none!important;border-right:1px solid #3a3a3e!important;border-radius:0!important;color:#f2f2f4!important;font-weight:600;font-size:1.1rem}
+.al-eye{background:none;border:none;color:#a1a1a6;display:flex;padding:4px;cursor:pointer}.al-eye svg{width:24px;height:24px}
+.al-field.al-bad{border-color:#ff453a;box-shadow:0 0 0 3px rgba(255,69,58,.18)}.al-field.al-bad .al-ic{color:#ff453a}
+.al-err{display:none;align-items:center;gap:9px;color:#ff6961;font-size:.95rem;margin:-6px 0 14px 2px}
+.al-err[style*="block"]{display:flex!important}
+.al-err::before{content:'';width:20px;height:20px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%229%22/%3E%3Cpath%20d=%22M12%207.5v5M12%2016v.1%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%229%22/%3E%3Cpath%20d=%22M12%207.5v5M12%2016v.1%22/%3E%3C/svg%3E") center/contain no-repeat}
+.al-stay{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 18px;color:#f2f2f4;font-size:1.05rem;cursor:pointer}
+.al-sw{position:relative;width:52px;height:30px;flex:none}
+.al-sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.al-sw i{position:absolute;inset:0;border-radius:15px;background:#3a3a3e;transition:background .18s}
+.al-sw i::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#e5e5ea;transition:transform .18s}
+.al-sw input:checked+i{background:#e5e5ea}
+.al-sw input:checked+i::after{transform:translateX(22px);background:#161618}
+#adminLoginModal .btn-primary{height:60px;border-radius:18px;background:#e5e5ea;color:#000;font-weight:700;font-size:1.15rem;display:flex;align-items:center;justify-content:center;gap:12px;margin:0}
+#adminLoginSubmit::after{content:'';width:22px;height:22px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222.2%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M5%2012h14M13%206l6%206-6%206%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222.2%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M5%2012h14M13%206l6%206-6%206%22/%3E%3C/svg%3E") center/contain no-repeat}
+#adminLoginSubmit:disabled{opacity:.7}
+.al-forgot{display:flex;gap:14px;align-items:flex-start;margin-top:20px;padding:18px;border:1px solid #2c2c2f;border-radius:18px;background:#1c1c1e;color:#a1a1a6}
+.al-forgot svg{width:24px;height:24px;flex:none;margin-top:2px}
+.al-forgot b{display:block;color:#f2f2f4;font-size:1.02rem;font-weight:700}
+.al-forgot span{display:block;font-size:.98rem;margin-top:3px;line-height:1.35}
+
+/* ---- Move / Copy and Import sheets (supplied designs) ---- */
+#subjectSelectorModal,#shareImportModal{padding:0;align-items:flex-end;background:rgba(0,0,0,.6)}
+#subjectSelectorModal .subject-selector-sheet,#shareImportModal .subject-selector-sheet{width:100%;max-width:520px;max-height:92vh;border-radius:30px 30px 0 0;background:#161618;border:none;border-top:1px solid #2c2c2f;padding-bottom:0;overflow:hidden}
+#subjectSelectorModal.show .subject-selector-sheet{animation:sheetSlideUp .3s cubic-bezier(.2,.9,.25,1) both}
+#subjectSelectorModal.hiding .subject-selector-sheet{animation:sheetSlideDown .17s cubic-bezier(.4,0,1,1) both}
+#subjectSelectorModal .subject-selector-sheet::before,#shareImportModal .subject-selector-sheet::before{content:'';display:block;width:42px;height:5px;border-radius:3px;background:#48484a;margin:10px auto 0;flex:none}
+.subject-selector-sheet .subject-selector-header{align-items:flex-start;border-bottom:none;padding:14px 22px 14px}
+.subject-selector-sheet .subject-selector-title{display:block;font-size:1.65rem;font-weight:700;letter-spacing:-.4px;color:#f2f2f4}
+.ss-sub1{font-size:1rem;color:#a1a1a6;margin-top:3px}
+.subject-selector-sheet .subject-selector-close{width:50px;height:50px;background:#2a2a2d;border:1px solid #3a3a3e;color:#f2f2f4;font-size:1.05rem;flex:none}
+.ss-top{padding:0 22px;flex:none}
+.ss-seg{display:flex;padding:5px;background:#111112;border:1px solid #2c2c2f;border-radius:18px;gap:4px}
+.ss-seg button{flex:1;height:50px;border:none;border-radius:14px;background:transparent;color:#a1a1a6;font-family:inherit;font-weight:600;font-size:1.05rem;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+.ss-seg button svg{width:22px;height:22px}
+.ss-seg button.on{background:#e5e5ea;color:#000}
+.ss-info{display:flex;align-items:center;gap:10px;margin:14px 4px 14px;color:#a1a1a6;font-size:.98rem}
+.ss-info svg{width:22px;height:22px;flex:none}.ss-info b{color:#f2f2f4;font-weight:700}
+.ss-file{display:flex;align-items:center;gap:14px;padding:12px 14px;margin-bottom:14px;background:#1c1c1e;border:1px solid #2c2c2f;border-radius:18px}
+.ss-ftile{width:54px;height:54px;border-radius:15px;background:#2a2a2d;display:flex;align-items:center;justify-content:center;color:#f2f2f4;flex:none}
+.ss-ftile svg{width:26px;height:26px}
+.ss-file>div{min-width:0}.ss-file b{display:block;font-size:1.08rem;font-weight:700;color:#f2f2f4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss-file span:not(.ss-ftile){display:block;font-size:.95rem;color:#a1a1a6;margin-top:2px}
+.ss-search{display:flex;align-items:center;gap:12px;height:54px;padding:0 18px;background:#1c1c1e;border:1px solid #2c2c2f;border-radius:27px;color:#a1a1a6;margin-bottom:16px}
+.ss-search:focus-within{border-color:#f2f2f4}
+.ss-search svg{width:22px;height:22px;flex:none}
+.ss-search input{flex:1;min-width:0;background:none;border:none;outline:none;color:#f2f2f4;font-family:inherit;font-size:1.05rem}
+.ss-search input::placeholder{color:#8e8e93}
+.ss-count{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;font-weight:600;letter-spacing:.09em;color:#a1a1a6;padding:0 2px 6px}
+.ss-count em{font-style:normal;letter-spacing:0;font-size:.98rem;font-weight:500;color:#c7c7cc}
+.subject-selector-sheet .subject-selector-list{padding:0 14px 8px;flex:1}
+.subject-selector-sheet .subject-selector-item{padding:9px 10px;border-bottom:none;border-radius:18px;margin-bottom:2px;gap:14px;justify-content:flex-start}
+.subject-selector-sheet .subject-selector-item-thumb{width:56px;height:56px;border-radius:16px;background:#2a2a2d;color:#f2f2f4}
+.subject-selector-sheet .subject-selector-item-thumb img{width:100%;height:100%;object-fit:cover}
+.subject-selector-sheet .subject-selector-item-text{flex:1;min-width:0}
+.subject-selector-sheet .subject-selector-item-name{display:inline;font-size:1.12rem;font-weight:500;color:#f2f2f4}
+.subject-selector-sheet .subject-selector-item.selected{background:#2a2a2d}
+.subject-selector-sheet .subject-selector-item.selected .subject-selector-item-name{color:#f2f2f4;font-weight:500}
+.ss-sub{display:block;font-size:.95rem;color:#a1a1a6;margin-top:2px}
+.ss-lk{width:17px;height:17px;vertical-align:-2px;margin-left:9px;color:#a1a1a6}
+.ss-badge{display:inline-block;margin-left:12px;font-size:.78rem;font-weight:600;color:#c7c7cc;background:#2a2a2d;border-radius:12px;padding:3px 11px;vertical-align:2px}
+.subject-selector-item.is-current{opacity:.38;pointer-events:none}
+.subject-selector-item.is-current .subject-selector-item-check{display:none}
+.subject-selector-sheet .subject-selector-item-check{width:34px;height:34px;border:1.5px solid #48484a;background:transparent;position:relative;flex:none;margin-left:auto}
+.subject-selector-sheet .subject-selector-item.selected .subject-selector-item-check{background:#e5e5ea;border-color:#e5e5ea;animation:none}
+.subject-selector-sheet .subject-selector-item.selected .subject-selector-item-check::after{content:'';position:absolute;inset:0;width:auto;height:auto;border:none;transform:none;display:block;background:#000;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222.6%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M6%2012.5l4%204%208-9%22/%3E%3C/svg%3E") center/60% no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%222.6%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M6%2012.5l4%204%208-9%22/%3E%3C/svg%3E") center/60% no-repeat}
+.mode-move .subject-selector-item.selected .subject-selector-item-check{background:transparent;border:2px solid #e5e5ea}
+.mode-move .subject-selector-sheet .subject-selector-item.selected .subject-selector-item-check::after,.mode-move .subject-selector-item.selected .subject-selector-item-check::after{background:#e5e5ea;-webkit-mask:none;mask:none;inset:7px;border-radius:50%}
+.ss-new .subject-selector-item-thumb{background:transparent;border:1.5px dashed #48484a;color:#f2f2f4}
+.ss-new .subject-selector-item-thumb svg{width:26px;height:26px}
+.subject-selector-sheet .subject-selector-footer{border-top:1px solid #26262a;background:#161618;padding:14px 22px calc(18px + env(safe-area-inset-bottom))}
+.subject-selector-sheet .subject-selector-confirm{height:62px;padding:0;border-radius:18px;background:#e5e5ea;color:#000;font-size:1.2rem;font-weight:700}
+.subject-selector-sheet .subject-selector-confirm:disabled{background:#232326;color:#636366;opacity:1}
+#shareImportModal .share-import-note{padding:0 4px 12px;color:#a1a1a6}
+#shareImportModal .share-import-file{display:flex;gap:16px;align-items:flex-start;padding:14px;margin-bottom:14px;background:#1c1c1e;border:1px solid #2c2c2f;border-radius:20px}
+#shareImportModal .share-import-file .subject-selector-item-thumb{width:84px;height:84px;border-radius:16px;background:#111112;overflow:hidden;flex:none;color:#c7c7cc}
+#shareImportModal .share-import-file .subject-selector-item-thumb svg{width:34px;height:34px}
+.sif-r{flex:1;min-width:0}
+.sif-r label{display:block;font-size:.76rem;font-weight:600;letter-spacing:.09em;color:#a1a1a6;text-transform:uppercase;margin:2px 0 7px 2px}
+.sif-in{position:relative}
+.sif-in input{width:100%;height:52px;padding:0 46px 0 16px;background:#161618;border:1px solid #2c2c2f;border-radius:16px;color:#f2f2f4;font-size:1.05rem}
+.sif-in input:focus{outline:none;border-color:#f2f2f4}
+.sif-in svg{position:absolute;right:15px;top:15px;width:22px;height:22px;color:#a1a1a6;pointer-events:none}
+.sif-meta{display:block;margin:9px 2px 0;font-size:.82rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:#a1a1a6}
+#shareImportModal .share-import-new{padding:6px 10px;gap:10px}
+#shareImportModal #shareNewName{height:52px;background:#1c1c1e;border:1px solid #2c2c2f;border-radius:16px;color:#f2f2f4;padding:0 14px;font-size:16px}
+#shareImportModal .share-import-add{background:#e5e5ea;color:#000;border-radius:16px;padding:0 22px;font-weight:700}
+@media (min-width:700px){#subjectSelectorModal,#shareImportModal{align-items:center;padding:16px}.subject-selector-sheet{border-radius:26px!important;max-width:460px!important;border:1px solid #2c2c2f!important}#subjectSelectorModal .subject-selector-sheet::before,#shareImportModal .subject-selector-sheet::before{display:none}}
+
+/* ---- status message pill (offline / back online) ---- */
+#cloudOffline{background:#1c1c1e!important;border:1px solid #2c2c2f!important;color:#f2f2f4!important;font-size:.85rem!important;font-weight:500;padding:10px 16px 10px 13px!important;border-radius:999px!important;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+#cloudOffline::before{content:'';display:inline-block;vertical-align:-3px;margin-right:9px;width:17px;height:17px;background:#c7c7cc;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M7%2018a4.5%204.5%200%2001-.4-9A6%206%200%200118%2010a4%204%200%2001-.5%208z%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.9%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M7%2018a4.5%204.5%200%2001-.4-9A6%206%200%200118%2010a4%204%200%2001-.5%208z%22/%3E%3C/svg%3E") center/contain no-repeat}
 </style>
 </body>
 </html>
