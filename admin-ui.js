@@ -119,7 +119,7 @@
         .home-select-sheet-item:has(> .am-ava){background:#1c1c1e;border:1px solid #2a2a2d;border-radius:18px;margin:10px 16px 0;padding:14px}
     .am-more::before{content:''!important;display:block;width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22black%22%3E%3Ccircle cx=%225.5%22 cy=%2212%22 r=%221.8%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%221.8%22/%3E%3Ccircle cx=%2218.5%22 cy=%2212%22 r=%221.8%22/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22black%22%3E%3Ccircle cx=%225.5%22 cy=%2212%22 r=%221.8%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%221.8%22/%3E%3Ccircle cx=%2218.5%22 cy=%2212%22 r=%221.8%22/%3E%3C/svg%3E") center/contain no-repeat}
     .am-more{font-size:0!important;display:flex;align-items:center}
-    .am-hist{padding:11px 16px;border-bottom:1px solid #222;font-size:.86rem;line-height:1.4}.am-hist small{display:block;color:#777;font-size:.74rem;margin-top:2px}
+    .am-rqtop{display:flex;gap:12px;align-items:center}.am-rqtxt{min-width:0;flex:1;word-break:break-word}.am-rqtop .am-ava{flex:none}.am-hist{padding:11px 16px;border-bottom:1px solid #222;font-size:.86rem;line-height:1.4}.am-hist small{display:block;color:#777;font-size:.74rem;margin-top:2px}
     .am-sub{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #1f1f1f;cursor:pointer}
     .am-sub img,.am-sub .ph{width:48px;height:48px;border-radius:10px;object-fit:cover;background:#222;flex-shrink:0;display:flex;align-items:center;justify-content:center}
     .am-chk{width:24px;height:24px;border-radius:50%;border:1.5px solid #4a4a50;margin-left:auto;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#000;box-sizing:border-box;transition:background .15s,border-color .15s}
@@ -698,8 +698,8 @@
       if (!pend.length) list.innerHTML = '<div class="am-empty">No requests waiting.</div>';
       pend.forEach(r => {
         const el = document.createElement('div'); el.className = 'am-hist';
-        el.innerHTML = '<b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(shw(r.email)) + '</span><small>Asked by ' + esc(r.requester_name || shw(r.requester_email)) + ' · ' + fmt(r.created_at) + ' · expires ' + fmt(r.expires_at) + '</small>' +
-          (r.reason ? '<div style="color:#bbb;margin-top:4px">“' + esc(r.reason) + '”</div>' : '') +
+        el.innerHTML = '<div class="am-rqtop"><div class="am-ava">' + esc((r.name || '?').trim().charAt(0).toUpperCase()) + '</div><div class="am-rqtxt"><b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(shw(r.email)) + '</span><small>Asked by ' + esc(r.requester_name || shw(r.requester_email)) + ' · ' + fmt(r.created_at) + ' · expires ' + fmt(r.expires_at) + '</small>' +
+          (r.reason ? '<div style="color:#bbb;margin-top:4px">“' + esc(r.reason) + '”</div>' : '') + '</div></div>' +
           '<div class="am-row2"><button class="am-btn red" data-rej>Reject</button><button class="am-btn grn" data-ok>Approve</button></div>';
         $(el, '[data-ok]').onclick = () => openForm(null, r);
         $(el, '[data-rej]').onclick = async () => {
@@ -711,7 +711,7 @@
       });
       if (past.length) {
         const h = document.createElement('div'); h.className = 'am-label am-pad'; h.style.margin = '6px 0 0'; h.textContent = 'Earlier'; list.appendChild(h);
-        past.forEach(r => { const el = document.createElement('div'); el.className = 'am-hist'; el.innerHTML = '<b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(shw(r.email)) + '</span> <span class="am-chip ' + (r.status === 'approved' ? 'ok' : r.status === 'rejected' ? 'bad' : '') + '">' + esc(r.status) + '</span><small>' + esc(r.requester_name || '') + ' · ' + fmt(r.decided_at || r.created_at) + (r.decision_note ? ' · “' + esc(r.decision_note) + '”' : '') + '</small>'; list.appendChild(el); });
+        past.forEach(r => { const el = document.createElement('div'); el.className = 'am-hist'; el.innerHTML = '<div class="am-rqtop"><div class="am-ava off">' + esc((r.name || '?').trim().charAt(0).toUpperCase()) + '</div><div class="am-rqtxt"><b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(shw(r.email)) + '</span> <span class="am-chip ' + (r.status === 'approved' ? 'ok' : r.status === 'rejected' ? 'bad' : '') + '">' + esc(r.status) + '</span><small>' + esc(r.requester_name || '') + ' · ' + fmt(r.decided_at || r.created_at) + (r.decision_note ? ' · “' + esc(r.decision_note) + '”' : '') + '</small></div></div>'; list.appendChild(el); });
       }
       footer(null);
     }

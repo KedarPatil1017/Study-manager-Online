@@ -909,7 +909,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.56</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.58</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1846,7 +1846,7 @@ function setLoginMode(m, keep) {
     document.querySelectorAll('#adminIdSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === _loginMode));
     e.type = ph ? 'tel' : 'email'; e.inputMode = ph ? 'numeric' : 'email'; e.placeholder = ph ? '98765 43210' : 'name@example.com'; e.maxLength = ph ? 18 : 200;
     _el('adminIdLabel').textContent = ph ? 'Mobile number' : 'Email'; _el('adminPre').style.display = ph ? 'flex' : 'none';
-    if (!keep) e.value = '';
+    if (!keep) { e.value = ''; const pw = _el('adminPassword'); if (pw) pw.value = ''; }
 }
 // used by the "account restored" popup: open the login with the person's email or number filled in
 window._fillLogin = function (id) {
@@ -4791,7 +4791,7 @@ let _subjectSelectorSelectedIds = new Set();
 function _ssSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1).replace(/\.0$/, '') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
 function _ssCounts(cb) {
     const m = new Map();
-    try { const rq = db.transaction(['content'], 'readonly').objectStore('content').index('subjectId').openKeyCursor(); rq.onsuccess = e => { const c = e.target.result; if (c) { m.set(c.key, (m.get(c.key) || 0) + 1); c.continue(); } else cb(m); }; rq.onerror = () => cb(m); } catch (e) { cb(m); }
+    try { const rq = db.transaction(['content'], 'readonly').objectStore('content').index('subjectId').openCursor(); rq.onsuccess = e => { const c = e.target.result; if (c) { const k = c.value && c.value.subjectId != null ? c.value.subjectId : c.key; m.set(k, (m.get(k) || 0) + 1); c.continue(); } else cb(m); }; rq.onerror = () => cb(m); } catch (e) { cb(m); }
 }
 function _ssFillSub(box) {
     if (!box) return;
@@ -5399,6 +5399,7 @@ function toggleDrawerSubmenu(which) {
     } else {
         exportBtn.classList.add('expanded');
         exportSub.classList.add('open');
+        setTimeout(() => { try { exportSub.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 320);
     }
 }
 
@@ -6747,6 +6748,56 @@ html.not-main button[onclick*="openMoveMaterialModal"],html.not-main button[oncl
 #cloudAdminTrash .home-select-sheet-footer{border-top:1px solid #26262a;background:#161618;padding:12px 22px calc(18px + env(safe-area-inset-bottom))}
 #cloudAdminTrash .home-select-sheet-cancel-btn{height:52px;border-radius:15px;background:#2a2a2d;color:#f2f2f4;font-size:1rem;font-weight:600}
 #cloudAdminTrash .am-empty{color:#8e8e93;text-align:center;padding:36px 20px;line-height:1.5}
+
+/* ---- smaller pencil menu + select menu ---- */
+#subjectEditPopupMenu{width:200px!important;min-width:0!important;padding:4px!important;border-radius:15px!important}
+#subjectEditPopupMenu .subject-edit-popup-item{gap:10px!important;padding:8px 10px!important;font-size:.84rem!important;border-radius:10px!important}
+#subjectEditPopupMenu .subject-edit-popup-item i{width:17px!important;font-size:.85rem}
+#subjectEditPopupMenu .subject-edit-popup-item svg,#subjectEditPopupMenu .am-priv-item svg{width:17px!important;height:17px!important}
+#subjectEditPopupMenu small{font-size:.66rem!important;margin-top:1px!important}
+#subjectEditPopupMenu .am-priv-item{padding-top:9px!important;margin-top:3px!important}
+#contentSelectBar{min-width:0!important;width:172px!important;padding:4px!important;border-radius:15px!important}
+#contentSelectBar .content-select-action-btn{gap:10px!important;padding:8px 10px!important;font-size:.84rem!important;border-radius:10px!important}
+#contentSelectBar .content-select-action-btn i,#contentSelectBar .content-select-action-btn i::before{width:17px!important;height:17px!important}
+#contentSelectBar .delete{padding-top:10px!important;margin-top:3px!important}
+
+/* ---- no scrolling the page behind an open menu ---- */
+html:has(.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-material-modal.show,.rename-popup-overlay.show,.home-select-modal.show,.reorder-modal.show,.subject-edit-popup.open,.header-edit-popup.open,.mat-edit-popup.open,.material-action-popup.open,.side-drawer.open),
+body:has(.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-material-modal.show,.rename-popup-overlay.show,.home-select-modal.show,.reorder-modal.show,.subject-edit-popup.open,.header-edit-popup.open,.mat-edit-popup.open,.material-action-popup.open,.side-drawer.open){overflow:hidden!important}
+.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-material-modal.show,.rename-popup-overlay.show,.home-select-modal.show,.reorder-modal.show{overscroll-behavior:contain;touch-action:none}
+.modal.show *,.subject-selector-modal.show *,.home-select-modal.show *,.reorder-modal.show *,.rename-material-modal.show *,.confirm-dialog.show *{touch-action:pan-y}
+@media (min-width:1024px) and (pointer:fine){
+ html:has(.side-drawer.open),body:has(.side-drawer.open){overflow:auto!important}
+ .side-drawer .drawer-menu{padding-bottom:14px}
+ .side-drawer #dmAccTitle{margin-top:0;padding-top:6px;flex:none;position:relative;z-index:2;background:var(--bg-surface,#101012)}
+ .side-drawer .dm-account{flex:none}
+}
+
+/* ---- Offline storage ---- */
+#cloudOfflineSheet .home-select-sheet{background:#161618;border:1px solid #2c2c2f}
+#cloudOfflineSheet .home-select-sheet-header{border-bottom:none;padding:14px 22px 10px;align-items:flex-start}
+#cloudOfflineSheet .home-select-sheet-title{font-size:1.5rem;font-weight:700;letter-spacing:-.3px;color:#f2f2f4}
+#cloudOfflineSheet .home-select-sheet-label{font-size:.88rem;color:#a1a1a6;margin-top:2px;display:block}
+#cloudOfflineSheet .home-select-sheet-close{width:42px;height:42px;background:#2a2a2d;border:1px solid #3a3a3e;color:#f2f2f4;flex:none}
+#cloudOfflineSheet .home-select-sheet-list{padding:4px 14px 8px}
+#cloudOfflineSheet .home-select-sheet-item{background:#1c1c1e;border:1px solid #2c2c2f;border-radius:18px;margin:0 0 10px;padding:11px 14px;gap:14px}
+#cloudOfflineSheet .home-select-sheet-item.selected{background:#232326;border-color:#4a4a4e}
+#cloudOfflineSheet .home-select-sheet-item-thumb{width:50px;height:50px;border-radius:14px;border:1px solid #2c2c2f}
+#cloudOfflineSheet .home-select-sheet-item-name{font-weight:650;color:#f2f2f4}
+#cloudOfflineSheet .home-select-sheet-item-sub{color:#a1a1a6;font-size:.8rem}
+#cloudOfflineSheet .cloud-ok,#cloudOfflineSheet .cloud-part,#cloudOfflineSheet .cloud-no{color:#f2f2f4;font-weight:600}
+#cloudOfflineSheet .cloud-part,#cloudOfflineSheet .cloud-no{color:#a1a1a6}
+#cloudOfflineSheet .home-select-sheet-item-check{width:26px;height:26px;border:1.6px solid #5a5a5e;background:transparent}
+#cloudOfflineSheet .home-select-sheet-item.selected .home-select-sheet-item-check{background:#e5e5ea;border-color:#e5e5ea}
+#cloudOfflineSheet .home-select-sheet-item-check.cloud-done{background:#e5e5ea!important;border-color:#e5e5ea!important;color:#000}
+#cloudOfflineSheet .home-select-sheet-item-check.cloud-done svg{stroke:#000;color:#000}
+#cloudOfflineSheet .home-select-sheet-footer{border-top:1px solid #26262a;background:#161618;padding:12px 18px calc(16px + env(safe-area-inset-bottom))}
+#cloudOfflineSheet .home-select-sheet-export-btn{height:52px;border-radius:15px;background:#e5e5ea;color:#000;font-weight:700;border:none}
+#cloudOfflineSheet .home-select-sheet-export-btn:disabled{background:#2a2a2d;color:#6e6e73}
+#cloudOfflineSheet .home-select-sheet-delete-btn{height:50px;border-radius:15px;background:#2a2a2d;color:#ff6961;border:none;font-weight:700}
+#cloudOfflineSheet .home-select-sheet-delete-btn:disabled{background:#222225;color:#5a3a39}
+#cloudOfflineSheet .home-select-sheet-cancel-btn{height:50px;border-radius:15px;background:#2a2a2d;color:#f2f2f4;font-weight:600;border:none}
+#cloudOfflineSheet .cloud-allsaved{color:#f2f2f4}
 </style>
 </body>
 </html>
