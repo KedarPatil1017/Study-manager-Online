@@ -909,7 +909,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.63</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.64</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1362,7 +1362,7 @@
     <div class="subject-edit-popup-menu" id="subjectEditPopupMenu">
         <div class="se-head"><span>Edit</span><span class="se-head-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg></span></div>
         <button class="subject-edit-popup-item se-select" onclick="enterContentSelectFromPopup()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.5"/></svg><span>Select files<small>Share, download or delete several</small></span></button>
-        <button class="subject-edit-popup-item se-edit-details" onclick="closeSubjectEditPopup();openEditSubjectSheet()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 2.5 21.5l1.1-5.3L17 3.2z"/></svg><span>Edit details<small>Name, subtitle, info, image</small></span></button>
+        <button class="subject-edit-popup-item se-edit-details" onclick="closeSubjectEditPopup();openEditSubjectSheet()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 2.5 21.5l1.1-5.3L17 3.2z"/></svg><span>Edit details<small>Name, subtitle, info, image</small></span><svg class="se-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
         <button class="subject-edit-popup-item" onclick="toggleSubjectEditInline('title')"><i class="fas fa-font"></i> Rename Title</button>
         <div class="subject-edit-inline-row" id="seInlineTitle">
             <input class="subject-edit-inline-input" id="seInputTitle" placeholder="Enter title…"
@@ -2619,7 +2619,7 @@ function editCurrentSubject() {
         const btn  = btns[btns.length - 1];
         if (btn) {
             const rect = btn.getBoundingClientRect();
-            const menuW = 232;
+            const menuW = 252;
             let left = Math.max(8, rect.right + 8 - menuW);
             if (left + menuW > window.innerWidth - 8) left = window.innerWidth - menuW - 8;
             let top = Math.max(8, rect.top - 6);
@@ -3018,7 +3018,7 @@ function displayContent(items, start = 0, end = items.length) {
             </div>
             <div class="edit-action-panel" id="editPanel_${item.id}">
                 <div class="mp-head">${(window.CloudDB && CloudDB.sizeOf && CloudDB.sizeOf(item.id)) ? _ssSize(CloudDB.sizeOf(item.id)) + ' &middot; ' : ''}${item.type === 'pdf' ? 'PDF' : 'Image'}</div>
-                <button class="edit-panel-btn" onclick="showPanelRename(${item.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg> Rename</button>
+                <button class="edit-panel-btn" onclick="renameMaterial(${item.id});closeEditPanel(${item.id});"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg> Rename</button>
                 <label class="edit-panel-btn" style="cursor:pointer;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 00-14.5-4.5L3 9M3 4v5h5M4 13a8 8 0 0014.5 4.5L21 15M21 20v-5h-5"/></svg> Replace Image
                     <input type="file" accept="image/*" style="display:none;" onchange="replaceImage(${item.id},this);">
                 </label>
@@ -3052,7 +3052,7 @@ function displayContent(items, start = 0, end = items.length) {
             </div>
             <div class="edit-action-panel" id="editPanel_${item.id}">
                 <div class="mp-head">${(window.CloudDB && CloudDB.sizeOf && CloudDB.sizeOf(item.id)) ? _ssSize(CloudDB.sizeOf(item.id)) + ' &middot; ' : ''}${item.type === 'pdf' ? 'PDF' : 'Image'}</div>
-                <button class="edit-panel-btn" onclick="showPanelRename(${item.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg> Rename</button>
+                <button class="edit-panel-btn" onclick="renameMaterial(${item.id});closeEditPanel(${item.id});"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg> Rename</button>
                 <label class="edit-panel-btn" style="cursor:pointer;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 00-14.5-4.5L3 9M3 4v5h5M4 13a8 8 0 0014.5 4.5L21 15M21 20v-5h-5"/></svg> Replace PDF
                     <input type="file" accept="application/pdf" style="display:none;" onchange="replacePDF(${item.id},this);">
                 </label>
@@ -6914,6 +6914,12 @@ body:has(.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-m
 .content-item-wrapper:has(.edit-action-panel.open) .content-item,.content-item-wrapper:has(.edit-action-panel.open)>.content-item{border-bottom-color:transparent!important;border-bottom:none!important}
 .side-drawer,.side-drawer .drawer-menu{scrollbar-width:none;-ms-overflow-style:none}
 .side-drawer::-webkit-scrollbar,.side-drawer .drawer-menu::-webkit-scrollbar{display:none;width:0;height:0}
+#subjectEditPopupMenu .am-tg{display:block!important;flex:none!important;width:44px!important;height:26px!important;min-width:44px;border-radius:13px;background:#3a3a3e;position:relative;font-size:0;margin:0 0 0 auto}
+#subjectEditPopupMenu .am-tg::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#f2f2f4;transition:transform .2s}
+#subjectEditPopupMenu .am-tg.on{background:#e5e5ea}
+#subjectEditPopupMenu .am-tg.on::after{transform:translateX(18px);background:#111}
+#subjectEditPopupMenu .se-edit-details .se-chev{margin-left:auto}
+#subjectEditPopupMenu{width:252px!important}
 </style>
 </body>
 </html>

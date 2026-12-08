@@ -329,7 +329,7 @@
     const menu = document.getElementById('subjectEditPopupMenu'); if (!menu || !D.isMain) return;
     let b = menu.querySelector('.am-priv-item');
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'subject-edit-popup-item am-priv-item'; b.addEventListener('click', onPriv); menu.appendChild(b); }
-    const pv = D.isPrivate(curSub()); b.innerHTML = EYE_SVG + '<span>' + (pv ? 'Make public' : 'Make private') + '<small>' + (pv ? 'Visible to everyone again' : 'Only the Main Admin sees it') + '</small></span><i class="am-tg' + (pv ? ' on' : '') + '"></i>';
+    const pv = D.isPrivate(curSub()); b.innerHTML = EYE_SVG + '<span>' + (pv ? 'Make public' : 'Make private') + '<small>' + (pv ? 'Visible to everyone again' : 'Only the Main Admin sees it') + '</small></span><b class="am-tg' + (pv ? ' on' : '') + '"></b>';
   }
   function onPriv() {
     const sid = curSub(); if (sid == null || privBusy) return;
