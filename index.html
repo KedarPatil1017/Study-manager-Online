@@ -909,7 +909,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.61</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.63</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -2620,12 +2620,9 @@ function editCurrentSubject() {
         if (btn) {
             const rect = btn.getBoundingClientRect();
             const menuW = 232;
-            let left = Math.max(8, rect.right - menuW);
+            let left = Math.max(8, rect.right + 8 - menuW);
             if (left + menuW > window.innerWidth - 8) left = window.innerWidth - menuW - 8;
-            let top = rect.bottom + 8;
-            // Safety: if popup would go off bottom, show above button
-            const estMenuH = 220;
-            if (top + estMenuH > window.innerHeight - 8) top = Math.max(8, rect.top - estMenuH - 8);
+            let top = Math.max(8, rect.top - 6);
             menu.style.left  = left + 'px';
             menu.style.top   = top + 'px';
             menu.style.right = 'auto';
@@ -3020,11 +3017,12 @@ function displayContent(items, start = 0, end = items.length) {
                 <div class="content-item-select-check"></div>
             </div>
             <div class="edit-action-panel" id="editPanel_${item.id}">
-                <button class="edit-panel-btn" onclick="showPanelRename(${item.id})"><i class="fas fa-font"></i> Rename</button>
-                <label class="edit-panel-btn" style="cursor:pointer;"><i class="fas fa-upload"></i> Replace Image
+                <div class="mp-head">${(window.CloudDB && CloudDB.sizeOf && CloudDB.sizeOf(item.id)) ? _ssSize(CloudDB.sizeOf(item.id)) + ' &middot; ' : ''}${item.type === 'pdf' ? 'PDF' : 'Image'}</div>
+                <button class="edit-panel-btn" onclick="showPanelRename(${item.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg> Rename</button>
+                <label class="edit-panel-btn" style="cursor:pointer;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 00-14.5-4.5L3 9M3 4v5h5M4 13a8 8 0 0014.5 4.5L21 15M21 20v-5h-5"/></svg> Replace Image
                     <input type="file" accept="image/*" style="display:none;" onchange="replaceImage(${item.id},this);">
                 </label>
-                <button class="edit-panel-btn" onclick="downloadContent(${item.id});closeEditPanel(${item.id});"><i class="fas fa-download"></i> Download</button>
+                <button class="edit-panel-btn" onclick="downloadContent(${item.id});closeEditPanel(${item.id});"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg> Download</button>
                 <div class="edit-panel-rename-row" id="panelRenameRow_${item.id}">
                     <input class="edit-panel-rename-input" id="panelRenameInput_${item.id}" value="${escAttr(name)}" placeholder="Enter new name…"
                         onkeydown="if(event.key==='Enter')savePanelRename(${item.id});if(event.key==='Escape')hidePanelRename(${item.id});">
@@ -3053,11 +3051,12 @@ function displayContent(items, start = 0, end = items.length) {
                 <div class="content-item-select-check"></div>
             </div>
             <div class="edit-action-panel" id="editPanel_${item.id}">
-                <button class="edit-panel-btn" onclick="showPanelRename(${item.id})"><i class="fas fa-font"></i> Rename</button>
-                <label class="edit-panel-btn" style="cursor:pointer;"><i class="fas fa-upload"></i> Replace PDF
+                <div class="mp-head">${(window.CloudDB && CloudDB.sizeOf && CloudDB.sizeOf(item.id)) ? _ssSize(CloudDB.sizeOf(item.id)) + ' &middot; ' : ''}${item.type === 'pdf' ? 'PDF' : 'Image'}</div>
+                <button class="edit-panel-btn" onclick="showPanelRename(${item.id})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg> Rename</button>
+                <label class="edit-panel-btn" style="cursor:pointer;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 00-14.5-4.5L3 9M3 4v5h5M4 13a8 8 0 0014.5 4.5L21 15M21 20v-5h-5"/></svg> Replace PDF
                     <input type="file" accept="application/pdf" style="display:none;" onchange="replacePDF(${item.id},this);">
                 </label>
-                <button class="edit-panel-btn" onclick="downloadContent(${item.id});closeEditPanel(${item.id});"><i class="fas fa-download"></i> Download</button>
+                <button class="edit-panel-btn" onclick="downloadContent(${item.id});closeEditPanel(${item.id});"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg> Download</button>
                 <div class="edit-panel-rename-row" id="panelRenameRow_${item.id}">
                     <input class="edit-panel-rename-input" id="panelRenameInput_${item.id}" value="${escAttr(name)}" placeholder="Enter new name…"
                         onkeydown="if(event.key==='Enter')savePanelRename(${item.id});if(event.key==='Escape')hidePanelRename(${item.id});">
@@ -6863,14 +6862,6 @@ body:has(.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-m
 #contentSelectBar .cs-all{background:none;border:none;color:#f2f2f4;font-size:.92rem;font-weight:600;cursor:pointer;font-family:inherit;padding:6px 0 6px 8px}
 #contentSelectBar .cs-cancel{display:block!important;width:100%;margin-top:8px;height:46px;border:none!important;border-radius:14px!important;background:#2a2a2d!important;color:#f2f2f4!important;font-size:.95rem!important;font-weight:600;text-align:center;padding:0!important}
 #contentSelectBar .delete{padding-top:11px!important}
-/* material panel */
-.mat-edit-panel,.edit-action-panel{background:#1c1c1e!important;border:1px solid #2c2c2f!important;border-radius:20px!important;margin:6px 0 10px 40px!important;padding:2px 12px 4px;position:relative}
-.mat-edit-panel::before{content:'';position:absolute;left:-23px;top:-14px;width:22px;height:30px;border-left:1.5px solid #2c2c2f;border-bottom:1.5px solid #2c2c2f;border-bottom-left-radius:12px}
-.mat-edit-panel .mp-head{color:#8e8e93;font-size:.82rem;padding:11px 0 10px;border-bottom:1px solid #2c2c2f}
-.mat-edit-panel .edit-panel-btn{display:flex!important;align-items:center;gap:13px;width:100%;padding:10px 0!important;background:none!important;border:none!important;border-bottom:1px solid #2c2c2f!important;border-radius:0!important;color:#f2f2f4!important;font-size:.95rem!important;text-align:left;font-family:inherit}
-.mat-edit-panel .edit-panel-btn:last-child{border-bottom:none!important}
-.mat-edit-panel .edit-panel-btn>svg{box-sizing:content-box;width:16px;height:16px;padding:8px;background:#2a2a2d;border-radius:50%;flex:none}
-.mat-edit-panel .se-chev{width:16px!important;height:16px!important;padding:0!important;background:none!important;margin-left:auto;color:#8e8e93}
 #subjectEditPopupMenu{padding:6px 14px!important}
 #subjectEditPopupMenu .am-priv-item{padding-right:0!important}
 
@@ -6909,6 +6900,20 @@ body:has(.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-m
 #cloudOfflineSheet .home-select-sheet-item-check{width:22px;height:22px}
 #cloudOfflineSheet .home-select-sheet-footer{padding:9px 16px calc(12px + env(safe-area-inset-bottom))}
 #cloudOfflineSheet .home-select-sheet-export-btn,#cloudOfflineSheet .home-select-sheet-delete-btn,#cloudOfflineSheet .home-select-sheet-cancel-btn{height:42px;font-size:.88rem;border-radius:13px}
+
+/* ===== file panels (Materials tab and inside a subject) ===== */
+.mat-edit-panel,.edit-action-panel{background:#1c1c1e!important;border:1px solid #2c2c2f!important;border-radius:17px!important;margin:12px 0 10px 38px!important;padding:0 10px 2px!important;position:relative;overflow:visible!important}
+.mat-edit-panel::before,.edit-action-panel::before{content:'';position:absolute;left:-20px;top:-22px;width:20px;height:40px;border-left:1.5px solid #3a3a3e;border-bottom:1.5px solid #3a3a3e;border-bottom-left-radius:12px;pointer-events:none}
+.mat-edit-panel .mp-head,.edit-action-panel .mp-head{color:#8e8e93;font-size:.72rem;padding:9px 0 8px;border-bottom:1px solid #2c2c2f;line-height:1.2}
+.mat-edit-panel .edit-panel-btn,.edit-action-panel .edit-panel-btn{display:flex!important;align-items:center;gap:11px;width:100%;padding:7px 0!important;background:none!important;border:none!important;border-bottom:1px solid #2c2c2f!important;border-radius:0!important;color:#f2f2f4!important;font-size:.86rem!important;text-align:left;font-family:inherit;min-height:0}
+.mat-edit-panel .edit-panel-btn:last-of-type,.edit-action-panel .edit-panel-btn:last-of-type{border-bottom:none!important}
+.mat-edit-panel .edit-panel-btn>svg,.edit-action-panel .edit-panel-btn>svg{box-sizing:content-box;width:14px;height:14px;padding:7px;background:#2a2a2d;border-radius:50%;flex:none}
+.mat-edit-panel .se-chev{width:15px!important;height:15px!important;padding:0!important;background:none!important;margin-left:auto;color:#8e8e93}
+.edit-action-panel .edit-panel-rename-row{padding-bottom:8px}
+.content-item-wrapper:has(.edit-action-panel.open),.material-item-wrapper:has(.mat-edit-panel.open),.material-item:has(.mat-edit-panel.open){border-bottom-color:transparent!important}
+.content-item-wrapper:has(.edit-action-panel.open) .content-item,.content-item-wrapper:has(.edit-action-panel.open)>.content-item{border-bottom-color:transparent!important;border-bottom:none!important}
+.side-drawer,.side-drawer .drawer-menu{scrollbar-width:none;-ms-overflow-style:none}
+.side-drawer::-webkit-scrollbar,.side-drawer .drawer-menu::-webkit-scrollbar{display:none;width:0;height:0}
 </style>
 </body>
 </html>
