@@ -850,8 +850,8 @@
             .bottom-nav, .drawer-overlay { display:none !important; }
             .side-drawer { transform:none !important; transition:none !important; width:var(--side); z-index:9999; padding-bottom:0; border-right:1px solid var(--border-dim); box-shadow:none; }
             .side-drawer .drawer-header { padding-top:22px; }
-            .side-drawer { overflow:hidden; }
-            .side-drawer .drawer-menu { flex:1 1 auto; min-height:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }     /* tall, steady screen: account card sits at the bottom of the panel */
+            .side-drawer { overflow-y:auto; overflow-x:hidden; }
+            .side-drawer .drawer-menu { flex:none; overflow:visible; }
             .side-drawer .drawer-footer { padding-bottom:14px; }
             .header-action-btn[onclick="openDrawer()"] { display:none !important; }
             /* pages: centred, comfortable width, no room reserved for a bottom bar */
@@ -909,7 +909,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.59</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.61</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1053,10 +1053,11 @@
 
 <!-- Content Select Bottom Action Bar -->
 <div class="content-select-bar" id="contentSelectBar">
-    <button class="content-select-action-btn share" onclick="contentSelectShare()"><i class="fas fa-share"></i> Share</button>
-    <button class="content-select-action-btn download" onclick="contentSelectDownload()"><i class="fas fa-download"></i> Download</button>
-    <button class="content-select-action-btn delete" onclick="contentSelectDelete()"><i class="fas fa-trash"></i> Delete</button>
-    <button class="content-select-action-btn cancel" onclick="exitContentSelectMode()"><i class="fas fa-times"></i> Cancel</button>
+    <div class="cs-head"><div><b id="csCount">0 files selected</b><small id="csSize">Tap files to select</small></div><button type="button" class="cs-all" id="csAll" onclick="contentSelectAll()">Select all</button></div>
+    <button class="content-select-action-btn share" onclick="contentSelectShare()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 002 2h10a2 2 0 002-2v-5"/></svg><span>Share<small>Send through any app</small></span></button>
+    <button class="content-select-action-btn download" onclick="contentSelectDownload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg><span>Download<small>Save to your phone</small></span></button>
+    <button class="content-select-action-btn delete" onclick="contentSelectDelete()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span id="csDel">Delete<small>Removes them from this subject</small></span></button>
+    <button class="content-select-action-btn cancel cs-cancel" onclick="exitContentSelectMode()">Cancel selection</button>
 </div>
 
 <!-- ══ MATERIALS VIEW ══ -->
@@ -1359,7 +1360,8 @@
 <div id="subjectEditPopup" class="subject-edit-popup">
     <div class="subject-edit-popup-backdrop" onclick="closeSubjectEditPopup()"></div>
     <div class="subject-edit-popup-menu" id="subjectEditPopupMenu">
-        <button class="subject-edit-popup-item" onclick="enterContentSelectFromPopup()"><i class="fas fa-check-circle"></i> Select</button>
+        <div class="se-head"><span>Edit</span><span class="se-head-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg></span></div>
+        <button class="subject-edit-popup-item se-select" onclick="enterContentSelectFromPopup()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.5"/></svg><span>Select files<small>Share, download or delete several</small></span></button>
         <button class="subject-edit-popup-item se-edit-details" onclick="closeSubjectEditPopup();openEditSubjectSheet()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 2.5 21.5l1.1-5.3L17 3.2z"/></svg><span>Edit details<small>Name, subtitle, info, image</small></span></button>
         <button class="subject-edit-popup-item" onclick="toggleSubjectEditInline('title')"><i class="fas fa-font"></i> Rename Title</button>
         <div class="subject-edit-inline-row" id="seInlineTitle">
@@ -2617,7 +2619,7 @@ function editCurrentSubject() {
         const btn  = btns[btns.length - 1];
         if (btn) {
             const rect = btn.getBoundingClientRect();
-            const menuW = 260;
+            const menuW = 232;
             let left = Math.max(8, rect.right - menuW);
             if (left + menuW > window.innerWidth - 8) left = window.innerWidth - menuW - 8;
             let top = rect.bottom + 8;
@@ -4586,12 +4588,12 @@ function createMaterialItem(item, subjectTitle) {
             <div class="mat-item-check"></div>
         </div>
         <div class="mat-edit-panel" id="matEditPanel_${item.id}" style="display:none;background:#1e1e1e;border-radius:10px;margin:0 0 8px 50px;overflow:hidden;border:1px solid #2a2a2a;">
-            <button class="edit-panel-btn" onclick="renameMaterial(${item.id});closeMatEditPanel(${item.id});"><i class="fas fa-font"></i> Rename</button>
-            <label class="edit-panel-btn" style="cursor:pointer;"><i class="fas fa-upload"></i> Replace ${item.type === 'pdf' ? 'PDF' : 'Image'}
+            <div class="mp-head">${(window.CloudDB && CloudDB.sizeOf && CloudDB.sizeOf(item.id)) ? _ssSize(CloudDB.sizeOf(item.id)) + ' &middot; ' : ''}${item.type === 'pdf' ? 'PDF' : 'Image'} &middot; ${escHtml(subjectTitle)}</div>
+            <button class="edit-panel-btn" onclick="renameMaterial(${item.id});closeMatEditPanel(${item.id});"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg> Rename</button>
+            <label class="edit-panel-btn" style="cursor:pointer;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 00-14.5-4.5L3 9M3 4v5h5M4 13a8 8 0 0014.5 4.5L21 15M21 20v-5h-5"/></svg> Replace ${item.type === 'pdf' ? 'PDF' : 'Image'}
                 <input type="file" accept="${item.type === 'pdf' ? 'application/pdf' : 'image/*'}" style="display:none;" onchange="replaceMaterialFile(${item.id},this,'${item.type}');">
             </label>
-            <button class="edit-panel-btn" onclick="closeMatEditPanel(${item.id});openCopyMaterialModalById(${item.id});"><i class="fas fa-copy"></i> Copy</button>
-            <button class="edit-panel-btn" onclick="closeMatEditPanel(${item.id});openMoveMaterialModal(${item.id});"><i class="fas fa-arrow-right"></i> Move</button>
+            <button class="edit-panel-btn mp-move" onclick="closeMatEditPanel(${item.id});openMoveMaterialModal(${item.id});"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v3M3 7v10a2 2 0 002 2h8M17 15l4 4m0 0v-3.5M21 19h-3.5"/></svg> Move or copy<svg class="se-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>`;
     if (item.type === 'image') {
         const thumb = div.querySelector('.mat-img-thumb');
@@ -5408,8 +5410,7 @@ function toggleDrawerSubmenu(which) {
     } else {
         exportBtn.classList.add('expanded');
         exportSub.classList.add('open');
-        const _dm = document.querySelector('#sideDrawer .drawer-menu');
-        [120, 340, 600].forEach(t => setTimeout(() => { try { if (_dm && exportSub.classList.contains('open')) _dm.scrollTo({ top: _dm.scrollHeight, behavior: 'smooth' }); } catch (e) {} }, t));
+        [150, 360].forEach(t => setTimeout(() => { try { if (exportSub.classList.contains('open')) exportSub.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, t));
     }
 }
 
@@ -5426,7 +5427,10 @@ closeDrawer = function() {
 // ══ EXPORT ════════════════════════════════════════════════════════════════════
 
 // ── Export ALL ────────────────────────────────────────────────────────────────
-async function exportAllData() {
+function exportAllData() {
+    showConfirmDialog('Export all data?', 'This downloads every subject and file into one backup. It can take a while and needs a steady connection.', 'Export', _exportAllNow);
+}
+async function _exportAllNow() {
     try {
         showInfoDialog('Preparing backup', 'Downloading all files for the backup. This can take a while; keep this page open.');
         const [subjectsRaw0, content0] = await Promise.all([
@@ -5516,7 +5520,12 @@ function closeExportSelectModal() {
         _exportSelectedIds = new Set();
     });
 }
-async function confirmExportSelected() {
+function confirmExportSelected() {
+    if (!_exportSelectedIds.size) return;
+    const n = _exportSelectedIds.size;
+    showConfirmDialog('Export ' + n + (n === 1 ? ' subject?' : ' subjects?'), 'The selected subjects and their files will be downloaded as a backup.', 'Export', _confirmExportNow);
+}
+async function _confirmExportNow() {
     if (!_exportSelectedIds.size) return;
     const ids = new Set(_exportSelectedIds); // snapshot before close clears it
     closeExportSelectModal();
@@ -6001,6 +6010,22 @@ function _updateContentSelectLabel() {
     const n = _contentSelectedIds.size;
     const lbl = _el('contentSelectLabel');
     if (lbl) lbl.textContent = n === 0 ? 'Tap to select' : (n === 1 ? '1 selected' : n + ' selected');
+    try {
+        const c = _el('csCount'), z = _el('csSize'), d = _el('csDel'), a = _el('csAll');
+        const all = document.querySelectorAll('#contentItems .content-item-wrapper').length;
+        let bytes = 0; _contentSelectedIds.forEach(id => { try { bytes += (window.CloudDB && CloudDB.sizeOf ? CloudDB.sizeOf(id) : 0); } catch (e) {} });
+        if (c) c.textContent = n === 1 ? '1 file selected' : n + ' files selected';
+        if (z) z.textContent = n && bytes ? _ssSize(bytes) + ' in total' : (n ? 'Ready' : 'Tap files to select');
+        if (d) d.innerHTML = 'Delete' + (n ? ' ' + n + (n === 1 ? ' file' : ' files') : '') + '<small>Removes ' + (n === 1 ? 'it' : 'them') + ' from this subject</small>';
+        if (a) a.textContent = all && n >= all ? 'Clear' : 'Select all';
+    } catch (e) {}
+}
+function contentSelectAll() {
+    const ws = [...document.querySelectorAll('#contentItems .content-item-wrapper')];
+    const ids = ws.map(w => parseInt(w.getAttribute('data-id'))).filter(Boolean);
+    const every = ids.length && ids.every(i => _contentSelectedIds.has(i));
+    ws.forEach(w => { const id = parseInt(w.getAttribute('data-id')); if (!id) return; if (every) { _contentSelectedIds.delete(id); w.classList.remove('select-checked'); } else { _contentSelectedIds.add(id); w.classList.add('select-checked'); } });
+    _updateContentSelectLabel();
 }
 
 async function contentSelectShare() {
@@ -6499,7 +6524,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 .content-item-actions i.fa-grip-vertical{font-size:0;display:flex;align-items:center;justify-content:center}
 
 /* ---- pencil menu inside a subject: Select / Edit details / Make private ---- */
-#subjectEditPopupMenu > .subject-edit-popup-item:not(:first-child):not(.se-edit-details):not(.am-priv-item),#subjectEditPopupMenu > .subject-edit-inline-row{display:none!important}
+#subjectEditPopupMenu > .subject-edit-popup-item:not(.se-select):not(.se-edit-details):not(.am-priv-item),#subjectEditPopupMenu > .subject-edit-inline-row{display:none!important}
 #subjectEditPopupMenu{width:236px!important;padding:6px;background:#1c1c1e;border:1px solid #2c2c2f;border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.6)}
 #subjectEditPopupMenu .subject-edit-popup-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border:none!important;border-radius:12px;font-size:.95rem;color:#f2f2f4;text-align:left;width:100%}
 #subjectEditPopupMenu .subject-edit-popup-item:active,#subjectEditPopupMenu .subject-edit-popup-item:hover{background:#2a2a2d}
@@ -6777,11 +6802,6 @@ html:has(.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-m
 body:has(.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-material-modal.show,.rename-popup-overlay.show,.home-select-modal.show,.reorder-modal.show,.subject-edit-popup.open,.header-edit-popup.open,.mat-edit-popup.open,.material-action-popup.open,.side-drawer.open){overflow:hidden!important}
 .modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-material-modal.show,.rename-popup-overlay.show,.home-select-modal.show,.reorder-modal.show{overscroll-behavior:contain;touch-action:none}
 .modal.show *,.subject-selector-modal.show *,.home-select-modal.show *,.reorder-modal.show *,.rename-material-modal.show *,.confirm-dialog.show *{touch-action:pan-y}
-@media (min-width:1024px) and (pointer:fine){
- html:has(.side-drawer.open),body:has(.side-drawer.open){overflow:auto!important}
- .side-drawer .drawer-menu{padding-bottom:14px}
- .side-drawer #dmAccTitle{margin-top:0;padding-top:6px;flex:none;position:relative;z-index:2;background:transparent}
- .side-drawer .dm-account{flex:none}
 }
 
 /* ---- Offline storage ---- */
@@ -6811,6 +6831,84 @@ body:has(.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-m
 #cloudOfflineSheet .cloud-allsaved{color:#f2f2f4}
 
 .ss-nofound{display:none;text-align:center;color:#8e8e93;font-size:.92rem;padding:34px 20px}
+
+/* ===== Menu redesign (library pencil, subject pencil, select menu, material panel) ===== */
+#headerEditPopupMenu,#subjectEditPopupMenu,#contentSelectBar{background:#1c1c1e!important;border:1px solid #2c2c2f!important;border-radius:22px!important;padding:6px 10px!important;box-shadow:0 22px 54px rgba(0,0,0,.65)!important}
+#headerEditPopupMenu{width:226px!important}
+#subjectEditPopupMenu{width:232px!important;min-width:0!important}
+#headerEditPopupMenu .header-edit-popup-item,#subjectEditPopupMenu .subject-edit-popup-item,#contentSelectBar .content-select-action-btn:not(.cs-cancel){display:flex!important;align-items:center;gap:12px!important;padding:9px 0!important;border:none!important;border-radius:0!important;background:none!important;color:#f2f2f4!important;text-align:left;width:100%;font-size:.92rem!important;line-height:1.15;font-weight:500}
+#headerEditPopupMenu .header-edit-popup-item>svg,#subjectEditPopupMenu .subject-edit-popup-item>svg,#contentSelectBar .content-select-action-btn>svg{box-sizing:content-box!important;width:16px!important;height:16px!important;padding:7px;background:#2a2a2d;border-radius:50%;flex:none;color:#f2f2f4}
+#headerEditPopupMenu small,#subjectEditPopupMenu small,#contentSelectBar small{display:block;font-size:.72rem!important;color:#8e8e93!important;margin-top:2px;font-weight:400}
+#headerEditPopupMenu .header-edit-popup-item span,#subjectEditPopupMenu .subject-edit-popup-item span,#contentSelectBar .content-select-action-btn span{display:block;flex:1;min-width:0}
+#headerEditPopupMenu .destructive,#contentSelectBar .delete{color:#ff6961!important;border-top:1px solid #2c2c2f!important;margin-top:4px!important;padding-top:12px!important;border-radius:0!important}
+#headerEditPopupMenu .destructive>svg,#contentSelectBar .delete>svg{background:#3a1d1d;color:#ff6961}
+#headerEditPopupMenu .header-edit-popup-item:active,#subjectEditPopupMenu .subject-edit-popup-item:active{opacity:.7}
+/* caret toward the pencil */
+#headerEditPopupMenu::before{content:'';position:absolute;top:-6px;right:var(--caret,22px);width:11px;height:11px;background:#1c1c1e;border-left:1px solid #2c2c2f;border-top:1px solid #2c2c2f;transform:rotate(45deg)}
+/* subject menu */
+#subjectEditPopupMenu .se-head{display:flex;align-items:center;justify-content:space-between;padding:6px 0 8px;margin-bottom:2px;border-bottom:1px solid #2c2c2f;color:#8e8e93;font-size:.9rem}
+#subjectEditPopupMenu .se-head-ic{width:30px;height:30px;border-radius:50%;background:#2a2a2d;display:flex;align-items:center;justify-content:center;color:#f2f2f4}
+#subjectEditPopupMenu .se-head-ic svg{width:15px;height:15px}
+#subjectEditPopupMenu .se-chev{width:16px!important;height:16px!important;padding:0!important;background:none!important;color:#8e8e93!important;border-radius:0!important}
+#subjectEditPopupMenu .am-priv-item{border-top:1px solid #2c2c2f!important;margin-top:4px;padding-top:10px!important}
+#subjectEditPopupMenu .am-priv-item>svg{width:16px!important;height:16px!important}
+.am-tg{flex:none;width:44px;height:26px;border-radius:13px;background:#3a3a3e;position:relative;transition:background .2s}
+.am-tg::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#f2f2f4;transition:transform .2s}
+.am-tg.on{background:#e5e5ea}.am-tg.on::after{transform:translateX(18px);background:#111}
+/* select menu */
+#contentSelectBar{width:262px!important;min-width:0!important;padding:8px 12px 10px!important}
+#contentSelectBar .cs-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0 10px;border-bottom:1px solid #2c2c2f;margin-bottom:2px}
+#contentSelectBar .cs-head b{display:block;font-size:.98rem;color:#f2f2f4;font-weight:600}
+#contentSelectBar .cs-head small{margin-top:1px}
+#contentSelectBar .cs-all{background:none;border:none;color:#f2f2f4;font-size:.92rem;font-weight:600;cursor:pointer;font-family:inherit;padding:6px 0 6px 8px}
+#contentSelectBar .cs-cancel{display:block!important;width:100%;margin-top:8px;height:46px;border:none!important;border-radius:14px!important;background:#2a2a2d!important;color:#f2f2f4!important;font-size:.95rem!important;font-weight:600;text-align:center;padding:0!important}
+#contentSelectBar .delete{padding-top:11px!important}
+/* material panel */
+.mat-edit-panel,.edit-action-panel{background:#1c1c1e!important;border:1px solid #2c2c2f!important;border-radius:20px!important;margin:6px 0 10px 40px!important;padding:2px 12px 4px;position:relative}
+.mat-edit-panel::before{content:'';position:absolute;left:-23px;top:-14px;width:22px;height:30px;border-left:1.5px solid #2c2c2f;border-bottom:1.5px solid #2c2c2f;border-bottom-left-radius:12px}
+.mat-edit-panel .mp-head{color:#8e8e93;font-size:.82rem;padding:11px 0 10px;border-bottom:1px solid #2c2c2f}
+.mat-edit-panel .edit-panel-btn{display:flex!important;align-items:center;gap:13px;width:100%;padding:10px 0!important;background:none!important;border:none!important;border-bottom:1px solid #2c2c2f!important;border-radius:0!important;color:#f2f2f4!important;font-size:.95rem!important;text-align:left;font-family:inherit}
+.mat-edit-panel .edit-panel-btn:last-child{border-bottom:none!important}
+.mat-edit-panel .edit-panel-btn>svg{box-sizing:content-box;width:16px;height:16px;padding:8px;background:#2a2a2d;border-radius:50%;flex:none}
+.mat-edit-panel .se-chev{width:16px!important;height:16px!important;padding:0!important;background:none!important;margin-left:auto;color:#8e8e93}
+#subjectEditPopupMenu{padding:6px 14px!important}
+#subjectEditPopupMenu .am-priv-item{padding-right:0!important}
+
+#subjectSelectorModal .subject-selector-sheet,#shareImportModal .subject-selector-sheet{height:min(680px,90vh)}
+#subjectSelectorModal .subject-selector-list,#shareImportModal .subject-selector-list{flex:1 1 auto;min-height:0;overflow-y:auto}
+
+/* ---- blurred background behind every pop-up menu, like the Rename window ---- */
+.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-material-modal.show,.home-select-modal.show,.reorder-modal.show,
+.header-edit-popup-backdrop,.mat-edit-popup-backdrop,.subject-edit-popup-backdrop,.material-action-popup-backdrop,.drawer-overlay.open{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.modal,.confirm-dialog,.subject-selector-modal,.rename-material-modal,.home-select-modal,.reorder-modal{background:rgba(0,0,0,.6)}
+.header-edit-popup-backdrop,.mat-edit-popup-backdrop,.subject-edit-popup-backdrop,.material-action-popup-backdrop{background:rgba(0,0,0,.45)}
+.drawer-overlay{background:rgba(0,0,0,.55)}
+
+/* ---- Trash / Offline sheets: smaller ---- */
+#cloudAdminTrash .home-select-sheet,#cloudOfflineSheet .home-select-sheet{max-width:460px;max-height:84vh}
+#cloudAdminTrash .home-select-sheet-header,#cloudOfflineSheet .home-select-sheet-header{padding:10px 18px 8px}
+#cloudAdminTrash .home-select-sheet-title,#cloudOfflineSheet .home-select-sheet-title{font-size:1.2rem}
+#cloudAdminTrash .home-select-sheet-label,#cloudOfflineSheet .home-select-sheet-label{font-size:.76rem}
+#cloudAdminTrash .home-select-sheet-close,#cloudOfflineSheet .home-select-sheet-close{width:34px;height:34px;font-size:.8rem}
+#cloudAdminTrash .home-select-sheet::before{width:36px;height:4px;margin-top:8px}
+#cloudAdminTrash .home-select-sheet-list{padding:2px 12px 6px}
+#cloudAdminTrash .am-tbar{padding:0 2px 8px}#cloudAdminTrash .am-tcount{font-size:.76rem}#cloudAdminTrash .am-tb{height:30px;font-size:.76rem;padding:0 13px;border-radius:10px}
+#cloudAdminTrash .am-hist{padding:10px;border-radius:16px;margin-bottom:9px}
+#cloudAdminTrash .am-pv{width:52px;height:52px;flex:0 0 52px;border-radius:13px}
+#cloudAdminTrash .am-pvtxt b{font-size:.86rem}
+#cloudAdminTrash .am-chip{font-size:.62rem;padding:2px 8px}
+#cloudAdminTrash .am-pvtxt small{font-size:.7rem;line-height:1.35}
+#cloudAdminTrash .am-row2{margin-top:9px;gap:8px}
+#cloudAdminTrash .am-btn{height:38px;font-size:.8rem;border-radius:12px}
+#cloudAdminTrash .am-ck{width:22px;height:22px}
+#cloudAdminTrash .home-select-sheet-footer{padding:9px 16px calc(12px + env(safe-area-inset-bottom))}
+#cloudAdminTrash .home-select-sheet-cancel-btn,#cloudAdminTrash .home-select-sheet-export-btn,#cloudAdminTrash .home-select-sheet-delete-btn{height:42px;font-size:.88rem;border-radius:13px}
+#cloudOfflineSheet .home-select-sheet-item{padding:8px 12px;border-radius:15px;margin-bottom:8px;gap:12px}
+#cloudOfflineSheet .home-select-sheet-item-thumb{width:42px;height:42px;border-radius:12px}
+#cloudOfflineSheet .home-select-sheet-item-name{font-size:.9rem}#cloudOfflineSheet .home-select-sheet-item-sub{font-size:.72rem}
+#cloudOfflineSheet .home-select-sheet-item-check{width:22px;height:22px}
+#cloudOfflineSheet .home-select-sheet-footer{padding:9px 16px calc(12px + env(safe-area-inset-bottom))}
+#cloudOfflineSheet .home-select-sheet-export-btn,#cloudOfflineSheet .home-select-sheet-delete-btn,#cloudOfflineSheet .home-select-sheet-cancel-btn{height:42px;font-size:.88rem;border-radius:13px}
 </style>
 </body>
 </html>

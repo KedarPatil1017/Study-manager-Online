@@ -213,7 +213,7 @@
   function passwordModal() {
     if (document.getElementById('amPwModal')) return;
     const m = document.createElement('div'); m.className = 'modal show'; m.id = 'amPwModal'; m.style.zIndex = 10700;
-    m.innerHTML = '<div class="modal-content"><div class="modal-header"><h2 class="modal-title">Choose your password</h2></div>' +
+    m.innerHTML = '<div class="modal-content"><div class="modal-header"><h2 class="modal-title">Choose your password</h2><button class="modal-close" id="amPwX" aria-label="Close" style="background:#2a2a2d;border:none;color:#f2f2f4;width:34px;height:34px;border-radius:50%;font-size:1.1rem;cursor:pointer">&times;</button></div>' +
       '<p class="am-note" style="margin:0 0 6px">Welcome' + (D.role.name ? ', ' + esc(D.role.name) : '') + '. Choose a password of your own before you start. At least 8 characters.</p>' +
       '<label class="am-label">New password</label><input class="am-input" type="password" id="amPw1" autocomplete="new-password">' +
       '<label class="am-label">Repeat password</label><input class="am-input" type="password" id="amPw2" autocomplete="new-password">' +
@@ -222,6 +222,7 @@
       '<button class="am-btn" id="amPwOther" style="width:100%;margin-top:10px;min-height:42px">Not you? Log in with a different account</button></div>';
     document.body.appendChild(m);
     $(m, '#amPwOther').onclick = () => D.logout();
+    $(m, '#amPwX').onclick = () => { D.pwSkipped = true; m.remove(); try { D.ui.flashPill('You can choose your password later from the menu', 3500); } catch (e) {} syncDrawer(); };
     $(m, '#amPwGo').onclick = async () => {
       const a = $(m, '#amPw1').value, b = $(m, '#amPw2').value, err = $(m, '#amPwErr'), btn = $(m, '#amPwGo');
       err.style.display = 'none';
@@ -253,6 +254,12 @@
     const badge = document.getElementById('amBadge');
     if (badge) { badge.style.display = manage && r.pending ? '' : 'none'; badge.textContent = r.pending || ''; }
     show('adminRequestsBtn', D.isAdmin && !D.isMain && D.perms.request);
+    try {
+      const acc = document.querySelector('.dm-account'); let pb = document.getElementById('amPwDrawerBtn');
+      const need = r.kind === 'admin' && r.must_change && D.pwSkipped;
+      if (need && acc && !pb) { pb = document.createElement('button'); pb.id = 'amPwDrawerBtn'; pb.className = 'drawer-menu-item'; pb.innerHTML = '<span style="flex:1;text-align:left;font-weight:600">Choose your password</span>'; pb.onclick = () => { try { closeDrawer(); } catch (e) {} D.pwSkipped = false; passwordModal(); }; acc.insertBefore(pb, acc.firstChild); }
+      else if (!need && pb) pb.remove();
+    } catch (e) {}
     // the account card at the bottom of the menu
     const who = document.getElementById('adminWhoLine');
     if (who) {
@@ -322,7 +329,7 @@
     const menu = document.getElementById('subjectEditPopupMenu'); if (!menu || !D.isMain) return;
     let b = menu.querySelector('.am-priv-item');
     if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'subject-edit-popup-item am-priv-item'; b.addEventListener('click', onPriv); menu.appendChild(b); }
-    const pv = D.isPrivate(curSub()); b.innerHTML = EYE_SVG + '<span>' + (pv ? 'Make public' : 'Make private') + '<small>' + (pv ? 'Visible to everyone again' : 'Only the Main Admin sees it') + '</small></span>';
+    const pv = D.isPrivate(curSub()); b.innerHTML = EYE_SVG + '<span>' + (pv ? 'Make public' : 'Make private') + '<small>' + (pv ? 'Visible to everyone again' : 'Only the Main Admin sees it') + '</small></span><i class="am-tg' + (pv ? ' on' : '') + '"></i>';
   }
   function onPriv() {
     const sid = curSub(); if (sid == null || privBusy) return;
@@ -438,9 +445,9 @@
   // ── Notifications (Main Admin only) ───────────────────────────────────
   // Built from the History and the Trash. Uploads or deletions by the same admin in the same subject
   // within one minute of each other show as a single line.
-  const NT_ACTS = ['material_added', 'material_deleted', 'material_replaced', 'subject_added', 'subject_deleted', 'blocked_attempt', 'request_made'];
+  const NT_ACTS = ['material_added', 'material_deleted', 'material_replaced', 'subject_added', 'subject_deleted', 'subject_renamed', 'blocked_attempt', 'request_made'];
   const NT_FILTERS = [['all', 'All'], ['del', 'Deleted'], ['rep', 'Replaced'], ['add', 'Added'], ['adm', 'Admins']];
-  const NT_OF = { material_deleted: 'del', subject_deleted: 'del', material_replaced: 'rep', material_added: 'add', subject_added: 'add', blocked_attempt: 'adm', request_made: 'adm' };
+  const NT_OF = { material_deleted: 'del', subject_deleted: 'del', material_replaced: 'rep', material_added: 'add', subject_added: 'add', subject_renamed: 'add', blocked_attempt: 'adm', request_made: 'adm' };
   const NT_GAP = 60 * 1000;
   const ntSvg = (p, w) => '<svg viewBox="0 0 24 24" width="' + (w || 20) + '" height="' + (w || 20) + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
   const NT_IC = {
@@ -465,6 +472,16 @@
   // turn history lines (any order) into lines for the list: newest group first
   function ntGroup(rows, seen) {
     const asc = [...rows].filter(r => NT_ACTS.includes(r.action)).sort((a, b) => a.id - b.id), out = [], open = {};
+    // a subject that was renamed later shows under its newest name everywhere, also in lines written before the rename
+    const rn = asc.filter(r => r.action === 'subject_renamed' && r.details && r.details.was);
+    asc.forEach(r => {
+      if (r.action === 'subject_renamed') return;
+      if (r.note0 === undefined) r.note0 = r.note || '';
+      if (r.target0 === undefined) r.target0 = r.target_name || '';
+      let nn = r.note0, tt = r.target0;
+      rn.forEach(m => { if (m.id > r.id) { if (nn && nn === m.details.was) nn = m.target_name; if ((r.action === 'subject_added' || r.action === 'subject_deleted') && tt === m.details.was) tt = m.target_name; } });
+      r.note = nn; r.target_name = tt;
+    });
     asc.forEach(r => {
       const t = Date.parse(r.at) || 0;
       const groupable = r.action === 'material_added' || r.action === 'material_deleted' || r.action === 'material_replaced';
@@ -503,7 +520,7 @@
     const kind = g.action === 'material_replaced' ? 'file' : g.action === 'subject_deleted' ? 'subject' : 'content', out = [];
     g.rows.forEach(r => {
       const t = Date.parse(r.at) || 0;
-      const hit = trash.find(x => !used.has(x.id) && x.kind === kind && (x.title || '') === (r.target_name || '') && (kind === 'subject' || (x.subject_title || '') === (r.note || '')) && Math.abs((Date.parse(x.deleted_at) || 0) - t) < 15000);
+      const hit = trash.find(x => !used.has(x.id) && x.kind === kind && (x.title || '') === (r.target_name || '') && (kind === 'subject' || (x.subject_title || '') === (r.note || '') || (x.subject_title || '') === (r.note0 || '')) && Math.abs((Date.parse(x.deleted_at) || 0) - t) < 15000);
       if (hit) { used.add(hit.id); out.push({ row: r, trash: hit }); } else out.push({ row: r, trash: null });
     });
     return out;
@@ -518,6 +535,7 @@
       case 'material_replaced': return who + ' replaced ' + (n === 1 ? 'a file' : n + ' files') + (g.subject ? ' in' + sj : '');
       case 'subject_added': return who + ' created subject <b>' + esc(first.target_name || '') + '</b>';
       case 'subject_deleted': return who + ' deleted subject <b>' + esc(first.target_name || '') + '</b>';
+      case 'subject_renamed': return who + ' renamed subject <b>' + esc((first.details && first.details.was) || '') + '</b> to <b>' + esc(first.target_name || '') + '</b>';
       case 'request_made': return who + ' asked to add admin <b>' + esc(first.target_name || '') + '</b>';
       case 'blocked_attempt': {
         const s = first.target_name ? '<b>' + esc(first.target_name) + '</b>' : '';
@@ -526,7 +544,7 @@
     }
     return who + ' ' + esc(g.action);
   }
-  const ntIcon = g => g.action === 'material_added' ? 'plus' : g.kind === 'del' ? 'trash' : g.kind === 'rep' ? 'swap' : g.action === 'subject_added' ? 'subj' : g.action === 'request_made' ? 'user' : (g.rows[0].note === 'locked' ? 'lock' : 'warn');
+  const ntIcon = g => g.action === 'material_added' ? 'plus' : g.kind === 'del' ? 'trash' : g.kind === 'rep' ? 'swap' : (g.action === 'subject_added' || g.action === 'subject_renamed') ? 'subj' : g.action === 'request_made' ? 'user' : (g.rows[0].note === 'locked' ? 'lock' : 'warn');
 
   async function openNotifications() {
     const nm = sheet('cloudAdminNotifs', 'Notifications');
@@ -1041,7 +1059,7 @@
       try { showConfirmDialog('Open this invitation?', 'You are logged in here as ' + shw(ask.email) + '. Opening the invitation logs that account out on this device and signs in the invited person. Continue?', 'Continue', () => D.switchToInvite(ask.code)); } catch (e) {}
     }
     if (D.restoredFrom && r.kind === 'admin' && !r.must_change) { info('Access restored', 'Your admin access has been restored. Welcome back.'); D.restoredFrom = null; }
-    if (r.kind === 'admin' && r.must_change) { passwordModal(); return; }
+    if (r.kind === 'admin' && r.must_change) { if (!D.pwSkipped) passwordModal(); return; }
     if (r.kind === 'suspended') info('Account suspended', 'Your account is suspended. Please contact the Main Admin.');
     if (r.kind === 'revoked') info('No admin access', 'Your admin access has been removed. You can still read everything as a visitor.');
     if (r.news && r.news.length) {
@@ -1055,7 +1073,7 @@
   window.addEventListener('cloud-role', ev => {
     syncDrawer(); markForeign();
     const r = D.role, was = (ev && ev.detail && ev.detail.prev) || lastKind; lastKind = r.kind;
-    if (r.kind === 'admin' && r.must_change) passwordModal();
+    if (r.kind === 'admin' && r.must_change) { if (!D.pwSkipped) passwordModal(); }
     else if (r.kind === 'admin' && (was === 'revoked' || was === 'suspended')) info('Access restored', 'Your admin access has been restored. Welcome back.');
     else if (r.kind === 'suspended') info('Account suspended', 'Your account has been suspended. Please contact the Main Admin.');
     else if (r.kind === 'revoked') info('Admin access removed', 'Your admin access has been removed. You can still read everything.');

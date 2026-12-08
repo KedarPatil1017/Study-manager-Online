@@ -311,6 +311,7 @@
   let stampBad = false, lastStamp = null, slowTick = 0;
   async function quickSync() {
     if (document.visibilityState !== 'visible' || syncing || pendingWrites > 0 || !online() || !CloudDB.ready) return;
+    try { if (await fetchSettings()) fireChange(); } catch (e) { /* settings are checked on every round, like new subjects: the order, titles and icons follow within seconds */ }
     if (stampBad) { if (++slowTick % 5 === 0) await bgSync(); return; }      // admin-private-v10.sql not installed yet: the old way, about once a minute
     let data = null;
     try { const r = await sb.rpc('library_stamp'); if (r.error || typeof r.data !== 'string') { stampBad = true; return; } data = r.data; } catch (e) { return; }
@@ -427,6 +428,7 @@
     try { fireChange(); } catch (e) {}
   };
   CloudDB.isPrivate = sid => isPrivSubj(sid);
+  CloudDB.sizeOf = id => ((meta.content.get(id) || {}).size) || 0;
   // Main Admin: make a subject private (only the Main Admin sees it) or public again.
   // Its files move to a hidden folder with new names (old links stop working); the new names are saved in one step on the server.
   CloudDB.setPrivate = async (sid, on, progress) => {
