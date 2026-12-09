@@ -46,6 +46,7 @@
   }, 12000);
 })();
 </script>
+    <link rel="preconnect" href="https://zljjldkcwzhszajioelb.supabase.co" crossorigin>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="cloud.js"></script>
     <script src="admin-ui.js" defer></script>
@@ -931,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.69</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.71</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -2283,6 +2284,18 @@ const _nearScreen = 'IntersectionObserver' in window ? new IntersectionObserver(
     e.target._startCopy = null;
     if (start) start();
 }), { rootMargin: '600px 0px' }) : null;
+// An admin's device quietly creates a missing small copy online (once per picture), so every visitor stops downloading the full photo
+const _healed = new Set();
+function _healThumb(src) {
+    try {
+        if (!window.CloudDB || !CloudDB.isAdmin || !CloudDB.createThumbs || !navigator.onLine) return;
+        const m = /\/object\/public\/materials\/([^?#]+)/.exec(src); if (!m) return;
+        const path = decodeURIComponent(m[1]);
+        if (path.startsWith('thumbs/') || _healed.has(path)) return;
+        _healed.add(path);
+        setTimeout(() => { try { CloudDB.createThumbs([path]).catch(() => {}); } catch (e) {} }, 4000);
+    } catch (e) {}
+}
 function _setDisplayImage(imgEl, key, src, w, h) {
     imgEl._wantedSrc = src;
     const sig = _imgSig(src);
@@ -2302,6 +2315,7 @@ function _setDisplayImage(imgEl, key, src, w, h) {
                 if (!key.startsWith('subject')) { imgEl.src = src; return; }
                 // no small copy online yet (older cover): make one here once instead of decoding the full photo on the home screen
                 (async () => {
+                    _healThumb(src);
                     try {
                         const blob = await _smallBlob(src, w, h, false, 0.8);
                         if (blob) {
