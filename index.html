@@ -931,7 +931,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.66</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.68</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -7025,6 +7025,24 @@ body:has(.header-edit-popup.open) #headerPencilBtn{visibility:hidden}
 .home-select-sheet-cancel-btn{background:transparent!important;border:1px solid #2c2c2f!important;color:#a1a1a6!important;border-radius:14px!important}
 #headerEditPopupMenu .destructive>svg,#contentSelectBar .delete>svg{background:#2a2a2d!important;color:#ff6961}
 #contentSelectBar .mc>svg{box-sizing:content-box!important;width:16px!important;height:16px!important;padding:7px;background:#2a2a2d;border-radius:50%}
+
+/* ===== update 67: no white flash when the 3-dot menu opens (desktop) ===== */
+.content-item-wrapper:has(.edit-action-panel.open) .content-item,.content-item-wrapper:has(.edit-action-panel.open)>.content-item{border-bottom:1px solid transparent!important}
+.material-action-btn,.content-action-btn{outline:none!important;-webkit-tap-highlight-color:transparent}
+.material-action-btn:focus,.material-action-btn:focus-visible{outline:none!important;box-shadow:none!important;background:transparent!important}
+.mat-edit-panel,.edit-action-panel{animation:none!important;transition:none!important}
+@media (min-width:1024px) and (pointer:fine){
+  html{scrollbar-gutter:stable}
+  .content-item-wrapper,.material-item{content-visibility:visible!important;contain-intrinsic-size:none}
+  .content-item{contain:none!important}
+  .mat-edit-panel::before,.edit-action-panel::before{will-change:auto}
+}
+
+/* ===== update 68: top subject cards no longer blink / paint late after navigating or scrolling ===== */
+/* every card is painted once onto its own layer, so scrolling or a re-render only moves it instead of redrawing and re-decoding the picture */
+.subject-card{will-change:transform;transform:translateZ(0);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.subject-image{backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#1c1c1e}
+#homeView .search-container,#homeView .home-header{will-change:transform}
 </style>
 </body>
 </html>
