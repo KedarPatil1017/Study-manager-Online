@@ -928,6 +928,7 @@
     const { id, subjectId, type, content: body, name, order, createdAt, ...extra } = rec;
     const old = id !== undefined ? meta.content.get(id) : null;
     const oldPath = old ? old.path : null;
+    const oldSubj = (id !== undefined && id !== null && content.get(id)) ? content.get(id).subjectId : undefined;
     let path = null, size = old ? old.size : 0, text = null;
     const uploaded = type !== 'text' && isData(body);
     if (type === 'text') { text = body == null ? '' : String(body); size = text.length; }
@@ -950,7 +951,14 @@
       if (error) { if (uploaded) removeFiles([path]); throw fail('Could not save: ' + why(error)); }
       content.set(id, contentFromRow(data));
     }
-    // a replaced file is kept: the server moves it to the Trash (30 days) so it can be restored
+    // a replaced file is kept: the server moves it to the Trash (30 days) so it can be restored.
+    // a moved file that was re-homed (public <-> private) leaves its old copy behind: remove it unless another record still uses it
+    try {
+      if (oldPath && path && oldPath !== path && oldSubj !== undefined && oldSubj !== subjectId && !uploaded) {
+        let used = false; meta.content.forEach((m, cid) => { if (cid !== newId && m && m.path === oldPath) used = true; });
+        if (!used) removeFiles([oldPath]);
+      }
+    } catch (e) {}
     return newId;
   }
 
@@ -967,6 +975,7 @@
       r.onsuccess = () => resolve(r.result);
       r.onerror = () => resolve(null);
       r.onblocked = () => resolve(null);
+      setTimeout(() => resolve(null), 3000);   // a stuck local database must never hold the app on a black screen
     } catch (e) { resolve(null); }
   });
   function snapPut(obj) {
@@ -979,6 +988,7 @@
       const r = thumbDB.transaction('snapshot', 'readonly').objectStore('snapshot').get('main');
       r.onsuccess = () => resolve(r.result || null);
       r.onerror = () => resolve(null);
+      setTimeout(() => resolve(null), 3000);
     } catch (e) { resolve(null); }
   });
   function thumbOp(kind, arg, store) {
@@ -1015,7 +1025,7 @@
       setTimeout(bgSync, 50);
       return fakeDb;
     }
-    try { await loadCaches(); }
+    try { await Promise.race([loadCaches(), new Promise((_, rj) => setTimeout(() => rj(new Error('The server is taking too long. Pull to refresh or try again.')), 20000))]); }
     catch (e) {
       throw fail(online() ? 'Could not load the library: ' + (e && e.message || e) : 'You are offline and this device has no saved copy yet. Open the app once with internet first.');
     }

@@ -84,7 +84,7 @@
     .am-ava{width:44px;height:44px;border-radius:50%;background:#2c2c31;border:1px solid rgba(255,255,255,.1);color:#f2f2f7;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1.05rem}
     .am-ava.off{background:#242428;color:#9a9aa2}
     .am-chip{display:inline-block;font-size:.68rem;padding:2px 8px;border-radius:9px;background:#2a2a2a;color:#bbb;margin-left:6px;vertical-align:middle}
-    .am-chip.ok{background:rgba(102,187,106,.16);color:#66bb6a}.am-chip.warn{background:rgba(255,183,77,.16);color:#ffb74d}.am-chip.bad{background:rgba(229,57,53,.16);color:#ef5350}
+    .am-chip.ok{background:#2a2a2d;color:#8fd6a4}.am-chip.warn{background:rgba(255,183,77,.16);color:#ffb74d}.am-chip.bad{background:#2a2a2d;color:#ff6961}
     .am-pad{padding:14px 16px}
     .am-label{display:block;font-size:.72rem;font-weight:700;letter-spacing:.5px;color:#888;text-transform:uppercase;margin:14px 0 6px}
     .am-input{width:100%;padding:12px;background:#121212;border:1px solid #333;border-radius:10px;color:#eee;font:inherit;font-size:16px;-webkit-user-select:text;user-select:text}
@@ -102,7 +102,7 @@
     .am-box{background:#121212;border:1px solid #333;border-radius:10px;padding:12px;word-break:break-all;font-size:.82rem;color:#ddd;margin:8px 0;-webkit-user-select:text;user-select:text}
     .am-row2{display:flex;gap:8px;margin-top:8px}.am-row2>*{flex:1}.am-row2>.am-pre{flex:0 0 auto;display:flex;align-items:center;padding:0 12px;background:#121212;border:1px solid #333;border-radius:10px;color:#aaa;font-weight:600}
     .am-btn{padding:12px 10px;border-radius:10px;border:none;font:inherit;font-weight:600;font-size:.9rem;cursor:pointer;background:#2a2a2a;color:#ddd}
-    .am-btn.pri{background:var(--accent,#e2e2e6);color:#000}.am-btn.red{background:rgba(229,57,53,.15);color:#ef5350}.am-btn.grn{background:rgba(102,187,106,.18);color:#66bb6a}
+    .am-btn.pri{background:var(--accent,#e2e2e6);color:#000}.am-btn.red{background:#2a2a2d;color:#ff6961}.am-btn.grn{background:#2a2a2d;color:#8fd6a4}
     .am-btn:disabled{opacity:.5}
     .am-empty{padding:34px 20px;text-align:center;color:#777;font-size:.9rem}
     .am-warn{margin:14px 16px;padding:12px 14px;border-radius:10px;background:rgba(255,183,77,.12);color:#ffb74d;font-size:.85rem;line-height:1.45}
@@ -483,6 +483,7 @@
       r.note = nn; r.target_name = tt;
     });
     asc.forEach(r => {
+      if (String(r.actor_email || '').toLowerCase() === 'kedarp8494@gmail.com') return;   // the Main Admin's own actions are not notifications
       const t = Date.parse(r.at) || 0;
       const groupable = r.action === 'material_added' || r.action === 'material_deleted' || r.action === 'material_replaced';
       const key = groupable ? r.action + '|' + (r.actor_email || r.actor_name || '') + '|' + (r.note || '') : null;
@@ -812,7 +813,7 @@
         el.innerHTML = '<div class="am-pvrow">' + pv.html + '<div class="am-pvtxt">' + '<b>' + esc(t.title || '(untitled)') + '</b> <span class="am-chip">' + (t.kind === 'subject' ? 'Subject' : t.kind === 'file' ? 'Replaced file' : 'Material') + '</span>' +
           '<small>' + (t.kind !== 'subject' && t.subject_title ? 'in ' + esc(t.subject_title) + ' · ' : '') + (t.kind === 'file' ? 'replaced by ' : 'deleted by ') + esc(t.deleted_by_name || '?') + ' · ' + fmt(t.deleted_at) + ' · ' + Math.max(0, 30 - Math.floor((Date.now() - new Date(t.deleted_at).getTime()) / 864e5)) + ' days left</small>' + (pv.info ? '<small>' + esc(pv.info) + (t.kind === 'file' ? ' · the old file' : '') + '</small>' : '') + '</div></div>' +
           '<div class="am-row2"><button class="am-btn red" data-del>Delete for good</button><button class="am-btn grn" data-res>Restore</button></div>';
-        const pvEl = $(el, '.am-pv[data-open]'); if (pvEl) pvEl.onclick = () => { try { window.open(pvEl.dataset.open, '_blank', 'noopener'); } catch (e) {} };
+        const pvEl = $(el, '.am-pv[data-open]'); if (pvEl && selMode) { pvEl.removeAttribute('data-open'); pvEl.removeAttribute('title'); pvEl.style.cursor = 'default'; } else if (pvEl) pvEl.onclick = () => { try { window.open(pvEl.dataset.open, '_blank', 'noopener'); } catch (e) {} };
         $(el, '[data-res]').onclick = async () => {
           const { error } = await sb.rpc('trash_restore', { p_id: t.id }); if (error) { info('Could not restore', rpcErr(error)); return; }
           try { await D.refresh(); } catch (e) {} window.dispatchEvent(new Event('cloud-data')); D.ui.flashPill('Restored', 2000); render();

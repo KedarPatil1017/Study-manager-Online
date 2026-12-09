@@ -24,6 +24,28 @@
     <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" async></script>
+<script>
+/* if the app has not drawn its first screen after 12 s, heal once (drop stale caches) and reload; after that offer a Reload button */
+(function () {
+  setTimeout(function () {
+    if (window.__smOk) return;
+    var go = function () { location.reload(); };
+    var once = 0; try { once = sessionStorage.getItem('_smHeal'); } catch (e) {}
+    if (!once && navigator.onLine) {
+      try { sessionStorage.setItem('_smHeal', '1'); } catch (e) {}
+      var jobs = [];
+      try { if (navigator.serviceWorker) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })); } catch (e) {}
+      try { if (window.caches) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })); } catch (e) {}
+      Promise.all(jobs).then(go, go); setTimeout(go, 2500);
+      return;
+    }
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;color:#f2f2f4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:600 15px -apple-system,system-ui,sans-serif;text-align:center;padding:24px';
+    d.innerHTML = '<div>Taking longer than usual</div><div style="font-weight:400;color:#8e8e93;font-size:13px">Check your connection and try again</div><button style="margin-top:6px;padding:12px 26px;border:0;border-radius:14px;background:#e5e5ea;color:#000;font:700 15px inherit" onclick="location.reload()">Reload</button>';
+    document.body.appendChild(d);
+  }, 12000);
+})();
+</script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
     <script src="cloud.js"></script>
     <script src="admin-ui.js" defer></script>
@@ -909,7 +931,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.65</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.66</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1056,6 +1078,7 @@
     <div class="cs-head"><div><b id="csCount">0 files selected</b><small id="csSize">Tap files to select</small></div><button type="button" class="cs-all" id="csAll" onclick="contentSelectAll()">Select all</button></div>
     <button class="content-select-action-btn share" onclick="contentSelectShare()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 002 2h10a2 2 0 002-2v-5"/></svg><span>Share<small>Send through any app</small></span></button>
     <button class="content-select-action-btn download" onclick="contentSelectDownload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg><span>Download<small>Save to your phone</small></span></button>
+    <button class="content-select-action-btn mc main-only" onclick="contentSelectMoveCopy()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v3M3 7v10a2 2 0 002 2h8M17 15l4 4m0 0v-3.5M21 19h-3.5"/></svg><span>Move or copy<small>Send to other subjects</small></span></button>
     <button class="content-select-action-btn delete" onclick="contentSelectDelete()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span id="csDel">Delete<small>Removes them from this subject</small></span></button>
     <button class="content-select-action-btn cancel cs-cancel" onclick="exitContentSelectMode()">Cancel selection</button>
 </div>
@@ -1335,6 +1358,7 @@
 <div id="headerEditPopup" class="header-edit-popup">
     <div class="header-edit-popup-backdrop" onclick="closeHeaderEditMenu()"></div>
     <div class="header-edit-popup-menu" id="headerEditPopupMenu">
+        <div class="se-head"><span>Edit</span><span class="se-head-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg></span></div>
         <button class="header-edit-popup-item" onclick="closeHeaderEditMenu();enterHomeSelectMode();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.5"/></svg><span>Select<small>Pick several subjects</small></span></button>
         <button class="header-edit-popup-item" onclick="closeHeaderEditMenu();openReorderModal();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h.01M16 6h.01M8 12h.01M16 12h.01M8 18h.01M16 18h.01" stroke-width="3"/></svg><span>Reorder Subjects<small>Drag to change the order</small></span></button>
         <button class="header-edit-popup-item" onclick="closeHeaderEditMenu();startHomeTitleEdit();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l6.5-15h1L18 20M6.8 14.5h8.4"/></svg><span>Rename Title<small>Change the Library heading</small></span></button>
@@ -1818,6 +1842,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // (long-press dismiss is handled by the global click listener below)
     } catch(initErr) {
         console.error('Study Manager init error:', initErr);
+        window.__smOk = true;
         _endLaunch();
         showInfoDialog('Could not open your data', 'Close all other tabs of this app and reload. (' + (initErr && initErr.message || initErr) + ')');
     }
@@ -1999,6 +2024,7 @@ function displaySubjects(subjects, searchQuery) {
     // Cancel any in-flight stagger animation from a previous render immediately
     if (_cancelActiveStagger) { _cancelActiveStagger(); _cancelActiveStagger = null; }
     const _dsToken = ++_displaySubjectsToken;
+    window.__smOk = true;
 
     const grid  = _el('subjectsGrid');
     const empty = _el('emptyState');
@@ -2064,7 +2090,7 @@ function displaySubjects(subjects, searchQuery) {
     });
 
     // Build/update cards and insert in correct order via DocumentFragment
-    const frag = document.createDocumentFragment();
+    const _ord = [];
     subjects.forEach(s => {
         let card = existingMap.get(s.id);
         if (card) {
@@ -2085,7 +2111,7 @@ function displaySubjects(subjects, searchQuery) {
                 card.style.opacity = '1';
                 card.style.transform = 'translateY(0)';
             }
-            frag.appendChild(card);
+            _ord.push(card);
             return;
         }
 
@@ -2155,14 +2181,14 @@ function displaySubjects(subjects, searchQuery) {
         card.style.opacity = '0';
         card.style.transform = 'translateY(4px)';
         card._isNew = true;
-        frag.appendChild(card);
+        _ord.push(card);
     });
 
     // Re-insert all cards in the correct order (existing ones are moved, not re-created).
     // Done synchronously (not deferred to rAF) — deferring this left reused cards
     // detached-in-memory for a frame, invisible to any render that started in that
     // window, which is what caused tiles to go missing/duplicate after rapid searching.
-    grid.appendChild(frag);
+    { let _ref = grid.firstChild; _ord.forEach(c => { if (c === _ref) _ref = _ref.nextSibling; else grid.insertBefore(c, _ref); }); }
 
     // Animate only cards that were pre-hidden (new cards); existing cards stay untouched
     const allCards = [...grid.querySelectorAll('.subject-card')];
@@ -4659,7 +4685,7 @@ function deleteMaterial(id) {
 }
 
 function _notMain() { return !!window.CloudDB && !!CloudDB.isAdmin && !CloudDB.isMain; }
-function openMoveMaterialModal(id)  { if (_notMain()) return; _copyingMaterialId = null; movingMaterialId = id; openSubjectSelectorModal('Move to Subject', 'move'); }
+function openMoveMaterialModal(id)  { if (_notMain()) return; _ssMulti = null; _copyingMaterialId = null; movingMaterialId = id; openSubjectSelectorModal('Move to Subject', 'move'); }
 function closeMoveMaterialModal()   { closeSubjectSelectorModal(); movingMaterialId = null; }
 function confirmMoveMaterial() {
     const ids = [..._subjectSelectorSelectedIds];
@@ -4749,6 +4775,7 @@ function openCopyMaterialModalById(id) {
 }
 function openCopyMaterialModal() {
     if (_notMain()) return;
+    _ssMulti = null;
     movingMaterialId = null; _copyingMaterialId = _materialActionTargetId;
     openSubjectSelectorModal('Copy to Subject', 'copy');
 }
@@ -4828,7 +4855,7 @@ function ssSetMode(m) {
     document.querySelectorAll('#ssSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
     _el('subjectSelectorTitle').textContent = mv ? 'Move to Subject' : 'Copy to Subject';
     _el('ssLabel').textContent = mv ? 'CHOOSE A SUBJECT' : 'CHOOSE SUBJECT(S)';
-    _el('ssInfoTxt').innerHTML = mv ? 'The file leaves <b>' + escHtml(_ssCurName) + '</b> and moves to the subject.' : 'The file stays in <b>' + escHtml(_ssCurName) + '</b>. A copy is added to each.';
+    _el('ssInfoTxt').innerHTML = mv ? (_ssMulti ? 'The files leave <b>' : 'The file leaves <b>') + escHtml(_ssCurName) + '</b> and moves to the subject.' : (_ssMulti ? 'The files stay in <b>' : 'The file stays in <b>') + escHtml(_ssCurName) + '</b>. A copy is added to each.';
     _el('subjectSelectorList').className = 'subject-selector-list ' + (mv ? 'mode-move' : 'mode-copy');
     document.querySelectorAll('#subjectSelectorList .subject-selector-item.selected').forEach(i => i.classList.remove('selected'));
     _ssUpdate();
@@ -4878,7 +4905,8 @@ function openSubjectSelectorModal(title, mode) {
         _loadImagesInBatches(imgPairs);
         _ssFillSub(list);
         ssSetMode(mode === 'copy' ? 'copy' : 'move');
-        _el('subjectSelectorSub').textContent = '1 file selected';
+        _el('subjectSelectorSub').textContent = _ssMulti ? _ssMulti.length + ' files selected' : '1 file selected';
+        if (_ssMulti) { _el('ssFileName').textContent = _ssMulti.length + ' files'; _el('ssFileMeta').textContent = 'Selected' + (_ssCurName ? ' in ' + _ssCurName : ''); }
         _el('subjectSelectorModal').classList.add('show');
         requestAnimationFrame(function() {
             list.querySelectorAll('.subject-selector-item').forEach(function(item, i) { item.style.animationDelay = Math.min(i * 10, 80) + 'ms'; item.classList.add('stagger-anim'); });
@@ -4893,6 +4921,7 @@ function closeSubjectSelectorModal() {
 function confirmSubjectSelector() {
     if (_subjectSelectorSelectedIds.size === 0 || _el('subjectSelectorConfirm').disabled) return;
     _el('subjectSelectorConfirm').disabled = true;
+    if (_ssMulti) { _ssMultiConfirm(); return; }
     if (_subjectSelectorMode === 'move')      confirmMoveMaterial();
     else if (_subjectSelectorMode === 'copy') confirmCopyMaterial();
 }
@@ -4967,7 +4996,19 @@ function toggleHeaderEditMenu(e) {
     const removeBtn = _el('homeRemoveIconBtn');
     if (removeBtn) removeBtn.style.display = hasCustomImg ? '' : 'none';
     popup.classList.add('open');
-    _positionPopupNearButton(btn, menu);
+    _anchorMenuToPencil(btn, menu);
+}
+function _anchorMenuToPencil(btn, menu) {
+    if (!btn || !menu) return;
+    menu.style.visibility = 'hidden'; menu.style.display = 'block';
+    const r = btn.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+    const ic = menu.querySelector('.se-head-ic');
+    if (ic) { ic.style.width = Math.round(r.width) + 'px'; ic.style.height = Math.round(r.height) + 'px'; }
+    const w = menu.offsetWidth, h = menu.offsetHeight;
+    let left = r.right + 8 - w, top = r.top - 6;
+    if (ic) { left = (r.left + r.width / 2) - (ic.offsetLeft + ic.offsetWidth / 2); top = (r.top + r.height / 2) - (ic.offsetTop + ic.offsetHeight / 2); }
+    left = Math.max(8, Math.min(left, vw - w - 8)); top = Math.max(0, Math.min(top, vh - h - 8));
+    menu.style.left = left + 'px'; menu.style.top = top + 'px'; menu.style.right = 'auto'; menu.style.visibility = '';
 }
 function closeHeaderEditMenu() { const p = _el('headerEditPopup'); if (p) p.classList.remove('open'); }
 
@@ -6019,6 +6060,40 @@ function _updateContentSelectLabel() {
         if (a) a.textContent = all && n >= all ? 'Clear' : 'Select all';
     } catch (e) {}
 }
+let _ssMulti = null;
+function contentSelectMoveCopy() {
+    if (_notMain()) return;
+    const ids = [..._contentSelectedIds];
+    if (!ids.length) return;
+    exitContentSelectMode();
+    _ssMulti = ids.length > 1 ? ids : null;
+    _copyingMaterialId = null; movingMaterialId = ids[0];
+    openSubjectSelectorModal('Move to Subject', 'move');
+}
+function _ssMultiConfirm() {
+    const ids = _ssMulti.slice(), targets = [..._subjectSelectorSelectedIds], mv = _subjectSelectorMode === 'move';
+    const done = () => { _ssMulti = null; movingMaterialId = null; _copyingMaterialId = null; closeSubjectSelectorModal(); _contentChanged(); };
+    const items = []; let left = ids.length;
+    const go = () => {
+        if (!items.length) { done(); return; }
+        if (mv) {
+            const tx = db.transaction(['content'], 'readwrite'), st = tx.objectStore('content');
+            items.forEach(it => { it.subjectId = targets[0]; st.put(it); });
+            tx.oncomplete = done; return;
+        }
+        let t = targets.length;
+        targets.forEach(sid => {
+            db.transaction(['content'], 'readonly').objectStore('content').index('subjectId').getAll(IDBKeyRange.only(sid)).onsuccess = ev => {
+                const ex = ev.target.result; let o = ex.length ? Math.max(...ex.map(i => i.order || 0)) + 1 : 0;
+                const wtx = db.transaction(['content'], 'readwrite'), st = wtx.objectStore('content');
+                items.forEach(it => st.add({ subjectId: sid, type: it.type, content: it.content, name: it.name, order: o++, createdAt: new Date().toISOString() }));
+                wtx.oncomplete = () => { if (--t === 0) done(); };
+            };
+        });
+    };
+    const rs = db.transaction(['content'], 'readonly').objectStore('content');
+    ids.forEach(id => { rs.get(id).onsuccess = e => { if (e.target.result) items.push(e.target.result); if (--left === 0) go(); }; });
+}
 function contentSelectAll() {
     const ws = [...document.querySelectorAll('#contentItems .content-item-wrapper')];
     const ids = ws.map(w => parseInt(w.getAttribute('data-id'))).filter(Boolean);
@@ -6920,6 +6995,36 @@ body:has(.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-m
 #subjectEditPopupMenu .am-tg.on::after{transform:translateX(18px);background:#111}
 #subjectEditPopupMenu .se-edit-details .se-chev{margin-left:auto}
 #subjectEditPopupMenu{width:252px!important}
+
+/* ===== update 66 ===== */
+:root{--danger:#ff6961}
+/* Home pencil menu: same head as the subject menu, no caret, rises from the pencil */
+#headerEditPopupMenu{width:227px!important;padding:5px 13px!important}
+#headerEditPopupMenu::before{display:none!important}
+#headerEditPopupMenu .se-head{display:flex;align-items:center;justify-content:space-between;padding:5px 0 7px;margin-bottom:2px;border-bottom:1px solid #2c2c2f;color:#8e8e93;font-size:.86rem}
+#headerEditPopupMenu .se-head-ic{width:30px;height:30px;border-radius:50%;background:#2a2a2d;display:flex;align-items:center;justify-content:center;color:#f2f2f4}
+#headerEditPopupMenu .se-head-ic svg{width:15px;height:15px}
+body:has(.header-edit-popup.open) #headerPencilBtn{visibility:hidden}
+/* menu inside a subject: about 10% smaller */
+#subjectEditPopupMenu{width:227px!important;padding:5px 12px!important}
+#subjectEditPopupMenu .subject-edit-popup-item{padding:8px 0!important;gap:11px!important}
+#subjectEditPopupMenu .subject-edit-popup-item,#subjectEditPopupMenu{font-size:.86rem}
+#subjectEditPopupMenu .subject-edit-popup-item>svg{width:14px!important;height:14px!important;padding:6px!important}
+#subjectEditPopupMenu small{font-size:.66rem!important;margin-top:1px!important}
+#subjectEditPopupMenu .se-head{padding:5px 0 7px;font-size:.84rem}
+#subjectEditPopupMenu .se-head-ic{width:27px;height:27px}
+#subjectEditPopupMenu .am-tg{width:40px!important;min-width:40px;height:24px!important}
+#subjectEditPopupMenu .am-tg::after{width:18px;height:18px}
+#subjectEditPopupMenu .am-tg.on::after{transform:translateX(16px)}
+/* the three admin sheets keep one steady size, like Move / Copy */
+#cloudAdminTrash .home-select-sheet,#cloudAdminSheet .home-select-sheet,#cloudAdminNotifs .home-select-sheet{height:min(680px,90vh);max-height:90vh}
+#cloudAdminTrash .home-select-sheet-list,#cloudAdminSheet .home-select-sheet-list,#cloudAdminNotifs .home-select-sheet-list{flex:1 1 auto;min-height:0;overflow-y:auto}
+/* red and green that fit the dark design */
+.home-select-sheet-delete-btn{background:#2a2a2d!important;border:none!important;color:#ff6961!important;border-radius:14px!important;font-weight:700!important}
+.home-select-sheet-export-btn{border-radius:14px!important}
+.home-select-sheet-cancel-btn{background:transparent!important;border:1px solid #2c2c2f!important;color:#a1a1a6!important;border-radius:14px!important}
+#headerEditPopupMenu .destructive>svg,#contentSelectBar .delete>svg{background:#2a2a2d!important;color:#ff6961}
+#contentSelectBar .mc>svg{box-sizing:content-box!important;width:16px!important;height:16px!important;padding:7px;background:#2a2a2d;border-radius:50%}
 </style>
 </body>
 </html>

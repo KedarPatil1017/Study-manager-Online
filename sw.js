@@ -13,7 +13,7 @@
 //
 // Bump CACHE_VERSION whenever index.html (or anything in APP_SHELL) changes,
 // so returning visitors pick up the update instead of a stale cached copy.
-const CACHE_VERSION = 'online-65';
+const CACHE_VERSION = 'online-66';
 // Every GitHub Pages repository of one account shares this storage, so the name
 // carries this app's own address: copies in other repositories can't clear it.
 const SHELL_PREFIX = `sm-shell:${self.registration.scope}:`;
@@ -185,8 +185,10 @@ self.addEventListener('fetch', event => {
       const cache  = await caches.open(SHELL_CACHE);
       const cached = await cache.match(req, { ignoreSearch: true });
 
-      const networkFetch = fetch(req).then(res => {
-        if (res && res.ok) cache.put(req, res.clone());
+      // 'no-cache' = always revalidate with the server, so the page, cloud.js and admin-ui.js can never come from
+      // different versions (a mix of old and new files was one cause of a stuck black screen)
+      const networkFetch = fetch(req, { cache: 'no-cache' }).then(res => {
+        if (res && res.ok && !res.redirected) cache.put(req, res.clone());
         return res;
       }).catch(() => null);
 
