@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.71</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.73</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1209,21 +1209,14 @@
         <button id="viewerEditBtn" onclick="toggleViewerEditPopup(event)" style="pointer-events:all;width:42px;height:42px;border-radius:50%;background:rgba(20,20,20,0.55);background-image:linear-gradient(to bottom,rgba(255,255,255,0.08),rgba(255,255,255,0.02));backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,0.12);box-shadow:0 4px 20px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.08);color:#fff;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background 0.15s;"><i class="fas fa-pen"></i></button>
     </div>
     <div id="viewerEditPopupBackdrop" onclick="closeViewerEditPopup()" style="display:none;position:absolute;inset:0;z-index:15;"></div>
-    <div id="viewerEditPopup" style="display:none;position:absolute;top:calc(env(safe-area-inset-top,0px) + 62px);right:12px;z-index:20;background:#1e1e1e;border-radius:12px;overflow:hidden;min-width:170px;box-shadow:0 10px 40px rgba(0,0,0,0.65);border:1px solid #2a2a2a;will-change:transform,opacity;transition:opacity 0.2s ease,transform 0.2s ease;">
-        <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;background:none;width:100%;text-align:left;font-family:inherit;font-size:0.85rem;color:#e5e5e5;transition:background 0.15s;border-bottom:1px solid #2a2a2a;">
-            <i class="fas fa-upload" style="color:#e2e2e6;width:16px;text-align:center;font-size:0.82rem;flex-shrink:0;"></i> Replace Image
-            <input type="file" accept="image/*" style="display:none;" id="viewerReplaceInput" onchange="viewerReplaceImage(this)">
-        </label>
-        <button onclick="viewerShare()" style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;background:none;border:none;width:100%;text-align:left;font-family:inherit;font-size:0.85rem;color:#e5e5e5;transition:background 0.15s;border-bottom:1px solid #2a2a2a;">
-            <i class="fas fa-share" style="color:#e2e2e6;width:16px;text-align:center;font-size:0.82rem;flex-shrink:0;"></i> Share
-        </button>
-        <button onclick="viewerDownload()" style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;background:none;border:none;width:100%;text-align:left;font-family:inherit;font-size:0.85rem;color:#e5e5e5;transition:background 0.15s;border-bottom:1px solid #2a2a2a;">
-            <i class="fas fa-download" style="color:#e2e2e6;width:16px;text-align:center;font-size:0.82rem;flex-shrink:0;"></i> Download
-        </button>
-        <button onclick="viewerDelete()" style="display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;background:none;border:none;width:100%;text-align:left;font-family:inherit;font-size:0.85rem;color:#ef5350;transition:background 0.15s;">
-            <i class="fas fa-trash" style="color:#ef5350;width:16px;text-align:center;font-size:0.82rem;flex-shrink:0;"></i> Delete
-        </button>
-    </div>
+    <div id="viewerEditPopup" class="vmenu" style="display:none;">
+    <label class="vmenu-item" onclick="closeViewerEditPopup();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg><span>Replace Image<small>Change this picture</small></span>
+        <input type="file" accept="image/*" style="display:none;" id="viewerReplaceInput" onchange="viewerReplaceImage(this)">
+    </label>
+    <button class="vmenu-item" onclick="viewerShare()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 002 2h10a2 2 0 002-2v-5"/></svg><span>Share<small>Send through any app</small></span></button>
+    <button class="vmenu-item" onclick="viewerDownload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg><span>Download<small>Save to your phone</small></span></button>
+    <button class="vmenu-item vmenu-del" onclick="viewerDelete()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Delete<small>Remove this image</small></span></button>
+</div>
 </div>
 
 <!-- PDF Viewer overlay created dynamically by viewPDF() -->
@@ -2968,15 +2961,18 @@ function loadContent() {
             displayContent(items, 0, FIRST_ROWS);
             list.dataset.sig = '';
             const drawing = list.dataset.drawing;
-            _navAnim.done.then(() => {
-                if (sid !== currentSubjectId || list.dataset.drawing !== drawing) return;
-                displayContent(items, FIRST_ROWS);
-                list.dataset.sig = sig;
-            });
+            _navAnim.done.then(() => _drawRest(items, FIRST_ROWS, sid, list, drawing, sig));
             return;
         }
         list.dataset.sig = sig;
-        if (!same) { displayContent(items); return; }
+        if (!same) {
+            if (items.length > FIRST_ROWS * 3) {
+                displayContent(items, 0, FIRST_ROWS);
+                list.dataset.sig = '';
+                _drawRest(items, FIRST_ROWS, sid, list, list.dataset.drawing, sig);
+            } else displayContent(items);
+            return;
+        }
         list.style.display = 'flex';
         _el('emptyContentState').style.display = 'none';
         _fillContentThumbs(list, items);
@@ -3038,6 +3034,18 @@ function _fillContentThumbs(list, items) {
 }
 
 const FIRST_ROWS = 10; // about one screenful
+// the remaining rows are drawn a few at a time, one step per frame, so a subject with many files never freezes the screen
+function _drawRest(items, from, sid, list, drawing, sig) {
+    const step = 12;
+    const next = () => {
+        if (sid !== currentSubjectId || list.dataset.drawing !== drawing) return;
+        const to = Math.min(items.length, from + step);
+        displayContent(items, from, to);
+        from = to;
+        if (from < items.length) requestAnimationFrame(next); else list.dataset.sig = sig;
+    };
+    next();
+}
 function displayContent(items, start = 0, end = items.length) {
     const container = _el('contentItems');
     const empty     = _el('emptyContentState');
@@ -7077,6 +7085,17 @@ body:has(.header-edit-popup.open) #headerPencilBtn{visibility:hidden}
 /* ===== update 68: top subject cards no longer blink / paint late after navigating or scrolling ===== */
 /* every card is painted once onto its own layer, so scrolling or a re-render only moves it instead of redrawing and re-decoding the picture */
 .subject-image{backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#1c1c1e}
+
+
+/* ---- image viewer pop-up menu (update 73) ---- */
+#viewerEditPopup.vmenu{position:absolute!important;z-index:20!important;top:calc(env(safe-area-inset-top,0px) + 60px)!important;right:12px!important;width:232px;min-width:0!important;overflow:visible!important;background:#1c1c1e!important;border:1px solid #2c2c2f!important;border-radius:22px!important;padding:6px 10px;box-shadow:0 22px 54px rgba(0,0,0,.65)!important;transform-origin:top right}
+.vmenu .vmenu-item{display:flex;align-items:center;gap:12px;padding:9px 0;border:none;border-radius:0;background:none;color:#f2f2f4;text-align:left;width:100%;font-family:inherit;font-size:.92rem;line-height:1.15;font-weight:500;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+.vmenu .vmenu-item>svg{box-sizing:content-box;width:16px;height:16px;padding:7px;background:#2a2a2d;border-radius:50%;flex:none;color:#f2f2f4}
+.vmenu .vmenu-item span{display:block;flex:1;min-width:0}
+.vmenu .vmenu-item small{display:block;font-size:.72rem;color:#8e8e93;margin-top:2px;font-weight:400}
+.vmenu .vmenu-item:active{opacity:.7}
+.vmenu .vmenu-del{color:#ff6961;border-top:1px solid #2c2c2f;margin-top:4px;padding-top:12px}
+.vmenu .vmenu-del>svg{background:#3a1d1d;color:#ff6961}
 </style>
 </body>
 </html>
