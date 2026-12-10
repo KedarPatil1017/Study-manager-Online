@@ -429,7 +429,6 @@
   };
   CloudDB.isPrivate = sid => isPrivSubj(sid);
   CloudDB.sizeOf = id => ((meta.content.get(id) || {}).size) || 0;
-  CloudDB.countFor = sid => { let n = 0; content.forEach(c => { if (c.subjectId === sid) n++; }); return n; };
   // Main Admin: make a subject private (only the Main Admin sees it) or public again.
   // Its files move to a hidden folder with new names (old links stop working); the new names are saved in one step on the server.
   CloudDB.setPrivate = async (sid, on, progress) => {
