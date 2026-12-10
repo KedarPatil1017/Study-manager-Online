@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.76</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.79</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -996,7 +996,7 @@
         </div>
     </div>
     <script>try{if(localStorage.getItem('smHomeView')==='list')document.documentElement.classList.add('home-list')}catch(e){}</script>
-    <div id="viewRow"><span>All Subjects</span><div class="vseg" role="group" aria-label="View"><button type="button" id="viewTiles" aria-label="Tiles" onclick="setHomeView('tiles')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg></button><button type="button" id="viewList" aria-label="List" onclick="setHomeView('list')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.8" cy="7" r="1" fill="currentColor"/><circle cx="4.8" cy="12" r="1" fill="currentColor"/><circle cx="4.8" cy="17" r="1" fill="currentColor"/></svg></button></div></div>
+    <div id="viewRow"><span class="vpill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>All Subjects</span><div class="vseg" role="group" aria-label="View"><button type="button" id="viewTiles" aria-label="Tiles" onclick="setHomeView('tiles')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg></button><button type="button" id="viewList" aria-label="List" onclick="setHomeView('list')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.8" cy="7" r="1" fill="currentColor"/><circle cx="4.8" cy="12" r="1" fill="currentColor"/><circle cx="4.8" cy="17" r="1" fill="currentColor"/></svg></button></div></div>
     <div class="content">
         <div id="launchSkeleton" aria-hidden="true"><div></div><div></div><div></div><div></div><div></div><div></div></div>
         <div class="subjects-grid" id="subjectsGrid"></div>
@@ -7217,6 +7217,25 @@ html.home-list .subject-card.long-pressed .subject-info{opacity:.22}
   html.home-list .subject-card.is-locked.is-private::after{left:46px}
   html.home-list .subject-actions{right:14px}
 }
+
+
+/* ---- update 77: All Subjects pill + switch ---- */
+#viewRow{margin:0 16px;padding:2px 0 12px;border-bottom:none;align-items:center}
+#viewRow>span.vpill{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px 0 12px;border-radius:19px;background:#e5e5ea;color:#000;font-size:.88rem;font-weight:700;letter-spacing:0}
+#viewRow>span.vpill svg{width:17px;height:17px;flex:none}
+.vseg{height:38px;border-radius:19px;padding:3px;gap:2px;align-items:stretch}
+.vseg button{width:42px;height:auto;border-radius:16px}
+.vseg button svg{width:18px;height:18px}
+@media (min-width:1024px) and (pointer:fine){#viewRow{margin:0 16px;padding:4px 0 14px}}
+
+/* ---- update 78: hold menu replaces the text instead of covering it ---- */
+html.home-list .subject-card.long-pressed .subject-info{opacity:0}
+html.home-list .subject-actions,html.home-list .subject-actions.am-4{right:auto;left:76px}
+@media (min-width:1024px) and (pointer:fine){html.home-list .subject-actions,html.home-list .subject-actions.am-4{left:110px;right:auto}}
+
+/* ---- update 79: hold menu on the right ---- */
+html.home-list .subject-actions,html.home-list .subject-actions.am-4{left:auto;right:8px}
+@media (min-width:1024px) and (pointer:fine){html.home-list .subject-actions,html.home-list .subject-actions.am-4{left:auto;right:14px}}
 </style>
 </body>
 </html>
