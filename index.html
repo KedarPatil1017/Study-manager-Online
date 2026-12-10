@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.80</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.81</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -2670,14 +2670,7 @@ function editCurrentSubject() {
         const btns = document.querySelectorAll('#detailHeroImageWrap .detail-overlay-btn');
         const btn  = btns[btns.length - 1];
         if (btn) {
-            const rect = btn.getBoundingClientRect();
-            const menuW = 252;
-            let left = Math.max(8, rect.right + 8 - menuW);
-            if (left + menuW > window.innerWidth - 8) left = window.innerWidth - menuW - 8;
-            let top = Math.max(8, rect.top - 6);
-            menu.style.left  = left + 'px';
-            menu.style.top   = top + 'px';
-            menu.style.right = 'auto';
+            _anchorMenuToPencil(btn, menu);
         } else {
             menu.style.right = '16px'; menu.style.top = '80px'; menu.style.left = 'auto';
         }
@@ -3068,7 +3061,7 @@ function displayContent(items, start = 0, end = items.length) {
 
         if (item.type === 'image') {
             const name = item.name || 'Image';
-            wrapper.innerHTML = `
+            wrapper.innerHTML = _lazyPanel(item.id, `
             <div class="content-item">
                 <div class="content-item-thumb" onclick="viewImageById(${item.id})" style="border-radius:8px;overflow:hidden;flex-shrink:0;"><img alt="${escAttr(name)}"></div>
                 <div class="content-item-info" onclick="viewImageById(${item.id})">
@@ -3098,11 +3091,11 @@ function displayContent(items, start = 0, end = items.length) {
                         <button class="ep-cancel-btn" onclick="hidePanelRename(${item.id})">Cancel</button>
                     </div>
                 </div>
-            </div>`;
+            </div>`);
 
         } else if (item.type === 'pdf') {
             const name = item.name || 'PDF';
-            wrapper.innerHTML = `
+            wrapper.innerHTML = _lazyPanel(item.id, `
             <div class="content-item">
                 <div class="content-item-thumb pdf-thumb-wrap-${item.id}" onclick="viewPDF(${item.id})" style="background:#1a1a1a;border-radius:8px;display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex-shrink:0;overflow:hidden;position:relative;contain:strict;"></div>
                 <div class="content-item-info" onclick="viewPDF(${item.id})">
@@ -3132,7 +3125,7 @@ function displayContent(items, start = 0, end = items.length) {
                         <button class="ep-cancel-btn" onclick="hidePanelRename(${item.id})">Cancel</button>
                     </div>
                 </div>
-            </div>`;
+            </div>`);
         }
 
         frag.appendChild(wrapper);
@@ -3438,9 +3431,60 @@ function _resetAllActionBtns() {
         });
     });
 }
+// ---- cheap replacement for :has() rules (they made every list draw recalculate styles twice as long) ----
+(function () {
+    const LOCK = '.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-material-modal.show,.rename-popup-overlay.show,.home-select-modal.show,.reorder-modal.show,.subject-edit-popup.open,.header-edit-popup.open,.mat-edit-popup.open,.material-action-popup.open,.side-drawer.open';
+    const POP = '.modal,.confirm-dialog,.subject-selector-modal,.rename-material-modal,.rename-popup-overlay,.home-select-modal,.reorder-modal,.subject-edit-popup,.header-edit-popup,.mat-edit-popup,.material-action-popup,.side-drawer';
+    const PANEL = '.edit-action-panel,.mat-edit-panel', HOLD = '.content-item-wrapper,.material-item-wrapper,.material-item';
+    let dirty = false;
+    function sync() {
+        dirty = false;
+        document.documentElement.classList.toggle('sm-lock', !!document.querySelector(LOCK));
+        document.body.classList.toggle('hp-open', !!document.querySelector('.header-edit-popup.open'));
+        document.body.classList.toggle('se-open', !!document.querySelector('.subject-edit-popup.open'));
+    }
+    function panel(t) {
+        const open = t.classList.contains('open');
+        for (let a = t.parentElement; a && a !== document.body; a = a.parentElement) if (a.matches(HOLD)) a.classList.toggle('xp-open', open);
+    }
+    function start() {
+        if (!document.body) return;
+        new MutationObserver(list => {
+            for (const m of list) {
+                if (m.type === 'attributes') {
+                    const t = m.target;
+                    if (t.matches(PANEL)) panel(t);
+                    else if (!dirty && t.matches(POP)) dirty = true;
+                } else if (!dirty) {
+                    for (const n of m.addedNodes) if (n.nodeType === 1 && n.matches(POP)) { dirty = true; break; }
+                    if (!dirty) for (const n of m.removedNodes) if (n.nodeType === 1 && n.matches(POP)) { dirty = true; break; }
+                }
+            }
+            if (dirty) sync();
+        }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+        sync();
+    }
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();
+// the edit panel of a row is only text until the row's Edit button is pressed
+const _epStash = new Map();
+function _lazyPanel(id, html) {
+    const tag = '<div class="edit-action-panel" id="editPanel_' + id + '">';
+    const i = html.indexOf(tag), j = html.lastIndexOf('</div>');
+    if (i < 0 || j < i) return html;
+    _epStash.set(id, html.slice(i + tag.length, j));
+    return html.slice(0, i) + '<div class="edit-action-panel" id="editPanel_' + id + '" data-lazy="1"></div>';
+}
+function _fillPanel(panel, id) {
+    if (panel && panel.getAttribute('data-lazy')) {
+        panel.innerHTML = _epStash.get(id) || '';
+        panel.removeAttribute('data-lazy');
+    }
+}
 function toggleEditPanel(id) {
     const panel  = _el(`editPanel_${id}`);
     if (!panel) return;
+    _fillPanel(panel, id);
     const isOpen = panel.classList.contains('open');
     document.querySelectorAll('.edit-action-panel.open').forEach(p => p.classList.remove('open'));
     document.querySelectorAll('.edit-panel-rename-row.show').forEach(r => r.classList.remove('show'));
@@ -6916,8 +6960,7 @@ html.not-main button[onclick*="openMoveMaterialModal"],html.not-main button[oncl
 #contentSelectBar .delete{padding-top:10px!important;margin-top:3px!important}
 
 /* ---- no scrolling the page behind an open menu ---- */
-html:has(.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-material-modal.show,.rename-popup-overlay.show,.home-select-modal.show,.reorder-modal.show,.subject-edit-popup.open,.header-edit-popup.open,.mat-edit-popup.open,.material-action-popup.open,.side-drawer.open),
-body:has(.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-material-modal.show,.rename-popup-overlay.show,.home-select-modal.show,.reorder-modal.show,.subject-edit-popup.open,.header-edit-popup.open,.mat-edit-popup.open,.material-action-popup.open,.side-drawer.open){overflow:hidden!important}
+html.sm-lock,html.sm-lock body{overflow:hidden!important}
 .modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-material-modal.show,.rename-popup-overlay.show,.home-select-modal.show,.reorder-modal.show{overscroll-behavior:contain;touch-action:none}
 .modal.show *,.subject-selector-modal.show *,.home-select-modal.show *,.reorder-modal.show *,.rename-material-modal.show *,.confirm-dialog.show *{touch-action:pan-y}
 }
@@ -7029,8 +7072,8 @@ body:has(.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-m
 .mat-edit-panel .edit-panel-btn>svg,.edit-action-panel .edit-panel-btn>svg{box-sizing:content-box;width:14px;height:14px;padding:7px;background:#2a2a2d;border-radius:50%;flex:none}
 .mat-edit-panel .se-chev{width:15px!important;height:15px!important;padding:0!important;background:none!important;margin-left:auto;color:#8e8e93}
 .edit-action-panel .edit-panel-rename-row{padding-bottom:8px}
-.content-item-wrapper:has(.edit-action-panel.open),.material-item-wrapper:has(.mat-edit-panel.open),.material-item:has(.mat-edit-panel.open){border-bottom-color:transparent!important}
-.content-item-wrapper:has(.edit-action-panel.open) .content-item,.content-item-wrapper:has(.edit-action-panel.open)>.content-item{border-bottom-color:transparent!important;border-bottom:none!important}
+.content-item-wrapper.xp-open,.material-item-wrapper.xp-open,.material-item.xp-open{border-bottom-color:transparent!important}
+.content-item-wrapper.xp-open .content-item,.content-item-wrapper.xp-open>.content-item{border-bottom-color:transparent!important;border-bottom:none!important}
 .side-drawer,.side-drawer .drawer-menu{scrollbar-width:none;-ms-overflow-style:none}
 .side-drawer::-webkit-scrollbar,.side-drawer .drawer-menu::-webkit-scrollbar{display:none;width:0;height:0}
 #subjectEditPopupMenu .am-tg{display:block!important;flex:none!important;width:44px!important;height:26px!important;min-width:44px;border-radius:13px;background:#3a3a3e;position:relative;font-size:0;margin:0 0 0 auto}
@@ -7048,7 +7091,8 @@ body:has(.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-m
 #headerEditPopupMenu .se-head{display:flex;align-items:center;justify-content:space-between;padding:5px 0 7px;margin-bottom:2px;border-bottom:1px solid #2c2c2f;color:#8e8e93;font-size:.86rem}
 #headerEditPopupMenu .se-head-ic{width:30px;height:30px;border-radius:50%;background:#2a2a2d;display:flex;align-items:center;justify-content:center;color:#f2f2f4}
 #headerEditPopupMenu .se-head-ic svg{width:15px;height:15px}
-body:has(.header-edit-popup.open) #headerPencilBtn{visibility:hidden}
+body.hp-open #headerPencilBtn{visibility:hidden}
+body.se-open #detailHeroImageWrap .detail-overlay-btn[title="Edit subject"]{visibility:hidden}
 /* menu inside a subject: about 10% smaller */
 #subjectEditPopupMenu{width:227px!important;padding:5px 12px!important}
 #subjectEditPopupMenu .subject-edit-popup-item{padding:8px 0!important;gap:11px!important}
@@ -7071,7 +7115,7 @@ body:has(.header-edit-popup.open) #headerPencilBtn{visibility:hidden}
 #contentSelectBar .mc>svg{box-sizing:content-box!important;width:16px!important;height:16px!important;padding:7px;background:#2a2a2d;border-radius:50%}
 
 /* ===== update 67: no white flash when the 3-dot menu opens (desktop) ===== */
-.content-item-wrapper:has(.edit-action-panel.open) .content-item,.content-item-wrapper:has(.edit-action-panel.open)>.content-item{border-bottom:1px solid transparent!important}
+.content-item-wrapper.xp-open .content-item,.content-item-wrapper.xp-open>.content-item{border-bottom:1px solid transparent!important}
 .material-action-btn,.content-action-btn{outline:none!important;-webkit-tap-highlight-color:transparent}
 .material-action-btn:focus,.material-action-btn:focus-visible{outline:none!important;box-shadow:none!important;background:transparent!important}
 .mat-edit-panel,.edit-action-panel{animation:none!important;transition:none!important}
@@ -7103,6 +7147,20 @@ body:has(.header-edit-popup.open) #headerPencilBtn{visibility:hidden}
 .vmenu .vmenu-item>svg{width:14px;height:14px;padding:6px}
 .vmenu .vmenu-item small{font-size:.65rem}
 .vmenu .vmenu-del{padding-top:10px}
+
+
+/* ---- update 81: select menu about 13% smaller ---- */
+#contentSelectBar{width:228px!important;padding:7px 11px 9px!important;border-radius:20px!important}
+#contentSelectBar .cs-head{padding:3px 0 8px}
+#contentSelectBar .cs-head b{font-size:.86rem}
+#contentSelectBar .cs-head small{font-size:.64rem!important}
+#contentSelectBar .cs-all{font-size:.8rem;padding:5px 0 5px 8px}
+#contentSelectBar .content-select-action-btn:not(.cs-cancel){gap:10px!important;padding:7px 0!important;font-size:.8rem!important}
+#contentSelectBar .content-select-action-btn>svg,#contentSelectBar .mc>svg{width:14px!important;height:14px!important;padding:6px!important}
+#contentSelectBar small{font-size:.63rem!important;margin-top:1px}
+#contentSelectBar .delete{padding-top:10px!important;margin-top:3px!important}
+#contentSelectBar .cs-cancel{height:40px;font-size:.83rem!important;border-radius:12px!important;margin-top:6px}
+#subjectEditPopupMenu .se-head-ic{margin-right:-9px}
 </style>
 </body>
 </html>
