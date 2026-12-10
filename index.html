@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.73</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.75</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -995,6 +995,8 @@
             <button class="search-clear-btn" id="searchClearBtn" onclick="clearSearchBar()" tabindex="-1"><i class="fas fa-times"></i></button>
         </div>
     </div>
+    <script>try{if(localStorage.getItem('smHomeView')==='list')document.documentElement.classList.add('home-list')}catch(e){}</script>
+    <div id="viewRow"><span>All Subjects</span><div class="vseg" role="group" aria-label="View"><button type="button" id="viewTiles" aria-label="Tiles" onclick="setHomeView('tiles')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg></button><button type="button" id="viewList" aria-label="List" onclick="setHomeView('list')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7h11M9 12h11M9 17h11"/><circle cx="4.8" cy="7" r="1" fill="currentColor"/><circle cx="4.8" cy="12" r="1" fill="currentColor"/><circle cx="4.8" cy="17" r="1" fill="currentColor"/></svg></button></div></div>
     <div class="content">
         <div id="launchSkeleton" aria-hidden="true"><div></div><div></div><div></div><div></div><div></div><div></div></div>
         <div class="subjects-grid" id="subjectsGrid"></div>
@@ -2123,7 +2125,7 @@ function displaySubjects(subjects, searchQuery) {
                 <button class="action-icon delete" data-testid="delete-subject-${s.id}"><i class="fas fa-trash"></i></button>
             </div>
             <img class="subject-image" alt="${escAttr(s.title)}">
-            <div class="subject-info"><div class="subject-title">${escHtml(s.title)}</div><div class="subject-subtitle">${escHtml(s.subtitle || s.title)}</div></div>`;
+            <div class="subject-info"><div class="subject-title">${escHtml(s.title)}</div><div class="subject-subtitle">${escHtml(s.subtitle || s.title)}</div><div class="subject-meta"></div></div>`;
 
         const handle = card.querySelector('.drag-handle-card');
         _setCardImage(card.querySelector('.subject-image'), s);
@@ -2201,6 +2203,52 @@ function displaySubjects(subjects, searchQuery) {
     }, 16);
 }
 
+// ---- Home view: Tiles or List (remembered on this device) ----
+function _homeView() { try { return localStorage.getItem('smHomeView') === 'list' ? 'list' : 'tiles'; } catch (e) { return 'tiles'; } }
+function _applyHomeView() {
+    const list = _homeView() === 'list';
+    document.documentElement.classList.toggle('home-list', list);
+    const t = document.getElementById('viewTiles'), l = document.getElementById('viewList');
+    if (t) { t.classList.toggle('on', !list); t.setAttribute('aria-pressed', String(!list)); }
+    if (l) { l.classList.toggle('on', list); l.setAttribute('aria-pressed', String(list)); }
+    if (list) _fillListMeta();
+}
+function setHomeView(v) {
+    if (_homeView() === v) return;
+    try { localStorage.setItem('smHomeView', v); } catch (e) {}
+    document.querySelectorAll('.subject-card.long-pressed').forEach(c => c.classList.remove('long-pressed'));
+    _applyHomeView();
+}
+// category and file count shown under each title in the list (hidden in Tiles)
+function _fillListMeta() {
+    const grid = _el('subjectsGrid'); if (!grid || !_subjectsCache) return;
+    const byId = new Map(_subjectsCache.map(s => [s.id, s]));
+    grid.querySelectorAll('.subject-card').forEach(card => {
+        const el = card.querySelector('.subject-meta'); if (!el) return;
+        const id = parseInt(card.getAttribute('data-subject-id'), 10), s = byId.get(id); if (!s) return;
+        const cat = String((s.categoryInfo !== undefined ? s.categoryInfo : '') || '').trim();
+        let n = 0; try { n = window.CloudDB && CloudDB.countFor ? CloudDB.countFor(id) : 0; } catch (e) {}
+        const key = cat + '|' + n;
+        if (el._k === key) return;
+        el._k = key;
+        el.innerHTML = (cat && cat !== s.title ? '<em>' + escHtml(cat) + '</em>' : '') + '<span>' + (n === 0 ? 'No files' : n + (n === 1 ? ' file' : ' files')) + '</span>';
+    });
+}
+(function () {
+    const orig = displaySubjects;
+    displaySubjects = function () {
+        const r = orig.apply(this, arguments);
+        try {
+            const sc = document.querySelector('#homeView .search-container'), vr = document.getElementById('viewRow');
+            if (sc && vr) vr.style.display = sc.style.display === 'none' ? 'none' : '';
+            if (_homeView() === 'list') _fillListMeta();
+        } catch (e) {}
+        return r;
+    };
+    setInterval(() => { if (!document.hidden && _homeView() === 'list') { try { _fillListMeta(); } catch (e) {} } }, 4000);
+    document.addEventListener('DOMContentLoaded', _applyHomeView);
+    if (document.readyState !== 'loading') _applyHomeView();
+})();
 function saveSubjectsOrder() {
     if (typeof Storage === 'undefined') return;
     if (_el('searchBar').value.trim()) return; // filtered grid: saving would lose hidden subjects' positions
@@ -3033,10 +3081,10 @@ function _fillContentThumbs(list, items) {
     });
 }
 
-const FIRST_ROWS = 10; // about one screenful
+const FIRST_ROWS = 8; // about one screenful
 // the remaining rows are drawn a few at a time, one step per frame, so a subject with many files never freezes the screen
 function _drawRest(items, from, sid, list, drawing, sig) {
-    const step = 12;
+    const step = 5;
     const next = () => {
         if (sid !== currentSubjectId || list.dataset.drawing !== drawing) return;
         const to = Math.min(items.length, from + step);
@@ -3044,7 +3092,7 @@ function _drawRest(items, from, sid, list, drawing, sig) {
         from = to;
         if (from < items.length) requestAnimationFrame(next); else list.dataset.sig = sig;
     };
-    next();
+    requestAnimationFrame(next); // the first step waits one frame so it never shares a frame with the end of the slide
 }
 function displayContent(items, start = 0, end = items.length) {
     const container = _el('contentItems');
@@ -7096,6 +7144,45 @@ body:has(.header-edit-popup.open) #headerPencilBtn{visibility:hidden}
 .vmenu .vmenu-item:active{opacity:.7}
 .vmenu .vmenu-del{color:#ff6961;border-top:1px solid #2c2c2f;margin-top:4px;padding-top:12px}
 .vmenu .vmenu-del>svg{background:#3a1d1d;color:#ff6961}
+
+/* update 74: image viewer menu about 10% smaller */
+#viewerEditPopup.vmenu{width:209px!important;padding:5px 9px!important;border-radius:20px!important}
+.vmenu .vmenu-item{gap:11px;padding:8px 0;font-size:.83rem}
+.vmenu .vmenu-item>svg{width:14px;height:14px;padding:6px}
+.vmenu .vmenu-item small{font-size:.65rem}
+.vmenu .vmenu-del{padding-top:10px}
+
+/* ---- Home: Tiles / List switch (update 75). Tiles are untouched: every list rule below only applies under html.home-list ---- */
+#viewRow{display:flex;align-items:center;justify-content:space-between;padding:0 16px 8px}
+#viewRow>span{font-size:.82rem;color:#8e8e93;font-weight:600}
+.vseg{display:flex;background:#1c1c1e;border:1px solid #3a3a3d;border-radius:13px;padding:2px;gap:2px}
+.vseg button{width:38px;height:28px;border:none;border-radius:11px;background:none;color:#8e8e93;display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;padding:0}
+.vseg button svg{width:17px;height:17px}
+.vseg button.on{background:#e5e5ea;color:#000}
+.subject-meta{display:none}
+html.home-list #subjectsGrid{grid-template-columns:1fr!important;gap:0!important;max-width:860px;margin-left:auto;margin-right:auto}
+html.home-list .subject-card{display:flex;align-items:center;gap:14px;background:transparent;border-radius:0;padding:10px 0;border-bottom:1px solid #1f1f22}
+html.home-list .subject-card:active{transform:none!important;background:#0f0f10}
+html.home-list .subject-card.drag-lift{background:#1c1c1e;border-radius:14px;padding-left:8px;padding-right:8px}
+html.home-list .subject-image{width:62px!important;height:62px!important;border-radius:14px;flex:none}
+html.home-list .subject-info{flex:1;min-width:0;padding:0 22px 0 0;position:relative}
+html.home-list .subject-title{font-size:1rem;margin-bottom:2px}
+html.home-list .subject-subtitle{font-size:.8rem}
+html.home-list .subject-meta{display:flex;align-items:center;gap:8px;margin-top:5px}
+html.home-list .subject-meta em{font-style:normal;font-size:.68rem;font-weight:700;background:#2a2a2d;color:#f2f2f4;border-radius:10px;padding:2px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+html.home-list .subject-meta span{font-size:.72rem;color:#8e8e93;white-space:nowrap}
+html.home-list .subject-info::after{content:"";position:absolute;right:2px;top:50%;width:16px;height:16px;margin-top:-8px;background:#8e8e93;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") center/contain no-repeat}
+html.home-list .subject-card.long-pressed .subject-info::after{opacity:0}
+html.home-list .subject-actions{top:50%;right:0;transform:translateY(-50%);padding:6px 2px 6px 34px;background:linear-gradient(to left,var(--bg-page,#000) 72%,transparent)}
+html.home-list .subject-actions .action-icon{width:40px;height:40px}
+html.home-list .subject-card.is-locked::before,html.home-list .subject-card.is-private::after{top:14px;left:6px;width:22px;height:22px;background-size:12px}
+html.home-list .subject-card.is-locked.is-private::after{left:32px}
+html.home-list #launchSkeleton{grid-template-columns:1fr;gap:10px}
+html.home-list #launchSkeleton>div{height:62px;border-radius:14px;background:#1c1c1e}
+html.home-list .subject-actions,html.home-list .subject-actions.am-4{flex-wrap:nowrap!important;max-width:none!important;justify-content:flex-end;gap:4px}
+html.home-list .subject-actions .action-icon{flex:none}
+html.home-list .subject-actions{z-index:4;padding-left:40px;background:linear-gradient(to left,var(--bg-page,#000) 88%,transparent)}
+html.home-list .subject-actions .action-icon{width:38px;height:38px}
 </style>
 </body>
 </html>
