@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.81</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.82</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -7161,6 +7161,15 @@ body.se-open #detailHeroImageWrap .detail-overlay-btn[title="Edit subject"]{visi
 #contentSelectBar .delete{padding-top:10px!important;margin-top:3px!important}
 #contentSelectBar .cs-cancel{height:40px;font-size:.83rem!important;border-radius:12px!important;margin-top:6px}
 #subjectEditPopupMenu .se-head-ic{margin-right:-9px}
+/* ---- update 82: subject pencil menu same size as the viewer menu, tighter header ---- */
+#subjectEditPopupMenu{width:209px!important;padding:4px 9px 5px!important;border-radius:20px!important}
+#subjectEditPopupMenu .subject-edit-popup-item{gap:11px!important;padding:8px 0!important;font-size:.83rem!important}
+#subjectEditPopupMenu .subject-edit-popup-item>svg{width:14px!important;height:14px!important;padding:6px!important}
+#subjectEditPopupMenu small{font-size:.65rem!important}
+#subjectEditPopupMenu .se-head{padding:0 0 5px!important;margin:0 0 1px!important;font-size:.8rem;min-height:0}
+#subjectEditPopupMenu .se-head-ic{width:26px!important;height:26px!important;margin:0 -4px 0 0!important}
+#subjectEditPopupMenu .se-head-ic svg{width:13px;height:13px}
+#subjectEditPopupMenu .am-priv-item{margin-top:3px!important;padding-top:9px!important}
 </style>
 </body>
 </html>
