@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.85</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.86</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1381,6 +1381,8 @@
         <div class="se-grab"></div><div class="se-head"><div class="se-hl"><span class="se-ey">Edit subject</span><span class="se-nm" id="seHeadName"></span></div><button type="button" class="se-head-ic" onclick="closeSubjectEditPopup()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <button class="subject-edit-popup-item se-select" onclick="enterContentSelectFromPopup()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.5"/></svg><span>Select files<small>Share, download or delete several</small></span></button>
         <button class="subject-edit-popup-item se-edit-details" onclick="closeSubjectEditPopup();openEditSubjectSheet()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Edit details<small>Name, subtitle, info, image</small></span><svg class="se-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+        <div class="se-foot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Changes apply to this subject only.</span></div>
+        <div class="se-foot se-foot2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 01-.6-8.96A6 6 0 0118 10.5 3.8 3.8 0 0117.5 18z"/></svg><span>Saved and synced to the library.</span></div>
         <button class="subject-edit-popup-item" onclick="toggleSubjectEditInline('title')"><i class="fas fa-font"></i> Rename Title</button>
         <div class="subject-edit-inline-row" id="seInlineTitle">
             <input class="subject-edit-inline-input" id="seInputTitle" placeholder="Enter title…"
@@ -7228,6 +7230,31 @@ body.se-open #detailHeroImageWrap .detail-overlay-btn[title="Edit subject"]{visi
 #subjectEditPopupMenu .subject-edit-popup-item span{font-size:1.08rem!important;font-weight:600!important;color:#f2f2f4}
 #subjectEditPopupMenu small{font-size:.84rem!important;color:#9a9aa0!important;margin-top:2px!important}
 @media (min-width:700px){#subjectEditPopupMenu{width:400px!important;padding:14px 16px 16px!important}}
+/* ---- update 86: pencil sheet = two tiles + wide Private card + footer notes ---- */
+#subjectEditPopupMenu{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;align-content:start;padding:10px 16px calc(18px + env(safe-area-inset-bottom))!important}
+#subjectEditPopupMenu .se-grab{grid-column:1/-1;margin-bottom:2px}
+#subjectEditPopupMenu .se-head{grid-column:1/-1;padding:6px 2px 4px!important}
+#subjectEditPopupMenu .se-nm{font-size:0!important;line-height:0}
+#subjectEditPopupMenu .se-nm::before{content:"of ";font-size:.95rem;font-weight:400;color:#a1a1a6;line-height:1.3}
+#subjectEditPopupMenu .se-ey{order:0;font-size:1.6rem!important;font-weight:800!important;letter-spacing:-.5px!important;text-transform:none!important;color:#f2f2f4!important}
+#subjectEditPopupMenu .se-hl{flex-direction:column}
+#subjectEditPopupMenu .se-nm{margin-top:3px}
+#subjectEditPopupMenu .se-nm{display:block}
+#subjectEditPopupMenu .subject-edit-popup-item.se-select,#subjectEditPopupMenu .subject-edit-popup-item.se-edit-details{flex-direction:column!important;align-items:flex-start!important;justify-content:space-between!important;min-height:150px;background:#1c1c1e!important;border:1px solid #2c2c2f!important;border-radius:24px!important;padding:14px!important;gap:22px!important;text-align:left}
+#subjectEditPopupMenu .se-chev{display:none!important}
+#subjectEditPopupMenu .se-select>svg:first-child,#subjectEditPopupMenu .se-edit-details>svg:first-child{width:24px!important;height:24px!important;padding:13px!important;border-radius:17px!important;background:#2a2a2d!important;box-sizing:content-box}
+#subjectEditPopupMenu .se-select>span,#subjectEditPopupMenu .se-edit-details>span{display:block;font-size:1.04rem!important;font-weight:700!important}
+#subjectEditPopupMenu .se-select small,#subjectEditPopupMenu .se-edit-details small{display:block;font-size:.8rem!important;line-height:1.35;margin-top:3px!important}
+#subjectEditPopupMenu .subject-edit-popup-item.se-f,#subjectEditPopupMenu .subject-edit-popup-item.se-l{border-radius:24px!important}
+#subjectEditPopupMenu .subject-edit-popup-item::before{display:none!important}
+#subjectEditPopupMenu .am-priv-item{grid-column:1/-1;order:4;background:#1c1c1e!important;border:1px solid #2c2c2f!important;border-radius:24px!important;padding:12px 14px!important;gap:14px!important}
+#subjectEditPopupMenu .am-priv-item>svg:first-child{width:22px!important;height:22px!important;padding:11px!important;border-radius:15px!important}
+#subjectEditPopupMenu .se-foot{grid-column:1/-1;order:5;display:flex;align-items:center;gap:12px;color:#8e8e93;font-size:.8rem;padding:0 6px;margin-top:-2px}
+#subjectEditPopupMenu .se-foot svg{width:18px;height:18px;flex:none}
+#subjectEditPopupMenu .se-foot2{margin-top:-4px}
+#subjectEditPopupMenu>.subject-edit-popup-item:not(.se-select):not(.se-edit-details):not(.am-priv-item),#subjectEditPopupMenu>.subject-edit-inline-row{grid-column:1/-1}
+@media (min-width:700px){#subjectEditPopupMenu{width:440px!important;padding:20px 20px 22px!important}}
+#subjectEditPopupMenu .se-nm{font-size:.98rem!important;font-weight:700!important;line-height:1.3!important;letter-spacing:0!important}
 </style>
 </body>
 </html>
