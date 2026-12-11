@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.82</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.83</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1378,9 +1378,9 @@
 <div id="subjectEditPopup" class="subject-edit-popup">
     <div class="subject-edit-popup-backdrop" onclick="closeSubjectEditPopup()"></div>
     <div class="subject-edit-popup-menu" id="subjectEditPopupMenu">
-        <div class="se-head"><span>Edit</span><span class="se-head-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg></span></div>
+        <div class="se-grab"></div><div class="se-head"><span>Edit subject</span><button type="button" class="se-head-ic" onclick="closeSubjectEditPopup()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <button class="subject-edit-popup-item se-select" onclick="enterContentSelectFromPopup()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.5"/></svg><span>Select files<small>Share, download or delete several</small></span></button>
-        <button class="subject-edit-popup-item se-edit-details" onclick="closeSubjectEditPopup();openEditSubjectSheet()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 2.5 21.5l1.1-5.3L17 3.2z"/></svg><span>Edit details<small>Name, subtitle, info, image</small></span><svg class="se-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button class="subject-edit-popup-item se-edit-details" onclick="closeSubjectEditPopup();openEditSubjectSheet()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Edit details<small>Name, subtitle, info, image</small></span><svg class="se-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
         <button class="subject-edit-popup-item" onclick="toggleSubjectEditInline('title')"><i class="fas fa-font"></i> Rename Title</button>
         <div class="subject-edit-inline-row" id="seInlineTitle">
             <input class="subject-edit-inline-input" id="seInputTitle" placeholder="Enter title…"
@@ -1419,14 +1419,14 @@
             <div class="es-t"><b id="essPT"></b><span id="essPS"></span></div>
             <input type="file" id="essFile" accept="image/*" style="display:none;" onchange="essPickImage(this)">
         </div>
-        <div class="es-lbl">Name <em id="essTN"></em></div>
+        <div class="es-lbl"><span class="es-pl">Name</span><em id="essTN"></em></div>
         <div class="es-in"><input id="essTitle" type="text" autocomplete="off" oninput="essRefresh()" placeholder="Subject name"><button type="button" class="es-x" onclick="essClear('essTitle')" aria-label="Clear"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-        <div class="es-lbl">Subtitle <em id="essSN"></em></div>
+        <div class="es-lbl"><span class="es-pl">Subtitle</span><em id="essSN"></em></div>
         <div class="es-in"><input id="essSub" type="text" autocomplete="off" oninput="essRefresh()" placeholder="Subtitle"><button type="button" class="es-x" onclick="essClear('essSub')" aria-label="Clear"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-        <div class="es-sec">Info</div>
-        <div class="es-lbl">Subject</div>
+        <div class="es-sec"><span class="es-pl hd">Info</span></div>
+        <div class="es-lbl"><span class="es-pl">Subject</span></div>
         <div class="es-in"><input id="essInfo" type="text" autocomplete="off" oninput="essRefresh()" placeholder="e.g., Mathematics"></div>
-        <div class="es-lbl">Category</div>
+        <div class="es-lbl"><span class="es-pl">Category</span></div>
         <div class="es-in"><input id="essCat" type="text" autocomplete="off" oninput="essRefresh()" placeholder="e.g., Grade 10"></div>
         <div class="es-foot"><button type="button" class="c" onclick="closeEditSubjectSheet()">Cancel</button><button type="button" class="s off" id="essSave" onclick="saveEditSubjectSheet()">Save changes</button></div>
     </div>
@@ -7170,6 +7170,30 @@ body.se-open #detailHeroImageWrap .detail-overlay-btn[title="Edit subject"]{visi
 #subjectEditPopupMenu .se-head-ic{width:26px!important;height:26px!important;margin:0 -4px 0 0!important}
 #subjectEditPopupMenu .se-head-ic svg{width:13px;height:13px}
 #subjectEditPopupMenu .am-priv-item{margin-top:3px!important;padding-top:9px!important}
+/* ---- update 82: subject pencil menu = compact sheet (like Add material); Edit subject pill labels ---- */
+#subjectEditPopup.open .subject-edit-popup-backdrop{background:rgba(0,0,0,.55)}
+#subjectEditPopupMenu{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;max-width:none!important;margin:0 auto;border-radius:24px 24px 0 0!important;border-width:1px 0 0!important;background:#161618!important;padding:8px 14px calc(16px + env(safe-area-inset-bottom))!important;box-shadow:0 -10px 40px rgba(0,0,0,.5)!important;transform-origin:bottom center;animation:sheetUp .24s cubic-bezier(.2,.9,.25,1) both}
+#subjectEditPopupMenu .se-grab{width:34px;height:4px;border-radius:2px;background:#48484a;margin:0 auto 4px}
+#subjectEditPopupMenu .se-head{padding:4px 0 6px!important;margin:0 0 4px!important;border:none!important;font-size:1.08rem!important;font-weight:700;color:#f2f2f4!important;letter-spacing:-.2px}
+#subjectEditPopupMenu .se-head-ic{width:30px!important;height:30px!important;margin:0!important;border:none;padding:0;cursor:pointer;color:#f2f2f4}
+#subjectEditPopupMenu .se-head-ic svg{width:14px!important;height:14px!important}
+#subjectEditPopupMenu .subject-edit-popup-item{background:#1f1f22!important;border:1px solid #2a2a2d!important;border-radius:16px!important;padding:9px 12px!important;margin-top:7px;gap:12px!important}
+#subjectEditPopupMenu .subject-edit-popup-item>svg{width:16px!important;height:16px!important;padding:8px!important}
+#subjectEditPopupMenu .subject-edit-popup-item span{font-size:.9rem;font-weight:700}
+#subjectEditPopupMenu small{font-size:.7rem!important;font-weight:400!important;margin-top:1px!important}
+#subjectEditPopupMenu .subject-edit-popup-item:active{background:#2a2a2d!important;opacity:1}
+#subjectEditPopupMenu .am-priv-item{border-top:1px solid #2a2a2d!important;margin-top:7px!important;padding-top:9px!important;border-radius:16px!important}
+#subjectEditPopupMenu .am-priv-item>svg{width:16px!important;height:16px!important}
+body.se-open #detailHeroImageWrap .detail-overlay-btn[title="Edit subject"]{visibility:visible}
+@media (min-width:700px){#subjectEditPopupMenu{top:50%!important;bottom:auto!important;left:50%!important;right:auto!important;width:360px!important;transform:translate(-50%,-50%);border-radius:22px!important;border-width:1px!important;padding:14px 16px 16px!important;animation:none}#subjectEditPopupMenu .se-grab{display:none}}
+.es-pl{display:inline-block;background:#26262a;color:#c7c7cc;border-radius:99px;padding:4px 11px;font-size:.66rem;letter-spacing:.07em;text-transform:uppercase;font-weight:700}
+.es-pl.hd{background:#f2f2f4;color:#0b0b0c}
+.es-sec{border-top:none!important;padding-top:0!important;margin:14px 2px 0!important}
+.es-lbl{margin:12px 2px 6px!important;align-items:center!important}
+.es-sec+.es-lbl{margin-top:8px!important}
+/* update 83: drag handles inside menus must keep touch-action:none (the rule above made them pan-y and a touch drag was cancelled at once) */
+.modal.show .drag-handle,.modal.show .drag-handle *,.reorder-modal.show .reorder-item-drag-handle,.reorder-modal.show .reorder-item-drag-handle *,.reorder-modal.show .drag-handle,.reorder-modal.show .drag-handle *,.home-select-modal.show .drag-handle,.home-select-modal.show .drag-handle *{touch-action:none}
+#subjectEditPopup{z-index:10050!important}
 </style>
 </body>
 </html>
