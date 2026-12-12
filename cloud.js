@@ -704,9 +704,17 @@
   };
   CloudDB.logout = async () => {
     loggingOut = true;
-    try { await Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise(r => setTimeout(r, 2500))]); } catch (e) { /* ignore: we wipe it ourselves below */ }
+    // show the logged-out screen at once and clear every overlay, so nothing dim or black is left on screen while the login is cleared
+    try {
+      ['confirmDialog', 'infoDialog', 'adminLoginModal'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.remove('show', 'hiding'); });
+      const dr = document.getElementById('sideDrawer'), ov = document.getElementById('drawerOverlay'); if (dr) dr.classList.remove('open'); if (ov) ov.classList.remove('open');
+      CloudDB.email = null; applyRole({ kind: 'visitor' });
+      fireChange(); window.dispatchEvent(new CustomEvent('cloud-role', { detail: { role: { kind: 'visitor' } } }));
+    } catch (e) { /* the reload below still finishes the job */ }
+    try { await Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise(r => setTimeout(r, 1500))]); } catch (e) { /* ignore: we wipe it ourselves below */ }
     wipeLocalLogin();      // even if the server could not be reached, this device is logged out
     location.reload();
+    setTimeout(() => { try { location.replace(location.pathname); } catch (e) {} }, 1800);   // if the reload was ignored, load the page again
   };
   let loggingOut = false;
   // the session ended in another tab, or could not be renewed: show the visitor view and say so (no silent half-logged-in state)

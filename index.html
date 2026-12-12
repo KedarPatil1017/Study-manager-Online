@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.92</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.96</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1852,7 +1852,7 @@ function openAdminLogin() {
     _el('adminLoginError').style.display = 'none'; _el('alPwField').classList.remove('al-bad');
     _el('adminLoginModal').classList.add('show');
 }
-function closeAdminLogin() { _el('adminLoginModal').classList.remove('show'); }
+function closeAdminLogin() { _closeWithAnim(_el('adminLoginModal')); }
 const _EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>', _EYEOFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5c2 0 3.7.6 5.1 1.4M22 12s-3.6 6.5-10 6.5c-2 0-3.7-.6-5.1-1.4"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
 function alToggleEye() {
     const p = _el('adminPassword'), on = p.type === 'password';
@@ -1986,7 +1986,7 @@ function loadSubjects() {
 // ── Launch: placeholders until the first screenful is ready, then one cross-fade ──
 function _endLaunch() {
     const skeleton = document.getElementById('launchSkeleton');
-    if (!skeleton || skeleton.dataset.leaving) return;
+    if (!skeleton || skeleton.dataset.leaving) { const _g = _el('subjectsGrid'); if (_g && _g.style.visibility === 'hidden') _g.style.visibility = ''; return; }
     skeleton.dataset.leaving = '1';
     const grid = _el('subjectsGrid');
     grid.style.visibility = '';
@@ -6302,9 +6302,44 @@ function openReorderModal() {
     list.appendChild(frag);
 
     var modal = _el('reorderModal');
+    modal.classList.remove('hiding');
     modal.classList.add('show');
     list.scrollTop = 0; // a hidden list keeps its old scroll position
 }
+
+// popups that are shown with .open used to vanish at once; keep them on screen for a short exit animation
+(function(){
+    function setup() {
+        document.querySelectorAll('.subject-edit-popup,.header-edit-popup,.mat-edit-popup,.material-action-popup').forEach(function(el) {
+            var tm = null;
+            new MutationObserver(function(list) {
+                list.forEach(function(m) {
+                    var was = (m.oldValue || '').split(/\s+/), now = el.classList;
+                    if (now.contains('open')) { if (tm) { clearTimeout(tm); tm = null; } if (now.contains('closing')) now.remove('closing'); return; }
+                    if (was.indexOf('open') > -1 && !now.contains('closing')) {
+                        now.add('closing');
+                        tm = setTimeout(function() { tm = null; el.classList.remove('closing'); }, 170);
+                    }
+                });
+            }).observe(el, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+        });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
+})();
+
+// images/icons: decode off the main thread and fade in softly once loaded (one-shot, never leaves the element hidden)
+(function(){
+    var SEL = '.subject-image,.content-item-thumb img,.subject-selector-item-thumb img,.reorder-item img,.header-icon-img';
+    function tune(img) { if (img.decoding !== 'async') img.decoding = 'async'; }
+    function scan(root) { if (root.nodeType !== 1) return; if (root.tagName === 'IMG') tune(root); var l = root.getElementsByTagName ? root.getElementsByTagName('img') : []; for (var i = 0; i < l.length; i++) tune(l[i]); }
+    new MutationObserver(function(list) { for (var i = 0; i < list.length; i++) { var a = list[i].addedNodes; for (var j = 0; j < a.length; j++) scan(a[j]); } }).observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('load', function(e) {
+        var t = e.target; if (!t || t.tagName !== 'IMG' || !t.matches || !t.matches(SEL)) return;
+        if (t.classList.contains('img-in')) return;
+        t.classList.add('img-in');
+        setTimeout(function() { t.classList.remove('img-in'); }, 260);
+    }, true);
+})();
 
 function closeReorderModal() {
     var modal = _el('reorderModal');
@@ -7289,6 +7324,20 @@ body.se-open #detailHeroImageWrap .detail-overlay-btn[title="Edit subject"]{visi
 input:focus,input:focus-visible,textarea:focus,textarea:focus-visible,select:focus{outline:none!important}
 .es-in input:-webkit-autofill,.es-in input:-webkit-autofill:focus,.sif-in input:-webkit-autofill,.sif-in input:-webkit-autofill:focus,#adminLoginModal .form-input:-webkit-autofill,#adminLoginModal .form-input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #1c1c1e inset!important;box-shadow:0 0 0 1000px #1c1c1e inset!important;-webkit-text-fill-color:#f2f2f4!important;caret-color:#f2f2f4;transition:background-color 99999s ease 0s}
 .al-field input:-webkit-autofill,.al-field input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #232326 inset!important;box-shadow:0 0 0 1000px #232326 inset!important;-webkit-text-fill-color:#f2f2f4!important;border:none!important;outline:none!important}
+/* ---- update 93: exit animations everywhere, and no backdrop blur on large screens (it made every open/close/drag janky) ---- */
+.modal.show.hiding,.confirm-dialog.show.hiding,.subject-selector-modal.show.hiding,.rename-material-modal.show.hiding,.rename-popup-overlay.show.hiding{animation:backdropOut .16s var(--anim-ease) both;pointer-events:none}
+.reorder-modal.hiding,.home-select-modal.hiding{display:flex;opacity:1;pointer-events:none;animation:backdropOut .17s var(--anim-ease) both}
+.subject-edit-popup.closing,.header-edit-popup.closing,.mat-edit-popup.closing,.material-action-popup.closing{display:block;pointer-events:none}
+.closing>*{animation:popFade .15s ease-in both}
+@keyframes popFade{from{opacity:1}to{opacity:0}}
+@media (max-width:699px){#subjectEditPopup.closing #subjectEditPopupMenu{animation:sheetDown .16s ease-in both}}
+@media (min-width:700px){
+.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-material-modal.show,.rename-popup-overlay.show,.home-select-modal.show,.reorder-modal.show,#shareImportModal.show,.header-edit-popup-backdrop,.mat-edit-popup-backdrop,.subject-edit-popup-backdrop,.material-action-popup-backdrop,.drawer-overlay.open{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.modal.show,.confirm-dialog.show,.subject-selector-modal.show,.rename-material-modal.show,.home-select-modal.show,.reorder-modal.show{background:rgba(0,0,0,.74)}
+}
+@keyframes imgIn{from{opacity:.0}to{opacity:1}}
+img.img-in{animation:imgIn .2s ease-out}
+@media (prefers-reduced-motion:reduce){img.img-in{animation:none}}
 </style>
 </body>
 </html>
