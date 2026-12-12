@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager v1.96</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager v1.97</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1352,14 +1352,14 @@
 <div id="headerEditPopup" class="header-edit-popup">
     <div class="header-edit-popup-backdrop" onclick="closeHeaderEditMenu()"></div>
     <div class="header-edit-popup-menu" id="headerEditPopupMenu">
-        <div class="se-head"><span>Edit</span><span class="se-head-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg></span></div>
+        <div class="se-grab"></div><div class="se-head"><div class="se-hl"><span class="se-ey">Edit library</span></div><button type="button" class="se-head-ic" onclick="closeHeaderEditMenu()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <button class="header-edit-popup-item" onclick="closeHeaderEditMenu();enterHomeSelectMode();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.6 2.6L16 9.5"/></svg><span>Select<small>Pick several subjects</small></span></button>
-        <button class="header-edit-popup-item" onclick="closeHeaderEditMenu();openReorderModal();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h.01M16 6h.01M8 12h.01M16 12h.01M8 18h.01M16 18h.01" stroke-width="3"/></svg><span>Reorder Subjects<small>Drag to change the order</small></span></button>
-        <button class="header-edit-popup-item" onclick="closeHeaderEditMenu();startHomeTitleEdit();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l6.5-15h1L18 20M6.8 14.5h8.4"/></svg><span>Rename Title<small>Change the Library heading</small></span></button>
-        <label class="header-edit-popup-item" style="cursor:pointer;" onclick="closeHeaderEditMenu();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg><span>Replace Image<small>Change the header icon</small></span>
+        <button class="header-edit-popup-item" onclick="closeHeaderEditMenu();openReorderModal();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h.01M16 6h.01M8 12h.01M16 12h.01M8 18h.01M16 18h.01" stroke-width="3"/></svg><span>Reorder subjects<small>Drag to change the order</small></span></button>
+        <button class="header-edit-popup-item" onclick="closeHeaderEditMenu();startHomeTitleEdit();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l6.5-15h1L18 20M6.8 14.5h8.4"/></svg><span>Rename title<small>Change the Library heading</small></span></button>
+        <label class="header-edit-popup-item" style="cursor:pointer;" onclick="closeHeaderEditMenu();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg><span>Replace image<small>Change the header icon</small></span>
             <input type="file" accept="image/*" style="display:none;position:absolute;opacity:0;" onchange="applyHeaderIcon(this)">
         </label>
-        <button class="header-edit-popup-item destructive" id="homeRemoveIconBtn" onclick="closeHeaderEditMenu();removeHeaderIcon();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Remove Icon<small>Back to the default</small></span></button>
+        <button class="header-edit-popup-item destructive" id="homeRemoveIconBtn" onclick="closeHeaderEditMenu();removeHeaderIcon();"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>Remove icon<small>Back to the default</small></span></button>
     </div>
 </div>
 
@@ -5088,7 +5088,6 @@ function toggleHeaderEditMenu(e) {
     const removeBtn = _el('homeRemoveIconBtn');
     if (removeBtn) removeBtn.style.display = hasCustomImg ? '' : 'none';
     popup.classList.add('open');
-    _anchorMenuToPencil(btn, menu);
 }
 function _anchorMenuToPencil(btn, menu) {
     if (!btn || !menu) return;
@@ -7338,6 +7337,29 @@ input:focus,input:focus-visible,textarea:focus,textarea:focus-visible,select:foc
 @keyframes imgIn{from{opacity:.0}to{opacity:1}}
 img.img-in{animation:imgIn .2s ease-out}
 @media (prefers-reduced-motion:reduce){img.img-in{animation:none}}
+
+/* ---- update 97: Home pencil menu = compact sheet of horizontal rows (phone) / centred card (>=700px) ---- */
+#headerEditPopup{z-index:10050!important}
+#headerEditPopupMenu{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;max-width:none!important;margin:0 auto;display:block!important;background:#161618!important;border:1px solid #2c2c2f!important;border-width:1px 0 0!important;border-radius:22px 22px 0 0!important;padding:8px 16px calc(12px + env(safe-area-inset-bottom))!important;box-shadow:0 -10px 40px rgba(0,0,0,.5)!important;animation:sheetUp .24s cubic-bezier(.2,.9,.25,1) both;transform-origin:bottom center}
+#headerEditPopupMenu::before{display:none!important}
+#headerEditPopupMenu .se-grab{width:34px;height:4px;border-radius:2px;background:#48484a;margin:2px auto 8px}
+#headerEditPopupMenu .se-head{display:flex!important;align-items:center;justify-content:space-between;padding:2px 2px 12px!important;margin:0!important;border:none!important}
+#headerEditPopupMenu .se-hl{display:flex;flex-direction:column;flex:1;min-width:0}
+#headerEditPopupMenu .se-ey{font-size:1.45rem!important;font-weight:800;letter-spacing:-.3px;color:#f2f2f4;text-transform:none}
+#headerEditPopupMenu .se-head-ic{width:38px!important;height:38px!important;border-radius:50%;background:#2a2a2d!important;border:1px solid #3d3d41!important;color:#f2f2f4;display:flex;align-items:center;justify-content:center;padding:0;flex:none}
+#headerEditPopupMenu .se-head-ic svg{width:15px!important;height:15px!important;padding:0!important;background:none!important}
+#headerEditPopupMenu .header-edit-popup-item{display:flex!important;align-items:center;gap:13px!important;width:100%;box-sizing:border-box;background:#1c1c1e!important;border:1px solid #2c2c2f!important;border-radius:16px!important;padding:8px 14px 8px 10px!important;margin:0 0 8px!important;text-align:left}
+#headerEditPopupMenu .header-edit-popup-item:active{background:#242427!important;opacity:1}
+#headerEditPopupMenu .header-edit-popup-item>svg{box-sizing:content-box!important;width:19px!important;height:19px!important;padding:11px!important;border-radius:50%!important;background:#2a2a2d!important;flex:none;color:#f2f2f4}
+#headerEditPopupMenu .header-edit-popup-item span{display:block;flex:1;min-width:0;font-size:1rem!important;font-weight:600!important;color:#f2f2f4;line-height:1.2}
+#headerEditPopupMenu .header-edit-popup-item small{display:block;font-size:.78rem!important;font-weight:400!important;color:#9a9aa0!important;margin-top:2px!important}
+#headerEditPopupMenu .header-edit-popup-item::after{content:"";width:16px;height:16px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b6b70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat}
+#headerEditPopupMenu .destructive{border-top:1px solid #2c2c2f!important;margin-top:0!important;padding-top:6px!important;border-radius:16px!important}
+#headerEditPopupMenu .destructive span{color:#ff6b62!important}
+#headerEditPopupMenu .destructive>svg{color:#ff6b62!important}
+#headerEditPopupMenu .destructive::after{display:none}
+@media (max-width:699px){#headerEditPopup.closing #headerEditPopupMenu{animation:sheetDown .16s ease-in both}}
+@media (min-width:700px){#headerEditPopupMenu{top:50%!important;bottom:auto!important;left:50%!important;right:auto!important;width:380px!important;transform:translate(-50%,-50%);border-radius:22px!important;border-width:1px!important;padding:14px 16px 8px!important;animation:none}#headerEditPopupMenu .se-grab{display:none}}
 </style>
 </body>
 </html>
