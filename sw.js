@@ -13,7 +13,7 @@
 //
 // Bump CACHE_VERSION whenever index.html (or anything in APP_SHELL) changes,
 // so returning visitors pick up the update instead of a stale cached copy.
-const CACHE_VERSION = 'online-107';
+const CACHE_VERSION = 'online-109';
 // Every GitHub Pages repository of one account shares this storage, so the name
 // carries this app's own address: copies in other repositories can't clear it.
 const SHELL_PREFIX = `sm-shell:${self.registration.scope}:`;
@@ -54,6 +54,55 @@ self.addEventListener('message', event => {
   })());
 });
 const tokenOk = a => !!(a && a.token && a.exp * 1000 > Date.now() + 5000);
+// ── Signed addresses: a file is asked for with a one-off link, so the browser sends a plain request
+// (no extra "permission check" round trip per file, which was what made pictures and PDF previews crawl).
+// Many files asked at nearly the same moment are signed together in ONE call.
+const SIGNED = new Map();          // 'bucket/path' -> { url, exp } | { missing: true, exp }
+const BATCH = {};
+let SIGN_FAILS = 0, SIGN_OFF_UNTIL = 0;
+const SB_BASE = 'https://zljjldkcwzhszajioelb.supabase.co';
+function signOne(bucket, path, bearer, anon) {
+  let b = BATCH[bucket];
+  if (!b || b.paths.size >= 100) {
+    b = { paths: new Set() }; BATCH[bucket] = b;
+    b.p = new Promise(r => setTimeout(r, 25)).then(async () => {
+      if (BATCH[bucket] === b) delete BATCH[bucket];
+      const paths = [...b.paths];
+      const res = await fetch(SB_BASE + '/storage/v1/object/sign/' + bucket, { method: 'POST', mode: 'cors', headers: { Authorization: 'Bearer ' + bearer, apikey: anon, 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 3600, paths }) });
+      if (!res.ok) throw new Error('sign ' + res.status);
+      const arr = await res.json(); const exp = Date.now() + 50 * 60 * 1000;
+      (Array.isArray(arr) ? arr : []).forEach(x => {
+        if (!x || !x.path) return;
+        if (x.signedURL && !x.error) SIGNED.set(bucket + '/' + x.path, { url: SB_BASE + '/storage/v1' + x.signedURL, exp });
+        else if (/not.?found/i.test(String(x.error || ''))) SIGNED.set(bucket + '/' + x.path, { missing: true, exp: Date.now() + 60 * 1000 });
+      });
+    });
+  }
+  b.paths.add(path);
+  return b.p;
+}
+async function signedFetch(url, init, bearer, anon) {
+  if (Date.now() < SIGN_OFF_UNTIL) return null;
+  const u = new URL(url);
+  const rest = decodeURIComponent(u.pathname.slice('/storage/v1/object/public/'.length));
+  const i = rest.indexOf('/'); if (i < 1) return null;
+  const bucket = rest.slice(0, i), path = rest.slice(i + 1), key = rest;
+  let hit = SIGNED.get(key);
+  if (!hit || hit.exp < Date.now()) {
+    try { await signOne(bucket, path, bearer, anon); SIGN_FAILS = 0; }
+    catch (e) { if (++SIGN_FAILS >= 3) SIGN_OFF_UNTIL = Date.now() + 10 * 60 * 1000; return null; }
+    hit = SIGNED.get(key);
+  }
+  if (!hit) return null;
+  if (hit.missing) return new Response(null, { status: 404 });
+  const hd = {}; const r0 = init && init.headers && (init.headers.get ? init.headers.get('Range') : init.headers.Range);
+  if (r0) hd.Range = r0;
+  const r = await fetch(hit.url, { mode: 'cors', headers: hd });
+  if (r.ok) return r;
+  if (r.status === 400 || r.status === 401 || r.status === 403) SIGNED.delete(key);
+  if (r.status === 404) return r;
+  return null;
+}
 async function fileFetch(url, init) {
   let a = await readAuth();
   if (!a) { const n = await freshAuth(2500); if (n) a = n; }                       // not told yet: give the page a moment
@@ -65,6 +114,7 @@ async function fileFetch(url, init) {
     return fetch(real, Object.assign({}, init, { mode: 'cors', headers: h }));
   };
   const own = tokenOk(a) ? a.token : null;
+  if (!(init && init.method === 'HEAD')) { try { const sr = await signedFetch(url, init, own || a.anon, a.anon); if (sr) return sr; } catch (e) {} }
   let res = await go(own || a.anon);
   if (res.status === 401 || res.status === 403) {
     if (own) { const r2 = await go(a.anon); if (r2.ok) return r2; }               // a login that ran out: ask as a visitor
