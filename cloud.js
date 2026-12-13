@@ -641,6 +641,7 @@
     } catch (e) {}
   }
   CloudDB.swSend = swSend;
+  try { swSend(storedSession()); } catch (e) {}   // tell the worker right away, before the first pictures are asked for
   try {
     sb.auth.onAuthStateChange((ev, session) => swSend(session));
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', () => { sb.auth.getSession().then(r => swSend(r && r.data && r.data.session)).catch(() => {}); });
@@ -1521,16 +1522,15 @@
     '#accessGate .ag-logo:before,#accessGate .ag-logo:after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.07);left:50%;top:50%;transform:translate(-50%,-50%)}',
     '#accessGate .ag-logo:before{width:200px;height:200px}#accessGate .ag-logo:after{width:250px;height:250px;border-color:rgba(255,255,255,.045)}',
     '#accessGate .ag-tag{display:flex;align-items:center;justify-content:center;gap:12px;color:#a1a1a6;font-size:16px;margin-top:12px}',
-    '#accessGate .ag-tag:before,#accessGate .ag-tag:after{content:"";width:38px;height:1px;background:#3a3a3d}',
     '#accessGate .ag-cr{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#8e8e93;font-weight:500;margin-top:14px}',
     '#accessGate .ag-cr svg{width:17px;height:17px}',
     '#accessGate .ag-low{margin-top:auto;padding-top:22px}',
-    '#accessGate .ag-info{display:flex;align-items:center;gap:14px;background:#121214;border:1px solid #26262a;border-radius:18px;padding:14px 18px;margin:0 22px 22px;font-size:15.5px;line-height:1.35;color:#d1d1d6}',
-    '#accessGate .ag-info svg{width:38px;height:38px;flex:none;color:#e5e5ea}',
-    '#accessGate .ag-btn{width:100%;height:58px;border-radius:29px;display:flex;align-items:center;justify-content:center;gap:11px;font:inherit;font-size:18px;font-weight:700;cursor:pointer;border:none}',
-    '#accessGate .ag-btn svg{width:24px;height:24px}',
+    '#accessGate .ag-info{display:flex;align-items:center;gap:14px;background:#121214;border:1px solid #26262a;border-radius:18px;padding:12px 16px;margin:0 22px 18px;font-size:14.5px;line-height:1.35;color:#d1d1d6}',
+    '#accessGate .ag-info svg{width:32px;height:32px;flex:none;color:#e5e5ea}',
+    '#accessGate .ag-btn{width:100%;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:11px;font:inherit;font-size:16px;font-weight:600;cursor:pointer;border:none}',
+    '#accessGate .ag-btn svg{width:20px;height:20px}',
     '#accessGate .ag-btn.w{background:linear-gradient(180deg,#f4f4f6,#d4d4d9);color:#000;box-shadow:0 10px 30px rgba(255,255,255,.14)}',
-    '#accessGate .ag-btn.o{border:1.5px solid #3a3a3d;background:#0d0d0e;color:#f2f2f4;height:52px;font-size:16.5px;font-weight:600;margin-top:12px}',
+    '#accessGate .ag-btn.o{border:1.5px solid #3a3a3d;background:#0d0d0e;color:#f2f2f4;height:44px;font-size:15px;font-weight:600;margin-top:10px}',
     '#accessGate .ag-btn:disabled{opacity:.55}',
     '#accessGate .ag-cap{text-align:center;font-size:14.5px;color:#8e8e93;margin-top:16px;line-height:1.5}',
     '#accessGate .ag-cap u,#accessGate .ag-cap button{text-decoration:none;color:#fff;font-weight:600;background:none;border:none;font:inherit;font-weight:600;padding:0;cursor:pointer}',
@@ -1601,12 +1601,12 @@
     const ph = G.mode === 'phone';
     if (state === 'checking') { wave = 'hi'; body = '<div class="ag-hero"><div class="ag-logo"><img src="icon-512-v2.png" alt=""></div><h1>' + tt('Study', 'Manager') + '</h1><div class="ag-spin"></div></div>'; }
     else if (state === 'welcome') { wave = 'hi'; body = '<div class="ag-hero"><div class="ag-logo"><img src="icon-512-v2.png" alt=""></div><h1>' + tt('Study', 'Manager') + '</h1><div class="ag-tag">Your personal study library</div><div class="ag-cr">' + sv('<circle cx="12" cy="12" r="9.2"/><path d="M14.8 9.6a3.6 3.6 0 100 4.8"/>') + 'Kedar Patil</div></div>' +
-      '<div class="ag-low"><div class="ag-info"><svg viewBox="0 0 100 100"><use href="#ag-cap"/></svg><span>Open to approved students<br>and friends only.</span></div>' +
-      '<button class="ag-btn w" type="button" data-go="login">' + sv(P.login) + 'Log In</button><button class="ag-btn o" type="button" data-go="request">' + sv(P.addu) + 'Request Access</button>' +
+      '<div class="ag-low"><div class="ag-info"><svg viewBox="0 0 100 100"><use href="#ag-cap"/></svg><span>Open to approved Users Only.</span></div>' +
+      '<button class="ag-btn w" type="button" data-go="login">Log In</button><button class="ag-btn o" type="button" data-go="request">' + sv(P.addu) + 'Request Access</button>' +
       '<div class="ag-cap">Need help? <button type="button" data-help="1">Contact us</button> ' + sv(P.info) + '<div id="agHelp" style="display:none;margin-top:8px">Ask the Main Admin who shared this app with you.</div></div></div>'; }
     else if (state === 'login') body = backBtn('welcome') + doodle('book') + '<div style="margin-top:34px"><h1 style="font-size:36px">' + tt('Welcome', 'back') + '</h1><p class="ag-sub">Log in with your ' + (ph ? 'mobile number' : 'email') + ' and password.</p></div>' + seg() +
       '<form data-act="login" novalidate>' + idField() + pwField('Password', 'agPw', 'current-password') + '<button class="ag-link" type="button" data-go="forgot">Forgot password? <span style="font-size:20px;line-height:1">›</span></button>' +
-      '<div class="ag-err" id="agErr"></div><div class="ag-low" style="padding-top:12px"><button class="ag-btn w" type="submit">' + sv(P.login) + 'Log In</button><div class="ag-cap">New here? <button type="button" data-go="request">Request access</button></div></div></form>';
+      '<div class="ag-err" id="agErr"></div><div class="ag-low" style="padding-top:12px"><button class="ag-btn w" type="submit">Log In</button><div class="ag-cap">New here? <button type="button" data-go="request">Request access</button></div></div></form>';
     else if (state === 'request') body = backBtn('welcome') + doodle('doc') + '<div style="margin-top:22px"><h1 style="font-size:31px">' + tt('Request', 'access') + '</h1><p class="ag-sub" style="font-size:15.5px;max-width:330px">Fill in your details. An admin will check them and approve your request.</p></div>' + seg() +
       '<form data-act="signup" novalidate>' + fld('agName', 'Full name', 'user', inp('agName', 'text', 'name', 'Your full name', 80)) + idField() + pwField('Password', 'agPw', 'new-password') + pwField('Confirm password', 'agPw2', 'new-password') +
       '<div class="ag-lbl">' + sv(P.note) + 'Note for the admin (optional)</div><div class="ag-f" style="min-height:52px;padding:6px 16px"><div class="ag-fi"><textarea id="agNote" placeholder="e.g. Class 12, Goa" maxlength="300"></textarea></div></div>' +

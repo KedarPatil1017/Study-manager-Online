@@ -13,7 +13,7 @@
 //
 // Bump CACHE_VERSION whenever index.html (or anything in APP_SHELL) changes,
 // so returning visitors pick up the update instead of a stale cached copy.
-const CACHE_VERSION = 'online-103';
+const CACHE_VERSION = 'online-105';
 // Every GitHub Pages repository of one account shares this storage, so the name
 // carries this app's own address: copies in other repositories can't clear it.
 const SHELL_PREFIX = `sm-shell:${self.registration.scope}:`;
@@ -33,25 +33,41 @@ async function readAuth() {
   try { const c = await caches.open(AUTH_CACHE); const r = await c.match(AUTH_URL); if (r) AUTH_MEM = await r.json(); } catch (e) {}
   return AUTH_MEM;
 }
+const ANON_KEY = 'sb_publishable_m7AzH_z5XszRXlxw8J82TA_JBpezsSC';
+let WAITERS = [];
+// wait (briefly) for the page to tell us who is signed in, instead of asking the server with an old or missing login
+function freshAuth(ms) {
+  return new Promise(res => {
+    const done = a => { clearTimeout(t); WAITERS = WAITERS.filter(f => f !== done); res(a); };
+    const t = setTimeout(() => done(null), ms);
+    WAITERS.push(done);
+  });
+}
 self.addEventListener('message', event => {
   const d = event.data || {};
   if (d.type !== 'sm-auth') return;
   event.waitUntil((async () => {
     AUTH_MEM = { token: d.token || null, exp: d.exp || 0, anon: d.anon || null };
+    WAITERS.slice().forEach(f => { try { f(AUTH_MEM); } catch (e) {} });
     try { const c = await caches.open(AUTH_CACHE); await c.put(AUTH_URL, new Response(JSON.stringify(AUTH_MEM))); } catch (e) {}
   })());
 });
+const tokenOk = a => !!(a && a.token && a.exp * 1000 > Date.now() + 5000);
 async function fileFetch(url, init) {
-  const a = await readAuth();
-  if (!a || !a.anon) return fetch(url, init);   // not told yet: the plain address (works while the files are public)
+  let a = await readAuth();
+  if (!a) { const n = await freshAuth(2500); if (n) a = n; }                       // not told yet: give the page a moment
+  else if (a.token && !tokenOk(a)) { const n = await freshAuth(4000); if (n) a = n; } // a login that ran out: wait for the renewed one
+  if (!a || !a.anon) return fetch(url, init);   // still nothing: the plain address (works while the files are public)
   const real = url.replace('/storage/v1/object/public/', '/storage/v1/object/authenticated/');
-  const go = bearer => {
-    const h = new Headers((init && init.headers) || {}); h.set('Authorization', 'Bearer ' + bearer); h.set('apikey', a.anon);
+  const go = (bearer, key) => {
+    const h = new Headers((init && init.headers) || {}); h.set('Authorization', 'Bearer ' + bearer); h.set('apikey', key || a.anon);
     return fetch(real, Object.assign({}, init, { mode: 'cors', headers: h }));
   };
-  const own = a.token && a.exp * 1000 > Date.now() + 5000 ? a.token : null;
-  const res = await go(own || a.anon);
-  if (own && (res.status === 401 || res.status === 403)) return go(a.anon);   // a login that ran out: ask as a visitor
+  const own = tokenOk(a) ? a.token : null;
+  let res = await go(own || a.anon);
+  if (res.status === 401 || res.status === 403) {
+    if (own) { const r2 = await go(a.anon); if (r2.ok) return r2; }               // a login that ran out: ask as a visitor
+  }
   return res;
 }
 
