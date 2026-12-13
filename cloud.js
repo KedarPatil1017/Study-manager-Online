@@ -1506,7 +1506,7 @@
     '#accessGate *{box-sizing:border-box}',
     '#accessGate .ag-bg{display:none}',
     '#accessGate .ag-phone{position:relative;width:100%;height:100%;background:#000;overflow:hidden}',
-    '@media (min-width:700px){#accessGate .ag-bg{display:block;position:absolute;inset:0;width:100%;height:100%}#accessGate .ag-phone{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:430px;height:min(860px,94vh);border-radius:52px;border:3px solid #4a4a4f;box-shadow:0 0 0 2px #1c1c1e,0 30px 80px rgba(0,0,0,.75),0 0 60px rgba(255,255,255,.05)}}',
+    '@media (min-width:700px) and (max-width:899px){#accessGate .ag-bg{display:block;position:absolute;inset:0;width:100%;height:100%}#accessGate .ag-phone{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:430px;height:min(860px,94vh);border-radius:52px;border:3px solid #4a4a4f;box-shadow:0 0 0 2px #1c1c1e,0 30px 80px rgba(0,0,0,.75),0 0 60px rgba(255,255,255,.05)}}',
     '#accessGate .ag-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}',
     '#accessGate .ag-scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) 26px max(22px,env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch}',
     '#accessGate .ag-scr>*{flex:none}',
@@ -1525,8 +1525,8 @@
     '#accessGate .ag-cr{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#8e8e93;font-weight:500;margin-top:14px}',
     '#accessGate .ag-cr svg{width:17px;height:17px}',
     '#accessGate .ag-low{margin-top:auto;padding-top:22px}',
-    '#accessGate .ag-info{display:flex;align-items:center;gap:14px;background:#121214;border:1px solid #26262a;border-radius:18px;padding:12px 16px;margin:0 22px 18px;font-size:14.5px;line-height:1.35;color:#d1d1d6}',
-    '#accessGate .ag-info svg{width:32px;height:32px;flex:none;color:#e5e5ea}',
+    '#accessGate .ag-info{display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;max-width:100%;margin:0 auto 18px;padding:8px 15px;border:1px solid #2a2a2e;border-radius:999px;background:#0f0f11;font-size:13.5px;line-height:1.2;color:#c7c7cc}',
+    '#accessGate .ag-info svg{width:15px;height:15px;flex:none;color:#e5e5ea}',
     '#accessGate .ag-btn{width:100%;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:11px;font:inherit;font-size:16px;font-weight:600;cursor:pointer;border:none}',
     '#accessGate .ag-btn svg{width:20px;height:20px}',
     '#accessGate .ag-btn.w{background:linear-gradient(180deg,#f4f4f6,#d4d4d9);color:#000;box-shadow:0 10px 30px rgba(255,255,255,.14)}',
@@ -1560,6 +1560,22 @@
     '#accessGate .ag-box b{color:#fff;display:block}#accessGate .ag-box small{display:block;color:#8e8e93;font-size:13.5px;margin-top:2px}',
     '#accessGate .ag-spin{width:26px;height:26px;border:3px solid #2c2c2f;border-top-color:#e5e5ea;border-radius:50%;animation:agspin .8s linear infinite;margin:26px auto 0}',
     '@keyframes agspin{to{transform:rotate(360deg)}}',
+    '#accessGate{color-scheme:dark}',
+    '#accessGate input:-webkit-autofill,#accessGate input:-webkit-autofill:hover,#accessGate input:-webkit-autofill:focus,#accessGate input:-webkit-autofill:active{-webkit-text-fill-color:#f2f2f4!important;caret-color:#f2f2f4;-webkit-box-shadow:0 0 0 1000px #141416 inset!important;box-shadow:0 0 0 1000px #141416 inset!important;background-color:#141416!important;transition:background-color 99999s ease-out 0s}',
+    '#accessGate input:autofill{-webkit-text-fill-color:#f2f2f4!important;box-shadow:0 0 0 1000px #141416 inset!important;background-color:#141416!important}',
+    '#accessGate .ag-in{display:flex;flex-direction:column;flex:1 0 auto}',
+    '#accessGate .ag-brand,#accessGate .ag-dh{display:none}',
+    '@media (min-width:900px){#accessGate .ag-bg{display:block}#accessGate .ag-phone{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;width:min(1020px,94vw);height:min(700px,94vh);border-radius:30px;border:1px solid #2c2c30;background:#0b0b0c;box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 70px rgba(255,255,255,.04)}',
+    '#accessGate .ag-art,#accessGate .ag-doodle{display:none}',
+    '#accessGate .ag-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative;flex:0 0 44%;padding:36px;background:radial-gradient(120% 90% at 20% 0%,#232326 0%,#0e0e10 60%);border-right:1px solid #222226}',
+    '#accessGate .ag-brand .ag-logo{margin-bottom:30px}#accessGate .ag-brand h1{font-size:38px}#accessGate .ag-brand .ag-info{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);margin:0}',
+    '#accessGate .ag-scr{position:relative;flex:1;inset:auto;padding:32px 48px;min-width:0}',
+    '#accessGate .ag-in{flex:0 0 auto;margin:auto 0;width:100%;max-width:400px;align-self:center}',
+    '#accessGate .ag-hero{margin-top:0}#accessGate .ag-hero>*:not(.ag-spin){display:none}',
+    '#accessGate .ag-dh{display:block;margin-bottom:26px}#accessGate .ag-dh h1{font-size:32px}',
+    '#accessGate .ag-low{margin-top:18px!important;padding-top:0!important}#accessGate .ag-scr .ag-info{display:none}',
+    '#accessGate .ag-back{margin-top:0;margin-bottom:18px}#accessGate .ag-btn.w:hover{filter:brightness(1.06)}#accessGate .ag-btn,#accessGate .ag-back,#accessGate .ag-seg button{transition:filter .15s}}',
+    '@media (min-width:900px) and (max-height:620px){#accessGate .ag-brand .ag-info{display:none}}',
     '@media (max-height:700px){#accessGate .ag-hero{margin-top:22px}#accessGate .ag-logo{width:88px;height:88px;margin-bottom:18px}#accessGate .ag-logo img{width:88px;height:88px;border-radius:24px}#accessGate .ag-logo:before{width:150px;height:150px}#accessGate .ag-logo:after{width:190px;height:190px}#accessGate .ag-info{display:none}}'
   ].join('');
   const PAGE_ART = '<svg class="ag-bg" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="agg1" cx=".12" cy=".05" r=".7"><stop offset="0" stop-color="#2a2a2d"/><stop offset="1" stop-color="#0a0a0b" stop-opacity="0"/></radialGradient><radialGradient id="agg2" cx=".92" cy=".95" r=".6"><stop offset="0" stop-color="#232326"/><stop offset="1" stop-color="#0a0a0b" stop-opacity="0"/></radialGradient><linearGradient id="agsh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#202023"/><stop offset="1" stop-color="#0f0f10"/></linearGradient><pattern id="agdots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#fff" fill-opacity=".10"/></pattern><pattern id="agrul" width="40" height="34" patternUnits="userSpaceOnUse"><path d="M0 33H40" stroke="#fff" stroke-opacity=".07" stroke-width="1.2"/></pattern>' + SYMS + '</defs><rect width="1672" height="941" fill="#0a0a0b"/><rect width="1672" height="941" fill="url(#agg1)"/><rect width="1672" height="941" fill="url(#agg2)"/><rect width="1672" height="941" fill="url(#agdots)" opacity=".7"/><path d="M-40 330 C60 250 150 120 330 40 C380 22 410 4 430 -20 L-40 -20Z" fill="url(#agsh)" stroke="#2c2c30" stroke-width="1.5"/><path d="M1672 520 C1560 600 1500 720 1380 800 L1672 960Z" fill="url(#agsh)" stroke="#2c2c30" stroke-width="1.5"/><path d="M0 860 C140 800 220 880 330 840 L420 960 L0 960Z" fill="#131315" stroke="#26262a"/><rect x="1480" y="20" width="190" height="260" fill="url(#agrul)"/><rect x="20" y="640" width="150" height="200" fill="url(#agrul)" opacity=".8"/><path d="M0 560 C220 500 330 640 560 590 S900 470 1120 560 S1500 640 1672 540" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="2"/><g color="#fff" opacity=".22"><use href="#ag-spark" x="40" y="210" width="34" height="34"/><use href="#ag-spark" x="1590" y="150" width="44" height="44"/><use href="#ag-spark" x="1575" y="470" width="36" height="36"/><use href="#ag-spark" x="1595" y="670" width="40" height="40"/><use href="#ag-spark" x="590" y="60" width="26" height="26"/></g><g color="#fff" opacity=".28"><use href="#ag-pencil" x="8" y="640" width="110" height="110" transform="rotate(-8 60 700)"/><use href="#ag-books" x="-24" y="770" width="190" height="126"/><use href="#ag-cup" x="1560" y="860" width="70" height="70"/></g></svg>';
@@ -1578,7 +1594,7 @@
   const inp = (id, type, ac, ph, max, im) => '<input id="' + id + '" type="' + type + '" autocomplete="' + ac + '" placeholder="' + ph + '" maxlength="' + max + '"' + (im ? ' inputmode="' + im + '"' : '') + '>';
   const seg = () => '<div class="ag-seg" id="agSeg"><button type="button" data-m="email" class="' + (G.mode === 'phone' ? '' : 'on') + '">' + sv(P.mail) + 'Email</button><button type="button" data-m="phone" class="' + (G.mode === 'phone' ? 'on' : '') + '">' + sv(P.phone) + 'Mobile</button></div>';
   const idField = () => G.mode === 'phone'
-    ? fld('agId', 'Mobile number', 'phone', '<div class="ag-r"><span class="ag-pre">+91</span>' + inp('agId', 'tel', 'tel-national', '98765 43210', 18, 'numeric') + '</div>')
+    ? fld('agId', 'Mobile number', 'phone', '<div class="ag-r"><span class="ag-pre">+91</span>' + inp('agId', 'tel', 'off', '98765 43210', 18, 'numeric') + '</div>')
     : fld('agId', 'Email', 'mail', inp('agId', 'email', 'email', 'name@example.com', 200, 'email'));
   const pwField = (label, id, ac) => fld(id, label, 'lock', inp(id, 'password', ac, ac === 'new-password' ? 'At least 8 characters' : 'Your password', 72), '<button type="button" class="ag-eye" data-eye="' + id + '" aria-label="Show password">' + sv(P.eyeoff) + '</button>');
   const tt = (a, b) => a + ' <i>' + b + '</i>';
@@ -1593,6 +1609,7 @@
     root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => render(b.dataset.go));
     root.querySelectorAll('[data-out]').forEach(b => b.onclick = () => { b.disabled = true; CloudDB.logout(); });
     const help = root.querySelector('[data-help]'); if (help) help.onclick = () => { const h = gq('agHelp'); if (h) h.style.display = h.style.display === 'block' ? 'none' : 'block'; };
+    if (G.mode === 'phone') setTimeout(() => { const i = gq('agId'); if (i && /[@a-z]/i.test(i.value)) i.value = ''; }, 350);   // a saved email must not land in the mobile field
     const f = root.querySelector('form'); if (f) f.onsubmit = ev => { ev.preventDefault(); gateSubmit(f.dataset.act, f.querySelector('button[type=submit]')); };
     const first = root.querySelector('form input'); if (first && matchMedia('(min-width:700px)').matches) { try { first.focus(); } catch (e) {} }
   }
@@ -1601,7 +1618,7 @@
     const ph = G.mode === 'phone';
     if (state === 'checking') { wave = 'hi'; body = '<div class="ag-hero"><div class="ag-logo"><img src="icon-512-v2.png" alt=""></div><h1>' + tt('Study', 'Manager') + '</h1><div class="ag-spin"></div></div>'; }
     else if (state === 'welcome') { wave = 'hi'; body = '<div class="ag-hero"><div class="ag-logo"><img src="icon-512-v2.png" alt=""></div><h1>' + tt('Study', 'Manager') + '</h1><div class="ag-tag">Your personal study library</div><div class="ag-cr">' + sv('<circle cx="12" cy="12" r="9.2"/><path d="M14.8 9.6a3.6 3.6 0 100 4.8"/>') + 'Kedar Patil</div></div>' +
-      '<div class="ag-low"><div class="ag-info"><svg viewBox="0 0 100 100"><use href="#ag-cap"/></svg><span>Open to approved Users Only.</span></div>' +
+      '<div class="ag-low"><div class="ag-info">' + sv(P.lock) + 'Open to approved Users Only.</div>' +
       '<button class="ag-btn w" type="button" data-go="login">Log In</button><button class="ag-btn o" type="button" data-go="request">' + sv(P.addu) + 'Request Access</button>' +
       '<div class="ag-cap">Need help? <button type="button" data-help="1">Contact us</button> ' + sv(P.info) + '<div id="agHelp" style="display:none;margin-top:8px">Ask the Main Admin who shared this app with you.</div></div></div>'; }
     else if (state === 'login') body = backBtn('welcome') + doodle('book') + '<div style="margin-top:34px"><h1 style="font-size:36px">' + tt('Welcome', 'back') + '</h1><p class="ag-sub">Log in with your ' + (ph ? 'mobile number' : 'email') + ' and password.</p></div>' + seg() +
@@ -1627,7 +1644,7 @@
     else if (state === 'blocked') body = '<svg class="ag-doodle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round">' + P.ban + '</svg><div style="margin-top:96px"><h1>' + tt('Access', 'paused') + '</h1><p class="ag-sub">Your access has been paused. Contact the Main Admin.</p></div><div class="ag-low">' + outBtn() + '</div>';
     else if (state === 'offline') body = '<svg class="ag-doodle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round">' + P.wifi + '</svg><div style="margin-top:96px"><h1>' + tt('No', 'connection') + '</h1><p class="ag-sub">Connect to the internet to check your access.</p></div><div class="ag-low"><button class="ag-btn w" type="button" id="agRetry">Try again</button>' + outBtn() + '</div>';
     d.classList.remove('gone');
-    d.innerHTML = PAGE_ART + '<div class="ag-phone"><svg class="ag-art" viewBox="0 0 432 884" preserveAspectRatio="none">' + (G.art || '') + WAVES[wave] + '</svg><div class="ag-scr">' + body + '</div></div>';
+    d.innerHTML = PAGE_ART + '<div class="ag-phone"><div class="ag-brand"><div class="ag-logo"><img src="icon-512-v2.png" alt=""></div><h1>' + tt('Study', 'Manager') + '</h1><div class="ag-tag">Your personal study library</div><div class="ag-cr">' + sv('<circle cx="12" cy="12" r="9.2"/><path d="M14.8 9.6a3.6 3.6 0 100 4.8"/>') + 'Kedar Patil</div><div class="ag-info">' + sv(P.lock) + 'Open to approved Users Only.</div></div><svg class="ag-art" viewBox="0 0 432 884" preserveAspectRatio="none">' + (G.art || '') + WAVES[wave] + '</svg><div class="ag-scr"><div class="ag-in">' + (state === 'welcome' ? '<div class="ag-dh"><h1>' + tt('Get', 'started') + '</h1><p class="ag-sub">Log in, or ask the admin for access.</p></div>' : '') + body + '</div></div></div>';
     wire();
     const r = gq('agRetry'); if (r) r.onclick = () => gateCheck(true);
     if (state === 'login') { try { if (localStorage.getItem('smKicked') === '1') { origRemove.call(localStorage, 'smKicked'); gErr('You were logged out here because this login was used on another device. Log in again to continue.'); } } catch (e) {} }
