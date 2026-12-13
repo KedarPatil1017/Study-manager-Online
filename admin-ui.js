@@ -1,4 +1,4 @@
-/* Study Manager Online - admin screens (Manage admins, requests, password change)
+/* Study Manager Online - admin screens (Manage users, requests, password change)
    Works with admin-system.sql and the admin-manage server function. If those are not installed yet,
    the screens say so and everything else in the app keeps working as before. */
 (function () {
@@ -80,6 +80,7 @@
     [id^="cloudAdmin"] .home-select-sheet-cancel-btn:active{background:rgba(255,255,255,.12)}
     [id^="cloudAdmin"] .home-select-sheet-item:active{background:rgba(255,255,255,.05)}
     .am-tab.on{color:var(--accent,#e2e2e6);border-bottom-color:var(--accent,#e2e2e6)}
+    .side-drawer #manageAdminsBtn.has-n .dm-chev{display:none}.side-drawer #manageAdminsBtn .am-badge{min-width:22px;height:22px;line-height:22px;border-radius:11px;font-size:.74rem;font-weight:700}
     .am-badge{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:#e53935;color:#fff;font-size:.68rem;text-align:center;margin-left:5px;padding:0 5px}
     .am-ava{width:44px;height:44px;border-radius:50%;background:#2c2c31;border:1px solid rgba(255,255,255,.1);color:#f2f2f7;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:1.05rem}
     .am-ava.off{background:#242428;color:#9a9aa2}
@@ -251,8 +252,7 @@
     const r = D.role, show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
     const manage = D.isMain && !r.legacy;
     show('manageAdminsBtn', manage); show('notifBtn', manage); show('trashBtn', manage); if (manage) setTimeout(() => { try { ntRefresh(); } catch (e) {} }, 400);
-    const badge = document.getElementById('amBadge');
-    if (badge) { const bn = (r.pending || 0) + (D.memberPending || 0); badge.style.display = manage && bn ? '' : 'none'; badge.textContent = bn || ''; }
+    applyAmBadge();
     show('adminRequestsBtn', D.isAdmin && !D.isMain && D.perms.request);
     try {
       const acc = document.querySelector('.dm-account'); let pb = document.getElementById('amPwDrawerBtn');
@@ -374,7 +374,8 @@
     const q = (t, o) => o(sb.from(t).select('*')).then(r => { if (r.error) throw r.error; return r.data || []; });
     try {
       if (tab === 'admins') { state.admins = await q('admins', x => x.order('created_at', { ascending: true })); }
-      if (tab === 'requests') { await sb.rpc('my_role'); state.reqs = await q('admin_requests', x => x.order('created_at', { ascending: false }).limit(60)); }
+      if (tab === 'requests') { await sb.rpc('my_role'); state.reqs = await q('admin_requests', x => x.order('created_at', { ascending: false }).limit(60));
+        try { await sb.rpc('expire_member_requests'); } catch (e) {} try { state.mreqs = (await q('members', x => x.order('requested_at', { ascending: false }).limit(100))).filter(x => x.status === 'pending' || x.status === 'rejected'); } catch (e) { state.mreqs = []; } }
       if (tab === 'members') { try { await sb.rpc('expire_member_requests'); } catch (e) {} state.members = await q('members', x => x.order('requested_at', { ascending: false }).limit(400));
         try { const ac = await sb.from('access_config').select('login_required').eq('id', 1).maybeSingle(); state.loginReq = !!(ac && ac.data && ac.data.login_required); } catch (e) { state.loginReq = !!state.loginReq; } }
       if (tab === 'history') state.hist = await q('audit_log', x => x.order('id', { ascending: false }).limit(150));
@@ -656,20 +657,40 @@
       setTimeout(() => URL.revokeObjectURL(u), 120000);
     } catch (e) { try { if (w) w.close(); } catch (x) {} D.ui.flashPill('Could not open the file', 2200); }
   };
+  // access requests + admin requests the Main Admin has not looked at yet (the red circle clears once the Requests tab has been opened)
+  function applyAmBadge() {
+    const badge = document.getElementById('amBadge'), manage = D.isMain && D.role && !D.role.legacy;
+    if (!badge) return; const bn = D.reqUnseen || 0;
+    badge.style.display = manage && bn ? '' : 'none'; badge.textContent = bn > 99 ? '99+' : bn || '';
+    const mb = document.getElementById('manageAdminsBtn'); if (mb) mb.classList.toggle('has-n', !!(manage && bn));
+  }
+  const reqSeen = () => { try { return new Set(JSON.parse(localStorage.getItem('smReqSeen') || '[]')); } catch (e) { return new Set(); } };
+  function reqMarkSeen(ids) { try { localStorage.setItem('smReqSeen', JSON.stringify(ids)); } catch (e) {} D.reqUnseen = 0; applyAmBadge(); }
+  async function reqRefresh() {
+    try {
+      const safe = p => Promise.resolve(p).catch(() => ({ data: [], error: true }));
+      const [ra, rm] = await Promise.all([safe(sb.from('admin_requests').select('id').eq('status', 'pending')), safe(sb.from('members').select('id').eq('status', 'pending'))]);
+      const L = r => (r && !r.error && Array.isArray(r.data)) ? r.data : [];
+      const ids = [].concat(L(ra).map(x => 'a' + x.id), L(rm).map(x => 'm' + x.id));
+      D.memberPending = L(rm).length; D.reqIds = ids;
+      const seen = reqSeen(); D.reqUnseen = ids.filter(i => !seen.has(i)).length;
+      applyAmBadge();
+    } catch (e) {}
+  }
   // the red circle in the side menu (it replaces the arrow while something is unread)
   let ntBusy = false;
   async function ntRefresh() {
     try {
       const btn = document.getElementById('notifBtn'), bd = document.getElementById('ntBadge');
       if (!btn || !bd || !D.isMain || (D.role && D.role.legacy) || ntBusy) return;
-      ntBusy = true; const n = await ntUnread(); ntBusy = false;
-      try { const mc = await sb.from('members').select('id', { count: 'exact', head: true }).eq('status', 'pending'); D.memberPending = mc && !mc.error ? (mc.count || 0) : 0; const b2 = document.getElementById('amBadge'); if (b2) { const bn = ((D.role && D.role.pending) || 0) + D.memberPending; b2.style.display = bn ? '' : 'none'; b2.textContent = bn || ''; } } catch (e) {}
+      ntBusy = true; let n = 0; try { await reqRefresh(); n = await ntUnread(); } finally { ntBusy = false; }
       bd.textContent = n > 99 ? '99+' : n || ''; bd.style.display = n ? '' : 'none'; btn.classList.toggle('has-n', !!n);
       // how many things are waiting in the Trash (a quiet grey count in place of the arrow)
       const tb = document.getElementById('trashBtn'), tc = document.getElementById('trBadge');
       if (tb && tc) {
-        const r = await sb.from('trash').select('id', { count: 'exact' }).limit(1);
-        const c = r && !r.error ? (r.count != null ? r.count : (r.data ? r.data.length : null)) : null;
+        const r = await sb.from('trash').select('deleted_at').order('deleted_at', { ascending: false }).limit(300);
+        let seenT = ''; try { seenT = localStorage.getItem('smTrashSeen') || ''; } catch (e) {}
+        const c = r && !r.error ? (r.data || []).filter(x => !seenT || String(x.deleted_at) > seenT).length : null;
         tc.textContent = c > 99 ? '99+' : c || ''; tc.style.display = c ? '' : 'none'; tb.classList.toggle('has-n', !!c);
       }
     } catch (e) { ntBusy = false; console.warn('[notif]', e && e.message); }
@@ -692,7 +713,7 @@
   (function wrapDrawer() { const o = window.openDrawer; if (typeof o !== 'function' || o._nt) { if (!o) setTimeout(wrapDrawer, 600); return; } const w = function () { ntRefresh(); return o.apply(this, arguments); }; w._nt = true; window.openDrawer = w; })();
 
   function openManage(tab, solo) {
-    const m = sheet(solo ? 'cloudAdminTrash' : 'cloudAdminSheet', solo ? 'Trash' : 'Manage admins');
+    const m = sheet(solo ? 'cloudAdminTrash' : 'cloudAdminSheet', solo ? 'Trash' : 'Manage users');
     if (!solo && !$(m, '.am-tabs')) {
       const tabs = document.createElement('div'); tabs.className = 'am-tabs';
       tabs.innerHTML = ['admins:Admins', 'requests:Requests', 'members:Members', 'history:History'].map(x => { const [k, t] = x.split(':'); return '<button class="am-tab" data-t="' + k + '">' + t + '<span class="am-badge" data-b="' + k + '" style="display:none"></span></button>'; }).join('');
@@ -705,11 +726,13 @@
       list.innerHTML = '<div class="am-empty">Loading...</div>'; foot.innerHTML = '';
       await loadTab(state.tab);
       const pend = state.tab === 'requests' ? state.reqs.filter(r => r.status === 'pending').length : (D.role.pending || 0);
-      const bd = $(m, '[data-b="requests"]'); if (bd) { bd.textContent = pend; bd.style.display = pend ? 'inline-block' : 'none'; }
-      if (state.tab === 'members') D.memberPending = state.members.filter(x => x.status === 'pending').length;
-      const mbd = $(m, '[data-b="members"]'); if (mbd) { const mp = D.memberPending || 0; mbd.textContent = mp; mbd.style.display = mp ? 'inline-block' : 'none'; }
-      D.role.pending = pend; syncDrawer(); if (state.tab === 'trash') setTimeout(() => { try { ntRefresh(); } catch (e) {} }, 600);
-      label.textContent = ({ admins: 'Everyone who can manage the material', requests: 'Requests from other admins', members: 'People who can open the library', history: 'A private record of what happens', trash: 'Deleted and replaced items wait here for 30 days' })[state.tab];
+      const mpend = state.tab === 'requests' ? (state.mreqs || []).filter(r => r.status === 'pending').length : (D.memberPending || 0);
+      const bd = $(m, '[data-b="requests"]'); if (bd) { bd.textContent = pend + mpend; bd.style.display = pend + mpend ? 'inline-block' : 'none'; }
+      D.role.pending = pend; D.memberPending = mpend;
+      if (state.tab === 'requests') reqMarkSeen([].concat(state.reqs.filter(r => r.status === 'pending').map(r => 'a' + r.id), (state.mreqs || []).filter(r => r.status === 'pending').map(r => 'm' + r.id)));
+      if (state.tab === 'trash') { try { const t0 = state.trash && state.trash[0]; if (t0) localStorage.setItem('smTrashSeen', String(t0.deleted_at)); } catch (e) {} }
+      syncDrawer(); if (state.tab === 'trash') setTimeout(() => { try { ntRefresh(); } catch (e) {} }, 600);
+      label.textContent = ({ admins: 'Everyone who can manage the material', requests: 'Access requests and requests from other admins', members: 'People who can open the library', history: 'A private record of what happens', trash: 'Deleted and replaced items wait here for 30 days' })[state.tab];
       if (state.err) { list.innerHTML = '<div class="am-warn">' + esc(state.err) + '</div>'; foot.innerHTML = '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="amClose" style="flex:1">Close</button></div>'; $(foot, '#amClose').onclick = () => closeSheet(m); return; }
       ({ admins: renderAdmins, requests: renderRequests, members: renderMembers, history: renderHistory, trash: renderTrash })[state.tab]();
     }
@@ -736,8 +759,23 @@
     }
     function renderRequests() {
       const pend = state.reqs.filter(r => r.status === 'pending'), past = state.reqs.filter(r => r.status !== 'pending').slice(0, 15);
+      const mpend = (state.mreqs || []).filter(x => x.status === 'pending'), mpast = (state.mreqs || []).filter(x => x.status === 'rejected').slice(0, 10);
       list.innerHTML = '';
-      if (!pend.length) list.innerHTML = '<div class="am-empty">No requests waiting.</div>';
+      const ini = n => esc((n || '?').trim().charAt(0).toUpperCase());
+      if (mpend.length) { const h = document.createElement('div'); h.className = 'am-label am-pad'; h.style.margin = '4px 0 0'; h.textContent = 'Access requests'; list.appendChild(h); }
+      mpend.forEach(r => {
+        const el = document.createElement('div'); el.className = 'am-hist';
+        el.innerHTML = '<div class="am-rqtop"><div class="am-ava">' + ini(r.name) + '</div><div class="am-rqtxt"><b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(shw(r.login_id)) + '</span><small>Asked ' + fmt(r.requested_at) + '</small>' +
+          (r.note ? '<div style="color:#bbb;margin-top:4px">“' + esc(r.note) + '”</div>' : '') + '</div></div><div class="am-row2"><button class="am-btn red" data-rej>Reject</button><button class="am-btn grn" data-ok>Approve</button></div>';
+        $(el, '[data-ok]').onclick = async () => { const { error } = await sb.rpc('decide_member', { p_id: r.id, p_action: 'approve', p_note: null }); if (error) info('Could not approve', rpcErr(error)); else D.ui.flashPill(r.name + ' approved', 2000); render(); };
+        $(el, '[data-rej]').onclick = async () => {
+          const note = await askText('Reject request', 'Add a short note for them (optional)', 'Reject'); if (note === null) return;
+          const { error } = await sb.rpc('decide_member', { p_id: r.id, p_action: 'reject', p_note: note || null }); if (error) info('Could not reject', rpcErr(error)); render();
+        };
+        list.appendChild(el);
+      });
+      if (pend.length && mpend.length) { const h = document.createElement('div'); h.className = 'am-label am-pad'; h.style.margin = '10px 0 0'; h.textContent = 'Admin requests'; list.appendChild(h); }
+      if (!pend.length && !mpend.length) list.innerHTML = '<div class="am-empty">No requests waiting.</div>';
       pend.forEach(r => {
         const el = document.createElement('div'); el.className = 'am-hist';
         el.innerHTML = '<div class="am-rqtop"><div class="am-ava">' + esc((r.name || '?').trim().charAt(0).toUpperCase()) + '</div><div class="am-rqtxt"><b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(shw(r.email)) + '</span><small>Asked by ' + esc(r.requester_name || shw(r.requester_email)) + ' · ' + fmt(r.created_at) + ' · expires ' + fmt(r.expires_at) + '</small>' +
@@ -751,6 +789,10 @@
         };
         list.appendChild(el);
       });
+      if (mpast.length) {
+        const h = document.createElement('div'); h.className = 'am-label am-pad'; h.style.margin = '10px 0 0'; h.textContent = 'Earlier access requests'; list.appendChild(h);
+        mpast.forEach(r => { const el = document.createElement('div'); el.className = 'am-hist'; el.innerHTML = '<div class="am-rqtop"><div class="am-ava off">' + ini(r.name) + '</div><div class="am-rqtxt"><b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(shw(r.login_id)) + '</span> <span class="am-chip bad">Rejected</span><small>' + fmt(r.requested_at) + '</small></div></div>'; list.appendChild(el); });
+      }
       if (past.length) {
         const h = document.createElement('div'); h.className = 'am-label am-pad'; h.style.margin = '6px 0 0'; h.textContent = 'Earlier'; list.appendChild(h);
         past.forEach(r => { const el = document.createElement('div'); el.className = 'am-hist'; el.innerHTML = '<div class="am-rqtop"><div class="am-ava off">' + esc((r.name || '?').trim().charAt(0).toUpperCase()) + '</div><div class="am-rqtxt"><b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(shw(r.email)) + '</span> <span class="am-chip ' + (r.status === 'approved' ? 'ok' : r.status === 'rejected' ? 'bad' : '') + '">' + esc(r.status) + '</span><small>' + esc(r.requester_name || '') + ' · ' + fmt(r.decided_at || r.created_at) + (r.decision_note ? ' · “' + esc(r.decision_note) + '”' : '') + '</small></div></div>'; list.appendChild(el); });
@@ -761,7 +803,7 @@
     // Members (people who asked for access to the library): requests first, then everyone with a login
     function renderMembers() {
       const all = state.members || [], pend = all.filter(x => x.status === 'pending'), people = all.filter(x => x.status === 'approved' || x.status === 'blocked'), past = all.filter(x => x.status === 'rejected').slice(0, 15);
-      const view = state.mview || (pend.length ? 'req' : 'all'); state.mview = view;
+      const view = 'all'; state.mview = view;
       const chips = [['req', 'Requests' + (pend.length ? ' (' + pend.length + ')' : '')], ['all', 'Members (' + people.length + ')']];
       list.innerHTML = '<div class="am-sw" style="margin:0 14px 8px;padding:12px 0"><span>Require login<small>' + (state.loginReq ? 'On: only approved members and admins can open the library.' : 'Off: the library is open to everyone, as before.') + '</small></span><button class="am-toggle' + (state.loginReq ? ' on' : '') + '" id="amLoginSw" aria-label="Require login"></button></div><div class="am-hchips">' + chips.map(c => '<button type="button" data-mv="' + c[0] + '" class="' + (view === c[0] ? 'on' : '') + '">' + c[1] + '</button>').join('') + '</div>';
       $(list, '#amLoginSw').onclick = () => {
@@ -772,7 +814,7 @@
           state.loginReq = on; D.ui.flashPill(on ? 'Login is on' : 'Login is off', 2200); renderMembers();
         });
       };
-      list.querySelector('.am-hchips').addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (b) { state.mview = b.dataset.mv; renderMembers(); } });
+      list.querySelector('.am-hchips').style.display = 'none';
       const ini = n => esc((n || '?').trim().charAt(0).toUpperCase());
       if (view === 'req') {
         if (!pend.length) { const em = document.createElement('div'); em.className = 'am-empty'; em.textContent = 'No requests waiting.'; list.appendChild(em); }
@@ -1079,7 +1121,7 @@
           if (error) throw new Error(rpcErr(error));
           closeSheet(m); D.ui.flashPill('Saved', 1800); if (D._amRender) D._amRender();
         } else if (mem) {
-          await fn({ action: 'promote_member', id: mem.id, preset: f.preset, ...flags });
+          await fn({ action: 'promote_member', id: mem.id, user_id: mem.user_id, login_id: mem.login_id, preset: f.preset, ...flags });
           closeSheet(m); D.ui.flashPill(mem.name + ' is now an admin', 2200); if (D._amRender) D._amRender();
         } else {
           const r = await fn({ action: 'create_admin', name: f.name, email: loginId, method: f.method, password: f.method === 'password' ? f.pw : undefined, preset: f.preset, ...flags, request_id: req ? req.id : undefined });

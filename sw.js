@@ -13,7 +13,7 @@
 //
 // Bump CACHE_VERSION whenever index.html (or anything in APP_SHELL) changes,
 // so returning visitors pick up the update instead of a stale cached copy.
-const CACHE_VERSION = 'online-111';
+const CACHE_VERSION = 'online-113';
 // Every GitHub Pages repository of one account shares this storage, so the name
 // carries this app's own address: copies in other repositories can't clear it.
 const SHELL_PREFIX = `sm-shell:${self.registration.scope}:`;
@@ -103,7 +103,17 @@ async function signedFetch(url, init, bearer, anon) {
   if (r.status === 404) return r;
   return null;
 }
+// a shaky phone connection drops a request now and then: try again a few times before giving up
 async function fileFetch(url, init) {
+  let last;
+  for (let i = 0; i < 4; i++) {
+    try { const r = await fileFetchOnce(url, init); if (r.status < 500 || i === 3) return r; last = r; }
+    catch (e) { last = e; if (i === 3) throw e; }
+    await new Promise(r => setTimeout(r, 500 * (i + 1)));
+  }
+  if (last instanceof Response) return last; throw last;
+}
+async function fileFetchOnce(url, init) {
   let a = await readAuth();
   if (!a) { const n = await freshAuth(2500); if (n) a = n; }                       // not told yet: give the page a moment
   else if (a.token && !tokenOk(a)) { const n = await freshAuth(15000, true); if (n) a = n; } // a login that ran out: wait for the renewed one (slow connections need time)

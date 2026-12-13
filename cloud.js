@@ -259,8 +259,36 @@
     paths = (paths || []).filter(Boolean);
     paths = paths.concat(paths.filter(p => THUMB_OK.test(p)).map(thumbPathOf));
     paths = paths.concat(paths.filter(p => PDF_RE.test(p) && !p.startsWith('thumbs/')).map(pdfThumbPath));
-    if (paths.length) sb.storage.from(BUCKET).remove(paths).catch(() => {});
+    if (!paths.length) return;
+    // SAFETY (update 113): a file is deleted only after the server confirms that no material, no subject picture and no other
+    // Trash entry still uses it (a copied material shares its file with the original). If anything is unclear, nothing is deleted.
+    guardedPaths(paths).then(ok => { if (ok.length) sb.storage.from(BUCKET).remove(ok).catch(() => {}); }).catch(() => {});
   };
+  async function guardedPaths(paths) {
+    const base = [...new Set(paths.filter(p => p && !p.startsWith('thumbs/')))];
+    const used = new Set();
+    const chunk = async (table, col) => {
+      for (let i = 0; i < base.length; i += 100) {
+        const { data, error } = await sb.from(table).select(col).in(col, base.slice(i, i + 100));
+        if (error) throw new Error('check failed');
+        (data || []).forEach(r => { if (r && r[col]) used.add(r[col]); });
+      }
+    };
+    await chunk('content', 'file_path'); await chunk('subjects', 'image_path');
+    if (CloudDB.isMain) {
+      const { data, error } = await sb.from('trash').select('payload');
+      if (error) throw new Error('check failed');
+      (data || []).forEach(t => {
+        const pl = t.payload || {};
+        if (pl.file_path) used.add(pl.file_path);
+        if (pl.subject && pl.subject.image_path) used.add(pl.subject.image_path);
+        (Array.isArray(pl.content) ? pl.content : []).forEach(c => { if (c && c.file_path) used.add(c.file_path); });
+      });
+    }
+    const keep = new Set();
+    used.forEach(u => { keep.add(u); keep.add(thumbPathOf(u)); keep.add(pdfThumbPath(u)); });
+    return paths.filter(p => p && !keep.has(p));
+  }
 
   // ── caches ────────────────────────────────────────────────────────────────
   const subjects = new Map(); // id -> record (app shape)
@@ -655,6 +683,14 @@
     } catch (e) {}
   }
   CloudDB.swSend = swSend;
+  // a picture that did not arrive (shaky phone connection) is asked for again a few times, quietly
+  document.addEventListener('error', ev => {
+    const im = ev.target;
+    if (!im || im.tagName !== 'IMG' || !im.src || im.src.indexOf('/storage/v1/object/') < 0) return;
+    const src = im.src, n = (im._smTry || 0) + 1;
+    if (n > 4) return; im._smTry = n;
+    setTimeout(() => { try { if (im.isConnected && im.src === src && !(im.complete && im.naturalWidth)) { im.removeAttribute('src'); im.src = src; } } catch (e) {} }, 700 * n * n);
+  }, true);
   try { swSend(storedSession()); } catch (e) {}   // tell the worker right away, before the first pictures are asked for
   try {
     sb.auth.onAuthStateChange((ev, session) => {
