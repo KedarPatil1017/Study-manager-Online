@@ -459,14 +459,19 @@
     try {
       for (const [from, j] of jobs) {
         const r = j.copy ? await st.copy(from, j.to) : await st.move(from, j.to);
-        if (r.error) throw fail('Could not move a file: ' + why(r.error));
+        if (r.error) {
+          // a record whose file is no longer in storage (nothing to protect): leave it as it is and carry on with the rest
+          const er = r.error, gone = /not.?found|no such|does not exist/i.test((er.message || '') + ' ' + (er.error || '')) || String(er.statusCode || er.status || '') === '404';
+          if (gone) { j.skip = true; n++; if (progress) try { progress(n, total); } catch (e) {} continue; }
+          throw fail('Could not move a file: ' + why(er));
+        }
         done.push({ from, to: j.to, copy: j.copy });
         if (THUMB_OK.test(from)) {                                         // its small picture goes along (optional)
           try { const t = j.copy ? await st.copy(thumbPathOf(from), thumbPathOf(j.to)) : await st.move(thumbPathOf(from), thumbPathOf(j.to)); if (!t.error) done.push({ from: thumbPathOf(from), to: thumbPathOf(j.to), copy: j.copy }); } catch (e) {}
         }
         n++; if (progress) try { progress(n, total); } catch (e) {}
       }
-      const map = {}; jobs.forEach((j, from) => { map[from] = j.to; });
+      const map = {}; jobs.forEach((j, from) => { if (!j.skip) map[from] = j.to; });
       const { error } = await sb.rpc('set_subject_private', { p_id: sid, p_private: on, p_map: map });
       if (error) throw new Error(/function|schema|not find/i.test(error.message || '') ? 'Run admin-private-v10.sql in Supabase first.' : why(error));
     } catch (e) { await undo(); throw e; }
@@ -500,6 +505,12 @@
       }
       if (error || !data || !data.kind) return cached() || legacy();   // not a clear answer: keep what we knew
       // a clear answer from the server: a suspended account, or a login whose admin record was deleted, is signed out here
+      if (data.kind === 'visitor' && email !== ADMIN_EMAIL) {
+        // a person who asked for access (a member) is a normal visitor with a login: keep them signed in
+        if (G.recovery) return { kind: 'visitor' };   // choosing a new password from an emailed link: do not sign out
+        let mem = null; try { const r = await sb.rpc('my_member'); mem = r && !r.error && r.data && r.data.status; } catch (e) {}
+        if (mem && mem !== 'none') return { kind: 'visitor', member: true };
+      }
       if (data.kind === 'suspended' || (data.kind === 'visitor' && email !== ADMIN_EMAIL)) return { kind: 'visitor', gone: true, was: data.kind };
       try { origSet.call(localStorage, ROLE_KEY, JSON.stringify({ uid: session.user.id, role: data })); } catch (e) {}
       return data;
@@ -620,6 +631,20 @@
       return o && o.user && o.user.id ? o : null;
     } catch (e) { return null; }
   }
+  // the background worker asks for the private files with the person's login: tell it who is signed in
+  function swSend(session) {
+    try {
+      if (!('serviceWorker' in navigator)) return;
+      const msg = { type: 'sm-auth', token: (session && session.access_token) || null, exp: (session && session.expires_at) || 0, anon: SUPABASE_KEY };
+      const t = navigator.serviceWorker.controller; if (t) t.postMessage(msg);
+      navigator.serviceWorker.ready.then(r => { if (r.active && r.active !== t) r.active.postMessage(msg); }).catch(() => {});
+    } catch (e) {}
+  }
+  CloudDB.swSend = swSend;
+  try {
+    sb.auth.onAuthStateChange((ev, session) => swSend(session));
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', () => { sb.auth.getSession().then(r => swSend(r && r.data && r.data.session)).catch(() => {}); });
+  } catch (e) {}
   let preloadPromise = null;
   CloudDB.preload = function () {
     if (!preloadPromise) preloadPromise = (async () => {
@@ -634,12 +659,14 @@
         } else session = storedSession();
       } catch (e) { session = storedSession(); }
       CloudDB.email = session && session.user ? (session.user.email || '').toLowerCase() : null;
+      swSend(session);
       let prevSaved = null; try { const c = JSON.parse(localStorage.getItem(ROLE_KEY) || 'null'); prevSaved = c && session && c.uid === session.user.id ? c.role.kind : null; } catch (e) {}
       const first = await loadRole(session);
       if (first.kind === 'admin' && (prevSaved === 'revoked' || prevSaved === 'suspended')) CloudDB.restoredFrom = prevSaved;   // restored while this device was closed
       if (first.gone) { await dropDevice(first); return; }
       applyRole(first);
       if (CloudDB.isAdmin && online()) sb.rpc('touch_admin').then(() => {}, () => {});
+      try { CloudDB.gateCheck && CloudDB.gateCheck(); } catch (e) {}
       if (CloudDB.isMain) setTimeout(() => CloudDB.purgeOldTrash(), 4000);
       let seen = null; try { seen = localStorage.getItem('smSettingsSeen'); } catch (e) {}
       if (!online()) return;
@@ -702,8 +729,17 @@
     wipeLocalLogin();
     location.href = location.pathname + '?invite=' + encodeURIComponent(code);
   };
+  // a member's log out leaves nothing behind on a shared phone: saved files, covers and the saved copy of the library
+  async function wipeDeviceCopy() {
+    try { await Promise.race([caches.delete(FILE_CACHE), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+    try { if (thumbDB) for (const n of Array.from(thumbDB.objectStoreNames)) thumbDB.transaction(n, 'readwrite').objectStore(n).clear(); } catch (e) {}
+    try { origRemove.call(localStorage, GATE_KEY); } catch (e) {}
+  }
+  CloudDB.wipeDeviceCopy = wipeDeviceCopy;
   CloudDB.logout = async () => {
     loggingOut = true;
+    try { const g = gateRead(); if (g && g.req && !g.admin && !CloudDB.isAdmin) await wipeDeviceCopy(); } catch (e) {}
+    try { swSend(null); } catch (e) {}
     // show the logged-out screen at once and clear every overlay, so nothing dim or black is left on screen while the login is cleared
     try {
       ['confirmDialog', 'infoDialog', 'adminLoginModal'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.remove('show', 'hiding'); });
@@ -1432,6 +1468,229 @@
 
   // Re-read everything from the server (used by the data check and after errors)
   CloudDB.refresh = loadCaches;
+
+  // ── V2.0: login and request-access screens ─────────────────────────────────
+  // Shown only when the Main Admin has switched "login required" on. Admins never see it. While it is off, nothing changes.
+  const GATE_KEY = 'smGate';
+  const gateRead = () => { try { return JSON.parse(localStorage.getItem(GATE_KEY) || 'null'); } catch (e) { return null; } };
+  const gateSave = o => { try { origSet.call(localStorage, GATE_KEY, JSON.stringify(Object.assign({ t: Date.now() }, o))); } catch (e) {} };
+  const G = { el: null, state: null, mode: 'email', mem: null, shownAt: 0, recovery: /type=recovery/.test(location.hash || '') };
+  const gEsc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const IC = {
+    mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="3"/><path d="M11 18.5h2"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.7"/><path d="M5 20c.8-3.6 3.7-5.3 7-5.3s6.2 1.7 7 5.3"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/></svg>',
+    ban: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>',
+    wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5a13 13 0 0118 0M6 13a8.5 8.5 0 0112 0M9.2 16.4a4 4 0 015.6 0"/><path d="M12 19.5h.01"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14v15H5z"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/></svg>'
+  };
+  const GATE_CSS = '#accessGate{position:fixed;inset:0;z-index:20000;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:\'Inter\',-apple-system,BlinkMacSystemFont,\'Segoe UI\',system-ui,sans-serif;opacity:1;transition:opacity .2s}' +
+    '#accessGate.gone{opacity:0;pointer-events:none}' +
+    '#accessGate .ag-card{width:100%;max-width:400px;margin:auto}' +
+    '#accessGate .ag-tile{width:56px;height:56px;border-radius:50%;background:#1c1c1e;border:1px solid #2c2c2f;display:flex;align-items:center;justify-content:center;margin:0 0 18px;color:#e5e5ea}' +
+    '#accessGate .ag-tile svg{width:26px;height:26px}#accessGate .ag-tile img{width:56px;height:56px;border-radius:50%;display:block}' +
+    '@media (min-width:700px){#accessGate .ag-card{background:#0c0c0d;border:1px solid #2c2c2f;border-radius:24px;padding:30px 28px;margin:auto}}' +
+    '#accessGate h1{font-size:1.55rem;font-weight:700;margin:0 0 6px;letter-spacing:-.01em}' +
+    '#accessGate .ag-sub{color:#a1a1a6;font-size:.92rem;line-height:1.45;margin:0 0 22px}' +
+    '#accessGate .ag-seg{display:flex;padding:4px;background:#111112;border:1px solid #2c2c2f;border-radius:14px;gap:3px;margin-bottom:14px}' +
+    '#accessGate .ag-seg button{flex:1;height:40px;border:none;border-radius:11px;background:transparent;color:#a1a1a6;font:inherit;font-weight:600;font-size:.84rem;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}' +
+    '#accessGate .ag-seg button svg{width:17px;height:17px}' +
+    '#accessGate .ag-seg button.on{background:#e5e5ea;color:#000}' +
+    '#accessGate label.ag-l{display:block;font-size:.624rem;letter-spacing:.09em;text-transform:uppercase;color:#a1a1a6;font-weight:600;margin:0 0 7px 2px}' +
+    '#accessGate .ag-g{margin-bottom:13px}' +
+    '#accessGate .ag-f{display:flex;align-items:center;height:48px;background:#111112;border:1px solid #2c2c2f;border-radius:14px;padding:0 12px;gap:9px}' +
+    '#accessGate .ag-f:focus-within{border-color:#636366}' +
+    '#accessGate .ag-f.bad{border-color:#ff453a}' +
+    '#accessGate .ag-f>svg,#accessGate .ag-f .ag-i svg{width:19px;height:19px;color:#8e8e93;flex:none}' +
+    '#accessGate .ag-f input,#accessGate .ag-f textarea{flex:1;min-width:0;background:transparent;border:none;outline:none;color:#fff;font:inherit;font-size:16px;height:100%;padding:0}' +
+    '#accessGate .ag-f input::placeholder,#accessGate .ag-f textarea::placeholder{color:#636366}' +
+    '#accessGate .ag-f.ta{height:auto;padding:12px;align-items:flex-start}#accessGate .ag-f.ta textarea{height:64px;resize:none}' +
+    '#accessGate .ag-pre{color:#a1a1a6;font-weight:600;font-size:.95rem;padding-right:2px}' +
+    '#accessGate .ag-eye{background:none;border:none;color:#8e8e93;padding:4px;cursor:pointer;display:flex}' +
+    '#accessGate .ag-eye svg{width:19px;height:19px}' +
+    '#accessGate .ag-err{color:#ff453a;font-size:.84rem;line-height:1.4;margin:0 0 12px;display:none}' +
+    '#accessGate .ag-ok{color:#30d158;font-size:.84rem;line-height:1.4;margin:0 0 12px;display:none}' +
+    '#accessGate .ag-btn{width:100%;height:50px;border:none;border-radius:15px;background:#e5e5ea;color:#000;font:inherit;font-weight:700;font-size:.95rem;cursor:pointer;display:flex;align-items:center;justify-content:center}' +
+    '#accessGate .ag-btn:disabled{opacity:.55}' +
+    '#accessGate .ag-btn.sec{background:#1c1c1e;color:#fff;border:1px solid #2c2c2f;margin-top:10px}' +
+    '#accessGate .ag-link{background:none;border:none;color:#a1a1a6;font:inherit;font-size:.86rem;padding:10px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}' +
+    '#accessGate .ag-row{display:flex;justify-content:space-between;align-items:center;margin-top:6px}' +
+    '#accessGate .ag-box{background:#111112;border:1px solid #2c2c2f;border-radius:14px;padding:13px 14px;margin:0 0 18px;font-size:.9rem;line-height:1.5;color:#d1d1d6}' +
+    '#accessGate .ag-box b{color:#fff}' +
+    '#accessGate .ag-box small{display:block;color:#8e8e93;margin-top:2px}' +
+    '#accessGate .ag-spin{width:26px;height:26px;border:3px solid #2c2c2f;border-top-color:#e5e5ea;border-radius:50%;animation:agspin .8s linear infinite;margin:0 auto}' +
+    '@keyframes agspin{to{transform:rotate(360deg)}}';
+  function gateDom() {
+    if (G.el) return G.el;
+    if (!document.getElementById('agStyle')) { const st = document.createElement('style'); st.id = 'agStyle'; st.textContent = GATE_CSS; (document.head || document.documentElement).appendChild(st); }
+    const d = document.createElement('div'); d.id = 'accessGate'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    document.documentElement.appendChild(d); G.el = d; return d;
+  }
+  const gq = id => document.getElementById(id);
+  const gErr = (m, ok) => { const e = gq(ok ? 'agOk' : 'agErr'), o = gq(ok ? 'agErr' : 'agOk'); if (o) o.style.display = 'none'; if (e) { e.textContent = m || ''; e.style.display = m ? 'block' : 'none'; } };
+  const fmtWhen = t => { try { return new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
+  function idField(withSeg) {
+    const ph = G.mode === 'phone';
+    return (withSeg ? '<div class="ag-seg" id="agSeg"><button type="button" data-m="email" class="' + (ph ? '' : 'on') + '">' + IC.mail + 'Email</button><button type="button" data-m="phone" class="' + (ph ? 'on' : '') + '">' + IC.phone + 'Mobile</button></div>' : '') +
+      '<div class="ag-g"><label class="ag-l" for="agId">' + (ph ? 'Mobile number' : 'Email') + '</label><div class="ag-f" id="agIdF">' + (ph ? IC.phone + '<span class="ag-pre">+91</span>' : IC.mail) +
+      '<input id="agId" type="' + (ph ? 'tel' : 'email') + '" inputmode="' + (ph ? 'numeric' : 'email') + '" autocomplete="' + (ph ? 'tel-national' : 'email') + '" placeholder="' + (ph ? '98765 43210' : 'name@example.com') + '" maxlength="' + (ph ? 18 : 200) + '"></div></div>';
+  }
+  const pwField = (label, id, ac) => '<div class="ag-g"><label class="ag-l" for="' + id + '">' + label + '</label><div class="ag-f" id="' + id + 'F">' + IC.lock + '<input id="' + id + '" type="password" autocomplete="' + ac + '" placeholder="' + (ac === 'new-password' ? 'At least 8 characters' : 'Password') + '" maxlength="72"><button type="button" class="ag-eye" data-eye="' + id + '" aria-label="Show password">' + IC.eye + '</button></div></div>';
+  function wire() {
+    const root = G.el;
+    root.querySelectorAll('#agSeg button').forEach(b => b.onclick = () => { G.mode = b.dataset.m; const keep = { n: (gq('agName') || {}).value, nt: (gq('agNote') || {}).value }; render(G.state); if (gq('agName') && keep.n) gq('agName').value = keep.n; if (gq('agNote') && keep.nt) gq('agNote').value = keep.nt; });
+    root.querySelectorAll('[data-eye]').forEach(b => b.onclick = () => { const i = gq(b.dataset.eye); i.type = i.type === 'password' ? 'text' : 'password'; });
+    root.querySelectorAll('input,textarea').forEach(i => i.addEventListener('input', () => { gErr(''); root.querySelectorAll('.ag-f.bad').forEach(f => f.classList.remove('bad')); }));
+    root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { G.shownAt = 0; render(b.dataset.go); });
+    root.querySelectorAll('[data-out]').forEach(b => b.onclick = () => { b.disabled = true; CloudDB.logout(); });
+    const f = root.querySelector('form'); if (f) f.onsubmit = ev => { ev.preventDefault(); gateSubmit(f.dataset.act, f.querySelector('button[type=submit]')); };
+  }
+  const logoutBtn = () => '<button class="ag-btn sec" type="button" data-out="1">Log out</button>';
+  function render(state) {
+    G.state = state; const d = gateDom(), m = G.mem || {}; let h = '';
+    const head = (ic, t, s) => '<div class="ag-tile">' + ic + '</div><h1>' + t + '</h1><p class="ag-sub">' + s + '</p>';
+    if (state === 'checking') h = '<div class="ag-card" style="text-align:center"><div class="ag-spin"></div></div>';
+    else if (state === 'login') h = '<div class="ag-card">' + head('<img src="icon-192-v2.png" alt="">', 'Study Manager', 'Sign in to open the library.') +
+      '<form data-act="login" novalidate>' + idField(true) + pwField('Password', 'agPw', 'current-password') + '<div class="ag-err" id="agErr"></div><button class="ag-btn" type="submit">Log in</button></form>' +
+      '<div class="ag-row"><button class="ag-link" type="button" data-go="request">Request access</button><button class="ag-link" type="button" data-go="forgot">Forgot password?</button></div></div>';
+    else if (state === 'request') h = '<div class="ag-card">' + head(IC.note, 'Request access', 'The Main Admin reviews every request. You can sign in once it is approved.') +
+      '<form data-act="signup" novalidate><div class="ag-g"><label class="ag-l" for="agName">Your name</label><div class="ag-f" id="agNameF">' + IC.user + '<input id="agName" type="text" autocomplete="name" placeholder="Full name" maxlength="80"></div></div>' +
+      idField(true) + pwField('Choose a password', 'agPw', 'new-password') +
+      '<div class="ag-g"><label class="ag-l" for="agNote">Note for the admin (optional)</label><div class="ag-f ta"><textarea id="agNote" placeholder="e.g. Class 12, Goa" maxlength="300"></textarea></div></div>' +
+      '<div class="ag-err" id="agErr"></div><button class="ag-btn" type="submit">Send request</button></form><div class="ag-row"><button class="ag-link" type="button" data-go="login">Back to log in</button></div></div>';
+    else if (state === 'forgot') h = '<div class="ag-card">' + head(IC.lock, 'Reset password', G.mode === 'phone' ? 'Mobile logins cannot reset by themselves. Please ask the Main Admin to reset your password.' : 'Enter your email and we will send you a link to choose a new password.') +
+      (G.mode === 'phone' ? '' : '<form data-act="forgot" novalidate>' + idField(false) + '<div class="ag-err" id="agErr"></div><div class="ag-ok" id="agOk"></div><button class="ag-btn" type="submit">Send reset link</button></form>') +
+      '<div class="ag-seg" id="agSeg" style="margin-top:14px"><button type="button" data-m="email" class="' + (G.mode === 'phone' ? '' : 'on') + '">' + IC.mail + 'Email</button><button type="button" data-m="phone" class="' + (G.mode === 'phone' ? 'on' : '') + '">' + IC.phone + 'Mobile</button></div><div class="ag-row"><button class="ag-link" type="button" data-go="login">Back to log in</button></div></div>';
+    else if (state === 'recover') h = '<div class="ag-card">' + head(IC.lock, 'Choose a new password', 'Pick a password of at least 8 characters.') +
+      '<form data-act="recover" novalidate>' + pwField('New password', 'agPw', 'new-password') + '<div class="ag-err" id="agErr"></div><button class="ag-btn" type="submit">Save password</button></form></div>';
+    else if (state === 'waiting') h = '<div class="ag-card">' + head(IC.clock, 'Waiting for approval', 'Request sent. You can sign in once the Main Admin approves it. This screen updates by itself.') +
+      '<div class="ag-box"><b>' + gEsc(m.name || '') + '</b><small>' + gEsc(CloudDB.show(CloudDB.email || '')) + '</small></div>' + logoutBtn() + '</div>';
+    else if (state === 'rejected') {
+      const wait = m.retry_at && new Date(m.retry_at).getTime() > Date.now();
+      h = '<div class="ag-card">' + head(IC.x, 'Not approved', 'Your request was not approved.') + (m.note ? '<div class="ag-box"><b>Message from the admin</b><small>' + gEsc(m.note) + '</small></div>' : '') +
+        (wait ? '<div class="ag-box">You can ask again after <b>' + gEsc(fmtWhen(m.retry_at)) + '</b>.</div>' : '<button class="ag-btn" type="button" data-go="again">Ask again</button>') + logoutBtn() + '</div>';
+    }
+    else if (state === 'again') h = '<div class="ag-card">' + head(IC.note, 'Ask again', 'Send a new request to the Main Admin.') +
+      '<form data-act="again" novalidate><div class="ag-g"><label class="ag-l" for="agName">Your name</label><div class="ag-f">' + IC.user + '<input id="agName" type="text" autocomplete="name" placeholder="Full name" maxlength="80" value="' + gEsc(m.name || '') + '"></div></div>' +
+      '<div class="ag-g"><label class="ag-l" for="agNote">Note for the admin (optional)</label><div class="ag-f ta"><textarea id="agNote" maxlength="300" placeholder="Why do you need access?"></textarea></div></div><div class="ag-err" id="agErr"></div><button class="ag-btn" type="submit">Send request</button></form>' + logoutBtn() + '</div>';
+    else if (state === 'blocked') h = '<div class="ag-card">' + head(IC.ban, 'Access paused', 'Your access has been paused. Contact the Main Admin.') + logoutBtn() + '</div>';
+    else if (state === 'none') h = '<div class="ag-card">' + head(IC.note, 'Request access', 'This login has not asked for access yet. Send a request to the Main Admin.') +
+      '<form data-act="again" novalidate><div class="ag-g"><label class="ag-l" for="agName">Your name</label><div class="ag-f">' + IC.user + '<input id="agName" type="text" autocomplete="name" placeholder="Full name" maxlength="80"></div></div>' +
+      '<div class="ag-g"><label class="ag-l" for="agNote">Note for the admin (optional)</label><div class="ag-f ta"><textarea id="agNote" maxlength="300" placeholder="Why do you need access?"></textarea></div></div><div class="ag-err" id="agErr"></div><button class="ag-btn" type="submit">Send request</button></form>' + logoutBtn() + '</div>';
+    else if (state === 'offline') h = '<div class="ag-card">' + head(IC.wifi, 'No connection', 'Connect to the internet to check your access.') + '<button class="ag-btn" type="button" id="agRetry">Try again</button>' + logoutBtn() + '</div>';
+    d.classList.remove('gone'); d.innerHTML = h; wire();
+    if (state === 'login') { try { if (localStorage.getItem('smKicked') === '1') { origRemove.call(localStorage, 'smKicked'); gErr('You were logged out here because this login was used on another device. Log in again to continue.'); } } catch (e) {} }
+    if (state === 'blocked') { try { CloudDB.wipeDeviceCopy(); } catch (e) {} }
+    const r = gq('agRetry'); if (r) r.onclick = () => gateCheck(true);
+  }
+  function hideGate() { if (!G.el) return; const e = G.el; e.classList.add('gone'); G.state = null; setTimeout(() => { if (G.el === e && e.classList.contains('gone')) { e.remove(); G.el = null; } }, 260); }
+  async function gateSubmit(act, btn) {
+    const val = id => { const e = gq(id); return e ? e.value : ''; };
+    const bad = (id, m) => { gErr(m); const f = gq(id + 'F') || gq(id).parentNode; if (f) f.classList.add('bad'); const i = gq(id); if (i) i.focus(); };
+    const label = btn.textContent; const busy = t => { btn.disabled = !!t; btn.textContent = t || label; };
+    try {
+      if (act === 'login') {
+        if (!val('agId').trim()) return bad('agId', G.mode === 'phone' ? 'Enter your mobile number.' : 'Enter your email.');
+        if (!val('agPw')) return bad('agPw', 'Enter your password.');
+        busy('Logging in...');
+        try { origSet.call(localStorage, 'smNewLogin', '1'); } catch (e) {}
+        try { await CloudDB.login(val('agId'), val('agPw'), G.mode); }
+        catch (e) { busy(); try { origRemove.call(localStorage, 'smNewLogin'); } catch (x) {} const m = (e && e.message) || 'Login failed'; return gErr(/invalid|credential|incorrect|wrong/i.test(m) ? 'Wrong ' + (G.mode === 'phone' ? 'mobile number' : 'email') + ' or password. Please try again.' : m); }
+      } else if (act === 'signup') {
+        if (val('agName').trim().length < 2) return bad('agName', 'Enter your name.');
+        let id; try { id = CloudDB.loginId(val('agId'), G.mode); } catch (e) { return bad('agId', e.message); }
+        if (G.mode !== 'phone' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(id)) return bad('agId', 'Enter a valid email address.');
+        if (val('agPw').length < 8) return bad('agPw', 'Choose a password of at least 8 characters.');
+        if (!online()) return gErr('Internet connection is required. Please connect and try again.');
+        busy('Sending...');
+        let out; try { out = await sb.functions.invoke('member-signup', { body: { name: val('agName'), id: val('agId'), mode: G.mode, password: val('agPw'), note: val('agNote') } }); } catch (e) { busy(); return gErr('Could not reach the server. Please try again.'); }
+        let data = out && out.data;
+        if (out && out.error && !data) { try { data = await out.error.context.json(); } catch (e) {} }
+        if (!data || !data.ok) { busy(); return gErr(data && data.error === 'exists' ? 'This ' + (G.mode === 'phone' ? 'mobile number' : 'email') + ' already has a login. Please log in instead.' : (data && data.error) || 'Could not send the request. Please try again.'); }
+        busy('Opening...');
+        try { origSet.call(localStorage, 'smNewLogin', '1'); } catch (e) {}
+        try { await CloudDB.login(val('agId'), val('agPw'), G.mode); } catch (e) { busy(); render('login'); gErr('Request sent. Please log in to see its status.', true); }
+      } else if (act === 'again') {
+        if (val('agName').trim().length < 2) return bad('agName', 'Enter your name.');
+        busy('Sending...');
+        const { data, error } = await sb.rpc('request_access', { p_name: val('agName'), p_note: val('agNote') });
+        if (error) { busy(); return gErr(error.message || 'Could not send the request.'); }
+        G.mem = data || G.mem; render((data && data.status) || 'waiting'); gateSave({ req: true, st: data && data.status });
+      } else if (act === 'forgot') {
+        const em = val('agId').trim().toLowerCase();
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return bad('agId', 'Enter a valid email address.');
+        if (!online()) return gErr('Internet connection is required. Please connect and try again.');
+        busy('Sending...');
+        const r = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname });
+        busy(); if (r.error) return gErr(/rate|seconds|too many/i.test(r.error.message || '') ? 'Please wait a minute before asking again.' : 'Could not send the link. Please try again.');
+        gErr('If this email has a login, a reset link is on its way. Check your inbox.', true);
+      } else if (act === 'recover') {
+        if (val('agPw').length < 8) return bad('agPw', 'Choose a password of at least 8 characters.');
+        busy('Saving...');
+        const r = await sb.auth.updateUser({ password: val('agPw') });
+        if (r.error) { busy(); return gErr(r.error.message || 'Could not save the password.'); }
+        G.recovery = false; location.replace(location.pathname);
+      }
+    } catch (e) { busy(); gErr((e && e.message) || 'Something went wrong. Please try again.'); }
+  }
+  // this device's own id (the Main Admin's limit is on how many devices a member is signed in on)
+  const DEV_KEY = 'smDevice';
+  function deviceId() { try { let d = localStorage.getItem(DEV_KEY); if (!d) { d = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); origSet.call(localStorage, DEV_KEY, d); } return d; } catch (e) { return 'unknown'; } }
+  async function callMember() {
+    const args = { p_device: deviceId() }; let fresh = false;
+    try { fresh = localStorage.getItem('smNewLogin') === '1'; } catch (e) {}
+    if (fresh) args.p_new = true;
+    let r = await Promise.race([sb.rpc('my_member', args), new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 5000))]);
+    if (r && r.error && /function|not find|schema|candidate/i.test(r.error.message || '')) r = await sb.rpc('my_member');   // the server has no device limit yet
+    if (fresh && r && !r.error) { try { origRemove.call(localStorage, 'smNewLogin'); } catch (e) {} }
+    return r;
+  }
+  let gateBusy = false, gateTimer = null;
+  async function gateCheck(show) {
+    if (gateBusy) return; gateBusy = true;
+    try {
+      if (G.recovery) { if (G.state !== 'recover') render('recover'); return; }
+      const c = gateRead(); let res = null;
+      if (online()) {
+        try { const r = await callMember(); if (r && !r.error && r.data) res = r.data; else if (r && r.error && /function|not find|schema/i.test(r.error.message || '')) res = { status: 'none', login_required: false }; } catch (e) {}
+      }
+      let req, st;
+      if (res) { req = !!res.login_required; st = res.admin ? 'approved' : res.status; G.mem = res; gateSave({ req, st, admin: !!res.admin || CloudDB.isAdmin }); }
+      else {
+        // no answer from the server: use what this device knew, for up to 7 days
+        const fresh = c && Date.now() - (c.t || 0) < 7 * 864e5;
+        req = c ? !!c.req : false; st = c && fresh && (c.st === 'approved' || c.admin) && CloudDB.email ? 'approved' : null;
+        if (req && !st) { if (!CloudDB.email) { if (!G.state || G.state === 'checking') render('login'); } else render('offline'); return; }
+      }
+      if (req && st === 'approved' && !CloudDB.isAdmin && res && res.device_ok === false) {
+        try { origSet.call(localStorage, 'smKicked', '1'); } catch (e) {}
+        CloudDB.logout(); return;
+      }
+      if (!req || CloudDB.isAdmin || st === 'approved') { const was = G.state; if (G.mem && G.mem.status === 'approved' && ['waiting', 'rejected', 'again', 'none', 'blocked'].includes(was) && CloudDB.email) { location.reload(); return; } hideGate(); return; }
+      if (!CloudDB.email) { if (G.state !== 'login' && G.state !== 'request' && G.state !== 'forgot') render('login'); return; }
+      if ((st === 'none' || !st) && online() && G.state !== 'again') {
+        // a login that no longer exists (the Main Admin removed the member): sign this device out
+        try { const u = await Promise.race([sb.auth.getUser(), new Promise(r => setTimeout(() => r(null), 4000))]); if (u && u.error && /not found|invalid|sub claim|does not exist/i.test(u.error.message || '')) { CloudDB.logout(); return; } } catch (e) {}
+      }
+      const next = st === 'pending' ? 'waiting' : st === 'rejected' ? 'rejected' : st === 'blocked' ? 'blocked' : 'none';
+      if (G.state === 'again' && next === 'rejected') return;           // the person is typing a new request: do not interrupt
+      if (G.state !== next || next === 'rejected') render(next);
+    } finally { gateBusy = false; }
+  }
+  CloudDB.gateCheck = gateCheck;
+  // start: if this device knows the switch is on, cover the app at once (no flash of the library), then confirm with the server
+  (function () {
+    const c = gateRead();
+    const go = () => { if (G.recovery) { render('recover'); } else if (c && c.req && !(c.admin || (c.st === 'approved' && Date.now() - (c.t || 0) < 7 * 864e5))) render('checking'); };
+    go();
+    if (typeof sb.auth.onAuthStateChange === 'function') sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { G.recovery = true; gateCheck(); } });
+    gateTimer = setInterval(() => { if (document.visibilityState === 'visible' && !(CloudDB.holdAuth)) gateCheck(); }, 15000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') gateCheck(); });
+  })();
 
   document.addEventListener('DOMContentLoaded', () => { injectUi(); if (!online()) setTimeout(() => flashPill('Offline - showing saved data', 3500), 700); });
 })();

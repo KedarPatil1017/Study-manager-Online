@@ -13,7 +13,7 @@
 //
 // Bump CACHE_VERSION whenever index.html (or anything in APP_SHELL) changes,
 // so returning visitors pick up the update instead of a stale cached copy.
-const CACHE_VERSION = 'online-97';
+const CACHE_VERSION = 'online-101';
 // Every GitHub Pages repository of one account shares this storage, so the name
 // carries this app's own address: copies in other repositories can't clear it.
 const SHELL_PREFIX = `sm-shell:${self.registration.scope}:`;
@@ -23,6 +23,37 @@ const CDN_CACHE = 'study-manager-cdn-v1'; // pinned libraries: kept across app u
 // copy is never out of date. Kept across app updates; the in-app 'Offline storage' dialog fills/clears it.
 const FILE_CACHE = 'sm-files-v1';
 const FILE_PREFIX = 'https://zljjldkcwzhszajioelb.supabase.co/storage/v1/object/public/';
+// V2.0: the files are private on the server. The app keeps using the same file addresses (so saved copies and
+// pictures keep working); here the address is swapped for the signed-in way of asking, with the person's login.
+const AUTH_CACHE = 'sm-auth-v1';
+const AUTH_URL = new URL('./__auth__', self.registration.scope).href;
+let AUTH_MEM = null;
+async function readAuth() {
+  if (AUTH_MEM) return AUTH_MEM;
+  try { const c = await caches.open(AUTH_CACHE); const r = await c.match(AUTH_URL); if (r) AUTH_MEM = await r.json(); } catch (e) {}
+  return AUTH_MEM;
+}
+self.addEventListener('message', event => {
+  const d = event.data || {};
+  if (d.type !== 'sm-auth') return;
+  event.waitUntil((async () => {
+    AUTH_MEM = { token: d.token || null, exp: d.exp || 0, anon: d.anon || null };
+    try { const c = await caches.open(AUTH_CACHE); await c.put(AUTH_URL, new Response(JSON.stringify(AUTH_MEM))); } catch (e) {}
+  })());
+});
+async function fileFetch(url, init) {
+  const a = await readAuth();
+  if (!a || !a.anon) return fetch(url, init);   // not told yet: the plain address (works while the files are public)
+  const real = url.replace('/storage/v1/object/public/', '/storage/v1/object/authenticated/');
+  const go = bearer => {
+    const h = new Headers((init && init.headers) || {}); h.set('Authorization', 'Bearer ' + bearer); h.set('apikey', a.anon);
+    return fetch(real, Object.assign({}, init, { mode: 'cors', headers: h }));
+  };
+  const own = a.token && a.exp * 1000 > Date.now() + 5000 ? a.token : null;
+  const res = await go(own || a.anon);
+  if (own && (res.status === 401 || res.status === 403)) return go(a.anon);   // a login that ran out: ask as a visitor
+  return res;
+}
 
 const APP_SHELL = [
   './',
@@ -133,18 +164,19 @@ self.addEventListener('fetch', event => {
     if (url.origin === target.origin && url.pathname === target.pathname) event.respondWith(receiveShare(req));
     return;
   }
+  if (req.method === 'HEAD' && req.url.startsWith(FILE_PREFIX)) { event.respondWith(fileFetch(req.url, { method: 'HEAD' })); return; }
   if (req.method !== 'GET') return; // never intercept writes
 
   const url = req.url;
 
   // ── Study files: cache-first, saved on first use so they open offline later ──
   if (url.startsWith(FILE_PREFIX)) {
-    if (req.headers.has('range')) return; // partial requests (PDF page streaming) go straight to the network
+    if (req.headers.has('range')) { event.respondWith(fileFetch(url, { headers: { Range: req.headers.get('range') } })); return; } // partial requests (PDF page streaming) go to the network, with the login
     event.respondWith((async () => {
       const cache = await caches.open(FILE_CACHE);
       const hit = await cache.match(url);
       if (hit) return hit;
-      const res = await fetch(url, { mode: 'cors' }); // a readable (non-opaque) copy, so it can be cached cheaply
+      const res = await fileFetch(url, { mode: 'cors' }); // a readable (non-opaque) copy, so it can be cached cheaply
       if (res && res.ok && res.status === 200) event.waitUntil(cache.put(url, res.clone()).catch(() => {}));
       return res;
     })());

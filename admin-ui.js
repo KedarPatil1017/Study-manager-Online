@@ -252,7 +252,7 @@
     const manage = D.isMain && !r.legacy;
     show('manageAdminsBtn', manage); show('notifBtn', manage); show('trashBtn', manage); if (manage) setTimeout(() => { try { ntRefresh(); } catch (e) {} }, 400);
     const badge = document.getElementById('amBadge');
-    if (badge) { badge.style.display = manage && r.pending ? '' : 'none'; badge.textContent = r.pending || ''; }
+    if (badge) { const bn = (r.pending || 0) + (D.memberPending || 0); badge.style.display = manage && bn ? '' : 'none'; badge.textContent = bn || ''; }
     show('adminRequestsBtn', D.isAdmin && !D.isMain && D.perms.request);
     try {
       const acc = document.querySelector('.dm-account'); let pb = document.getElementById('amPwDrawerBtn');
@@ -375,6 +375,7 @@
     try {
       if (tab === 'admins') { state.admins = await q('admins', x => x.order('created_at', { ascending: true })); }
       if (tab === 'requests') { await sb.rpc('my_role'); state.reqs = await q('admin_requests', x => x.order('created_at', { ascending: false }).limit(60)); }
+      if (tab === 'members') { try { await sb.rpc('expire_member_requests'); } catch (e) {} state.members = await q('members', x => x.order('requested_at', { ascending: false }).limit(400)); }
       if (tab === 'history') state.hist = await q('audit_log', x => x.order('id', { ascending: false }).limit(150));
       if (tab === 'trash') { try { const { data: old } = await sb.rpc('trash_purge_old'); if (old && old.length) D.removePaths(old.concat(old.map(p => D.thumbPathOf ? D.thumbPathOf(p) : null).filter(Boolean))); } catch (e) { /* older server: skip */ } }
       if (tab === 'trash') state.trash = await q('trash', x => x.order('deleted_at', { ascending: false }).limit(100));
@@ -387,6 +388,7 @@
     admin_added: 'added admin', admin_revoked: 'revoked', admin_reinstated: 'made an admin again:', admin_suspended: 'suspended', admin_restored: 'restored', admin_removed: 'removed',
     permissions_changed: 'changed the permissions of', password_set: 'chose a new password', password_reset: 'reset the password of',
     material_added: 'added material', material_renamed: 'renamed material', material_replaced: 'replaced the file of', material_deleted: 'deleted material', subject_added: 'added subject', subject_renamed: 'renamed subject', subject_locked: 'locked subject', subject_unlocked: 'unlocked subject', subject_private: 'made private', subject_public: 'made public', subject_deleted: 'deleted subject',
+    member_requested: 'asked for access', member_approved: 'approved', member_rejected: 'rejected the request of', member_blocked: 'blocked', member_unblocked: 'unblocked', member_devices: 'changed the device limit of', member_removed: 'removed member', member_password_reset: 'reset the password of', login_required_on: 'switched login on', login_required_off: 'switched login off',
     restored_from_trash: 'restored from trash:', purged_from_trash: 'deleted for good:',
   };
 
@@ -445,9 +447,9 @@
   // ── Notifications (Main Admin only) ───────────────────────────────────
   // Built from the History and the Trash. Uploads or deletions by the same admin in the same subject
   // within one minute of each other show as a single line.
-  const NT_ACTS = ['material_added', 'material_deleted', 'material_replaced', 'subject_added', 'subject_deleted', 'subject_renamed', 'blocked_attempt', 'request_made'];
+  const NT_ACTS = ['material_added', 'material_deleted', 'material_replaced', 'subject_added', 'subject_deleted', 'subject_renamed', 'blocked_attempt', 'request_made', 'member_requested'];
   const NT_FILTERS = [['all', 'All'], ['del', 'Deleted'], ['rep', 'Replaced'], ['add', 'Added'], ['adm', 'Admins']];
-  const NT_OF = { material_deleted: 'del', subject_deleted: 'del', material_replaced: 'rep', material_added: 'add', subject_added: 'add', subject_renamed: 'add', blocked_attempt: 'adm', request_made: 'adm' };
+  const NT_OF = { material_deleted: 'del', subject_deleted: 'del', material_replaced: 'rep', material_added: 'add', subject_added: 'add', subject_renamed: 'add', blocked_attempt: 'adm', request_made: 'adm', member_requested: 'adm' };
   const NT_GAP = 60 * 1000;
   const ntSvg = (p, w) => '<svg viewBox="0 0 24 24" width="' + (w || 20) + '" height="' + (w || 20) + '" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
   const NT_IC = {
@@ -537,6 +539,7 @@
       case 'subject_added': return who + ' created subject <b>' + esc(first.target_name || '') + '</b>';
       case 'subject_deleted': return who + ' deleted subject <b>' + esc(first.target_name || '') + '</b>';
       case 'subject_renamed': return who + ' renamed subject <b>' + esc((first.details && first.details.was) || '') + '</b> to <b>' + esc(first.target_name || '') + '</b>';
+      case 'member_requested': return '<b>' + esc(first.target_name || 'Someone') + '</b> asked for access to the library';
       case 'request_made': return who + ' asked to add admin <b>' + esc(first.target_name || '') + '</b>';
       case 'blocked_attempt': {
         const s = first.target_name ? '<b>' + esc(first.target_name) + '</b>' : '';
@@ -545,7 +548,7 @@
     }
     return who + ' ' + esc(g.action);
   }
-  const ntIcon = g => g.action === 'material_added' ? 'plus' : g.kind === 'del' ? 'trash' : g.kind === 'rep' ? 'swap' : (g.action === 'subject_added' || g.action === 'subject_renamed') ? 'subj' : g.action === 'request_made' ? 'user' : (g.rows[0].note === 'locked' ? 'lock' : 'warn');
+  const ntIcon = g => g.action === 'material_added' ? 'plus' : g.kind === 'del' ? 'trash' : g.kind === 'rep' ? 'swap' : (g.action === 'subject_added' || g.action === 'subject_renamed') ? 'subj' : (g.action === 'request_made' || g.action === 'member_requested') ? 'user' : (g.rows[0].note === 'locked' ? 'lock' : 'warn');
 
   async function openNotifications() {
     const nm = sheet('cloudAdminNotifs', 'Notifications');
@@ -623,7 +626,7 @@
         el.querySelectorAll('.nt-ex,.nt-vs,.nt-btns,.nt-done').forEach(x => el.appendChild(x));
         const tg = $(el, '[data-tg]'); if (tg) tg.onclick = () => { st.open[key] = st.open[key] ? 0 : 1; draw(); };
         const mo = $(el, '[data-more]'); if (mo) mo.onclick = () => { st.open[key] = 'all'; draw(); };
-        el.querySelectorAll('.nt-f.go,.nt-pvb.go').forEach(f => { f.onclick = () => { try { window.open(f.dataset.open, '_blank', 'noopener'); } catch (e) {} }; });
+        el.querySelectorAll('.nt-f.go,.nt-pvb.go').forEach(f => { f.onclick = () => D.openFile(f.dataset.open); });
         const tb = $(el, '[data-trash]'); if (tb) tb.onclick = () => { closeSheet(nm); setTimeout(() => openManage('trash', true), 150); };
         const kp = $(el, '[data-keep]'); if (kp) kp.onclick = () => { keepAdd(key); draw(); };
         const rs = $(el, '[data-rest]'); if (rs) rs.onclick = async () => {
@@ -642,6 +645,16 @@
     draw();
   }
   D.openNotifications = openNotifications;
+  // open a stored file in a new tab: the files are private, so they are fetched with the person's login and shown from this device
+  D.openFile = async function (url) {
+    let w = null; try { w = window.open('', '_blank'); } catch (e) {}
+    try {
+      const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const b = await r.blob(), u = URL.createObjectURL(b);
+      if (w && !w.closed) w.location.href = u; else window.location.href = u;
+      setTimeout(() => URL.revokeObjectURL(u), 120000);
+    } catch (e) { try { if (w) w.close(); } catch (x) {} D.ui.flashPill('Could not open the file', 2200); }
+  };
   // the red circle in the side menu (it replaces the arrow while something is unread)
   let ntBusy = false;
   async function ntRefresh() {
@@ -649,6 +662,7 @@
       const btn = document.getElementById('notifBtn'), bd = document.getElementById('ntBadge');
       if (!btn || !bd || !D.isMain || (D.role && D.role.legacy) || ntBusy) return;
       ntBusy = true; const n = await ntUnread(); ntBusy = false;
+      try { const mc = await sb.from('members').select('id', { count: 'exact', head: true }).eq('status', 'pending'); D.memberPending = mc && !mc.error ? (mc.count || 0) : 0; const b2 = document.getElementById('amBadge'); if (b2) { const bn = ((D.role && D.role.pending) || 0) + D.memberPending; b2.style.display = bn ? '' : 'none'; b2.textContent = bn || ''; } } catch (e) {}
       bd.textContent = n > 99 ? '99+' : n || ''; bd.style.display = n ? '' : 'none'; btn.classList.toggle('has-n', !!n);
       // how many things are waiting in the Trash (a quiet grey count in place of the arrow)
       const tb = document.getElementById('trashBtn'), tc = document.getElementById('trBadge');
@@ -680,7 +694,7 @@
     const m = sheet(solo ? 'cloudAdminTrash' : 'cloudAdminSheet', solo ? 'Trash' : 'Manage admins');
     if (!solo && !$(m, '.am-tabs')) {
       const tabs = document.createElement('div'); tabs.className = 'am-tabs';
-      tabs.innerHTML = ['admins:Admins', 'requests:Requests', 'history:History'].map(x => { const [k, t] = x.split(':'); return '<button class="am-tab" data-t="' + k + '">' + t + '<span class="am-badge" data-b="' + k + '" style="display:none"></span></button>'; }).join('');
+      tabs.innerHTML = ['admins:Admins', 'requests:Requests', 'members:Members', 'history:History'].map(x => { const [k, t] = x.split(':'); return '<button class="am-tab" data-t="' + k + '">' + t + '<span class="am-badge" data-b="' + k + '" style="display:none"></span></button>'; }).join('');
       $(m, '.home-select-sheet-header').after(tabs);
       tabs.addEventListener('click', e => { const b = e.target.closest('.am-tab'); if (b) { state.tab = b.dataset.t; render(); } });
     }
@@ -691,10 +705,12 @@
       await loadTab(state.tab);
       const pend = state.tab === 'requests' ? state.reqs.filter(r => r.status === 'pending').length : (D.role.pending || 0);
       const bd = $(m, '[data-b="requests"]'); if (bd) { bd.textContent = pend; bd.style.display = pend ? 'inline-block' : 'none'; }
+      if (state.tab === 'members') D.memberPending = state.members.filter(x => x.status === 'pending').length;
+      const mbd = $(m, '[data-b="members"]'); if (mbd) { const mp = D.memberPending || 0; mbd.textContent = mp; mbd.style.display = mp ? 'inline-block' : 'none'; }
       D.role.pending = pend; syncDrawer(); if (state.tab === 'trash') setTimeout(() => { try { ntRefresh(); } catch (e) {} }, 600);
-      label.textContent = ({ admins: 'Everyone who can manage the material', requests: 'Requests from other admins', history: 'A private record of what happens', trash: 'Deleted and replaced items wait here for 30 days' })[state.tab];
+      label.textContent = ({ admins: 'Everyone who can manage the material', requests: 'Requests from other admins', members: 'People who can open the library', history: 'A private record of what happens', trash: 'Deleted and replaced items wait here for 30 days' })[state.tab];
       if (state.err) { list.innerHTML = '<div class="am-warn">' + esc(state.err) + '</div>'; foot.innerHTML = '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="amClose" style="flex:1">Close</button></div>'; $(foot, '#amClose').onclick = () => closeSheet(m); return; }
-      ({ admins: renderAdmins, requests: renderRequests, history: renderHistory, trash: renderTrash })[state.tab]();
+      ({ admins: renderAdmins, requests: renderRequests, members: renderMembers, history: renderHistory, trash: renderTrash })[state.tab]();
     }
     function footer(primary) {
       foot.innerHTML = (primary ? '<button class="home-select-sheet-export-btn" id="amPrimary">' + primary + '</button>' : '') + '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="amClose" style="flex:1">Close</button></div>';
@@ -740,13 +756,93 @@
       }
       footer(null);
     }
+
+    // Members (people who asked for access to the library): requests first, then everyone with a login
+    function renderMembers() {
+      const all = state.members || [], pend = all.filter(x => x.status === 'pending'), people = all.filter(x => x.status === 'approved' || x.status === 'blocked'), past = all.filter(x => x.status === 'rejected').slice(0, 15);
+      const view = state.mview || (pend.length ? 'req' : 'all'); state.mview = view;
+      const chips = [['req', 'Requests' + (pend.length ? ' (' + pend.length + ')' : '')], ['all', 'Members (' + people.length + ')']];
+      list.innerHTML = '<div class="am-hchips">' + chips.map(c => '<button type="button" data-mv="' + c[0] + '" class="' + (view === c[0] ? 'on' : '') + '">' + c[1] + '</button>').join('') + '</div>';
+      list.querySelector('.am-hchips').addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (b) { state.mview = b.dataset.mv; renderMembers(); } });
+      const ini = n => esc((n || '?').trim().charAt(0).toUpperCase());
+      if (view === 'req') {
+        if (!pend.length) { const em = document.createElement('div'); em.className = 'am-empty'; em.textContent = 'No requests waiting.'; list.appendChild(em); }
+        pend.forEach(r => {
+          const el = document.createElement('div'); el.className = 'am-hist';
+          el.innerHTML = '<div class="am-rqtop"><div class="am-ava">' + ini(r.name) + '</div><div class="am-rqtxt"><b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(shw(r.login_id)) + '</span><small>Asked ' + fmt(r.requested_at) + '</small>' +
+            (r.note ? '<div style="color:#bbb;margin-top:4px">“' + esc(r.note) + '”</div>' : '') + '</div></div><div class="am-row2"><button class="am-btn red" data-rej>Reject</button><button class="am-btn grn" data-ok>Approve</button></div>';
+          $(el, '[data-ok]').onclick = async () => { const { error } = await sb.rpc('decide_member', { p_id: r.id, p_action: 'approve', p_note: null }); if (error) info('Could not approve', rpcErr(error)); else D.ui.flashPill(r.name + ' approved', 2000); render(); };
+          $(el, '[data-rej]').onclick = async () => {
+            const note = await askText('Reject request', 'Add a short note for them (optional)', 'Reject'); if (note === null) return;
+            const { error } = await sb.rpc('decide_member', { p_id: r.id, p_action: 'reject', p_note: note || null }); if (error) info('Could not reject', rpcErr(error)); render();
+          };
+          list.appendChild(el);
+        });
+        if (past.length) {
+          const h = document.createElement('div'); h.className = 'am-label am-pad'; h.style.margin = '6px 0 0'; h.textContent = 'Earlier'; list.appendChild(h);
+          past.forEach(r => { const el = document.createElement('div'); el.className = 'am-hist'; el.innerHTML = '<div class="am-rqtop"><div class="am-ava off">' + ini(r.name) + '</div><div class="am-rqtxt"><b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(shw(r.login_id)) + '</span> <span class="am-chip bad">Rejected</span><small>' + fmt(r.decided_at || r.requested_at) + (r.decision_note ? ' · ' + esc(r.decision_note) : '') + '</small></div></div>'; list.appendChild(el); });
+        }
+      } else {
+        const q = document.createElement('div'); q.style.cssText = 'padding:2px 14px 10px';
+        q.innerHTML = '<input type="search" id="amMq" placeholder="Search name, email or mobile" autocomplete="off" style="width:100%;height:42px;border-radius:12px;border:1px solid #2c2c2f;background:#111112;color:#fff;padding:0 14px;font:inherit;font-size:16px;outline:none">';
+        list.appendChild(q);
+        const box = document.createElement('div'); list.appendChild(box);
+        const draw = () => {
+          const t = ($(q, 'input').value || '').trim().toLowerCase(); box.innerHTML = '';
+          const rows = people.filter(x => !t || String(x.name).toLowerCase().includes(t) || String(x.login_id).toLowerCase().includes(t) || String(shw(x.login_id)).replace(/\s/g, '').includes(t.replace(/\s/g, '')));
+          if (!rows.length) { box.innerHTML = '<div class="am-empty">' + (people.length ? 'Nobody matches.' : 'No members yet.<br>Approved people appear here.') + '</div>'; return; }
+          rows.forEach(x => {
+            const el = document.createElement('div'); el.className = 'home-select-sheet-item';
+            el.innerHTML = '<div class="am-ava' + (x.status === 'blocked' ? ' off' : '') + '">' + ini(x.name) + '</div><div class="home-select-sheet-item-info"><span class="home-select-sheet-item-name">' + esc(x.name) + (x.status === 'blocked' ? '<span class="am-chip bad">Blocked</span>' : '<span class="am-chip">Approved</span>') + '</span><span class="home-select-sheet-item-sub">' + esc(shw(x.login_id)) + '</span><span class="home-select-sheet-item-sub am-asub">Joined ' + fmt(x.decided_at || x.requested_at) + ' · active ' + ago(x.last_check) + '</span></div><i class="fas fa-chevron-right am-more" style="color:#a1a1a6"></i>';
+            el.onclick = () => memberActions(x); box.appendChild(el);
+          });
+        };
+        $(q, 'input').oninput = draw; draw();
+      }
+      footer(null);
+    }
+    function deviceLimit(x) {
+      const am = sheet('cloudAdminActions', 'Devices for ' + x.name);
+      $(am, '.home-select-sheet-label').textContent = 'A new sign-in over the limit logs out the oldest device';
+      const l = $(am, '.home-select-sheet-list'), f = $(am, '.home-select-sheet-footer'), cur = x.device_limit == null ? 2 : x.device_limit;
+      l.innerHTML = '';
+      [[1, '1 device'], [2, '2 devices (standard)'], [3, '3 devices'], [5, '5 devices'], [0, 'No limit']].forEach(([n, t]) => {
+        const el = document.createElement('div'); el.className = 'home-select-sheet-item';
+        el.innerHTML = '<div class="am-ava off" style="font-size:1rem"><i class="fas ' + (n === cur ? 'fa-check' : 'fa-mobile-alt') + '"></i></div><div class="home-select-sheet-item-info"><span class="home-select-sheet-item-name">' + t + '</span></div>';
+        el.onclick = async () => { closeSheet(am); const { error } = await sb.rpc('set_member_devices', { p_id: x.id, p_limit: n }); if (error) info('Could not do that', /function|schema|not find/i.test(error.message || '') ? 'Run members-v2.sql in Supabase first.' : rpcErr(error)); else D.ui.flashPill('Saved', 1800); render(); };
+        l.appendChild(el);
+      });
+      f.innerHTML = '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="aaClose" style="flex:1">Close</button></div>'; $(f, '#aaClose').onclick = () => closeSheet(am);
+      openSheet(am);
+    }
+    function memberActions(x) {
+      const am = sheet('cloudAdminActions', x.name);
+      $(am, '.home-select-sheet-label').textContent = shw(x.login_id) + ' · ' + (x.status === 'blocked' ? 'Blocked' : 'Approved');
+      const l = $(am, '.home-select-sheet-list'), f = $(am, '.home-select-sheet-footer');
+      const dec = (action, title, msg, ok) => confirmBox(title, msg, ok, async () => { const { error } = await sb.rpc('decide_member', { p_id: x.id, p_action: action, p_note: null }); if (error) info('Could not do that', rpcErr(error)); else D.ui.flashPill('Done', 1800); render(); });
+      const items = [
+        x.status === 'blocked'
+          ? ['fa-play-circle', 'Unblock', 'Let them open the library again', () => dec('unblock', 'Unblock ' + x.name + '?', 'They can open the library again within a few seconds.', 'Unblock')]
+          : ['fa-pause-circle', 'Block', 'Close the library for them. Their login stays and can be unblocked', () => dec('block', 'Block ' + x.name + '?', 'They see a paused screen within about 15 seconds. You can unblock them any time.', 'Block')],
+        ['fa-mobile-alt', 'Devices', 'Signed in on up to ' + (x.device_limit === 0 ? 'any number of' : (x.device_limit || 2)) + ' devices at a time', () => deviceLimit(x)],
+        ['fa-key', 'Reset password', 'Give them a new password', () => { const pw = genPassword(); confirmBox('Reset password', 'A new password is created for ' + x.name + '. Their old password stops working.', 'Reset', async () => { try { const r = await fn({ action: 'reset_member_password', id: x.id, password: pw }); showResult({ email: r.email, password: r.password, name: x.name, member: true }); } catch (e) { info('Could not do that', e.message); } }); }],
+        ['fa-trash', 'Remove', 'Delete their login for good. Their name stays in History', () => confirmBox('Remove ' + x.name + ' permanently?', 'This deletes their login and access and cannot be undone. They can send a new request later.', 'Remove', async () => { const { error } = await sb.rpc('remove_member', { p_id: x.id }); if (error) info('Could not do that', rpcErr(error)); else D.ui.flashPill('Removed', 1800); render(); })],
+      ];
+      l.innerHTML = '';
+      items.forEach(([ic, t, sb2, go]) => { const el = document.createElement('div'); el.className = 'home-select-sheet-item'; el.innerHTML = '<div class="am-ava off" style="font-size:1rem"><i class="fas ' + ic + '"></i></div><div class="home-select-sheet-item-info"><span class="home-select-sheet-item-name"' + (t === 'Remove' ? ' style="color:#ef5350"' : '') + '>' + t + '</span><span class="home-select-sheet-item-sub">' + sb2 + '</span></div><i class="fas fa-chevron-right am-more" style="color:#a1a1a6"></i>'; el.onclick = () => { closeSheet(am); setTimeout(go, 200); }; l.appendChild(el); });
+      f.innerHTML = '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="aaClose" style="flex:1">Close</button></div>'; $(f, '#aaClose').onclick = () => closeSheet(am);
+      openSheet(am);
+    }
     // History: grouped by day, one small icon per kind of event, filter chips (look only: same rows, same text)
     const HI = (p) => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
     const HICON = { add: HI('<path d="M12 5v14M5 12h14"/>'), del: HI('<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7"/>'), edit: HI('<path d="M4 20h4L19 9l-4-4L4 16v4z"/>'), block: HI('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>'),
       key: HI('<circle cx="8" cy="15" r="3.5"/><path d="M10.5 12.5L19 4M16 7l2.5 2.5"/>'), eye: HI('<path d="M3 3l18 18M10.6 6.2A9.8 9.8 0 0112 6c5 0 8.5 4.2 9.5 6-.4.8-1.3 2-2.6 3.2M6.5 7.6C4.4 9 3 11 2.5 12c1 1.8 4.5 6 9.5 6 1.5 0 2.8-.4 4-1M9.9 10a3 3 0 004.1 4.1"/>'),
       lock: HI('<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/>'), user: HI('<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0114 0"/>'), undo: HI('<path d="M4 9h11a5 5 0 010 10H8M8 5L4 9l4 4"/>'), dot: HI('<circle cx="12" cy="12" r="2"/>') };
     function histIcon(a) {
-      if (a === 'blocked_attempt') return 'block';
+      if (a === 'blocked_attempt' || a === 'member_blocked') return 'block';
+      if (a === 'member_removed') return 'del';
+      if (a === 'member_password_reset') return 'key';
+      if (/^member_|^login_required/.test(a)) return 'user';
       if (/_added$/.test(a) || a === 'request_made') return 'add';
       if (/_deleted$|_removed$|purged|_revoked$/.test(a)) return 'del';
       if (/_renamed$|_replaced$/.test(a)) return 'edit';
@@ -756,14 +852,14 @@
       if (/restored/.test(a)) return 'undo';
       return 'dot';
     }
-    const histGroup = a => a === 'blocked_attempt' ? 'blocked' : /^(material|subject)_/.test(a) ? 'materials' : /permissions|password|admin_|request_/.test(a) ? 'permissions' : 'other';
+    const histGroup = a => a === 'blocked_attempt' ? 'blocked' : /^member_|^login_required/.test(a) ? 'members' : /^(material|subject)_/.test(a) ? 'materials' : /permissions|password|admin_|request_/.test(a) ? 'permissions' : 'other';
     function dayLabel(t) {
       const d = new Date(t), n = new Date(), s0 = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), diff = Math.round((s0(n) - s0(d)) / 864e5);
       return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
     }
     function renderHistory() {
       const flt = state.hf || 'all';
-      list.innerHTML = '<div class="am-hchips">' + [['all', 'All'], ['materials', 'Materials'], ['permissions', 'Permissions'], ['blocked', 'Blocked']].map(c => '<button type="button" data-hf="' + c[0] + '" class="' + (flt === c[0] ? 'on' : '') + '">' + c[1] + '</button>').join('') + '</div>';
+      list.innerHTML = '<div class="am-hchips">' + [['all', 'All'], ['materials', 'Materials'], ['permissions', 'Permissions'], ['members', 'Members'], ['blocked', 'Blocked']].map(c => '<button type="button" data-hf="' + c[0] + '" class="' + (flt === c[0] ? 'on' : '') + '">' + c[1] + '</button>').join('') + '</div>';
       list.querySelector('.am-hchips').addEventListener('click', e => { const b = e.target.closest('[data-hf]'); if (b) { state.hf = b.dataset.hf; renderHistory(); } });
       const rows = state.hist.filter(h => flt === 'all' || histGroup(h.action) === flt);
       if (!rows.length) { const em = document.createElement('div'); em.className = 'am-empty'; em.textContent = state.hist.length ? 'Nothing here.' : 'Nothing recorded yet.'; list.appendChild(em); }
@@ -776,7 +872,7 @@
         const target = h.target_name ? ' <b>' + esc(h.target_name) + '</b>' + (h.target_email ? ' <span class="am-hmail">' + esc(shw(h.target_email)) + '</span>' : '') : '';
         const extra = [h.note ? esc(h.note) : '', h.details && h.details.was ? 'was “' + esc(h.details.was) + '”' : '', h.details && h.details.method ? esc(h.details.method) : ''].filter(Boolean);
         const tm = new Date(h.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-        el.innerHTML = '<div class="am-hic">' + HICON[histIcon(h.action)] + '</div><div class="am-hbody"><div class="am-htx"><b>' + esc(h.actor_name || 'Someone') + '</b> ' + esc(verb) + target + '</div>' +
+        el.innerHTML = '<div class="am-hic">' + HICON[histIcon(h.action)] + '</div><div class="am-hbody"><div class="am-htx">' + (h.action === 'member_requested' ? target.trim() + ' ' + esc(verb) : '<b>' + esc(h.actor_name || 'Someone') + '</b> ' + esc(verb) + target) + '</div>' +
           '<small>' + tm + extra.map(x => '<u>' + x + '</u>').join('') + '</small></div>';
         list.appendChild(el);
       });
@@ -813,7 +909,7 @@
         el.innerHTML = '<div class="am-pvrow">' + pv.html + '<div class="am-pvtxt">' + '<b>' + esc(t.title || '(untitled)') + '</b> <span class="am-chip">' + (t.kind === 'subject' ? 'Subject' : t.kind === 'file' ? 'Replaced file' : 'Material') + '</span>' +
           '<small>' + (t.kind !== 'subject' && t.subject_title ? 'in ' + esc(t.subject_title) + ' · ' : '') + (t.kind === 'file' ? 'replaced by ' : 'deleted by ') + esc(t.deleted_by_name || '?') + ' · ' + fmt(t.deleted_at) + ' · ' + Math.max(0, 30 - Math.floor((Date.now() - new Date(t.deleted_at).getTime()) / 864e5)) + ' days left</small>' + (pv.info ? '<small>' + esc(pv.info) + (t.kind === 'file' ? ' · the old file' : '') + '</small>' : '') + '</div></div>' +
           '<div class="am-row2"><button class="am-btn red" data-del>Delete for good</button><button class="am-btn grn" data-res>Restore</button></div>';
-        const pvEl = $(el, '.am-pv[data-open]'); if (pvEl && selMode) { pvEl.removeAttribute('data-open'); pvEl.removeAttribute('title'); pvEl.style.cursor = 'default'; } else if (pvEl) pvEl.onclick = () => { try { window.open(pvEl.dataset.open, '_blank', 'noopener'); } catch (e) {} };
+        const pvEl = $(el, '.am-pv[data-open]'); if (pvEl && selMode) { pvEl.removeAttribute('data-open'); pvEl.removeAttribute('title'); pvEl.style.cursor = 'default'; } else if (pvEl) pvEl.onclick = () => D.openFile(pvEl.dataset.open);
         $(el, '[data-res]').onclick = async () => {
           const { error } = await sb.rpc('trash_restore', { p_id: t.id }); if (error) { info('Could not restore', rpcErr(error)); return; }
           try { await D.refresh(); } catch (e) {} window.dispatchEvent(new Event('cloud-data')); D.ui.flashPill('Restored', 2000); render();
@@ -987,12 +1083,12 @@
     const list = $(m, '.home-select-sheet-list'), foot = $(m, '.home-select-sheet-footer');
     $(m, '.home-select-sheet-label').textContent = r.name + ' · ' + shw(r.email);
     const text = r.link ? 'You are invited to help manage Study Manager. Open this link and choose your password:\n' + r.link
-      : r.password ? 'Study Manager login\n' + (D.isPhoneId(r.email) ? 'Mobile: ' : 'Email: ') + shw(r.email) + '\nTemporary password: ' + r.password + '\nYou will be asked to choose a new password the first time you log in.' : '';
+      : r.password ? 'Study Manager login\n' + (D.isPhoneId(r.email) ? 'Mobile: ' : 'Email: ') + shw(r.email) + '\nPassword: ' + r.password + (r.member ? '' : '\nYou will be asked to choose a new password the first time you log in.') : '';
     list.innerHTML = '<div class="am-pad">' +
       (r.link ? '<label class="am-label" style="margin-top:0">Invitation link</label><div class="am-box">' + esc(r.link) + '</div>' : '') +
       (r.link ? '<div class="am-qr" id="amQr"></div><p class="am-note" style="text-align:center">Scan with the phone camera to open the link.</p><p class="am-note">The link works once and stays valid for 7 days. To try it yourself, open it in a private window, otherwise you will be logged out here.</p>' : '') +
-      (r.password ? '<label class="am-label" style="margin-top:0">Login (' + (D.isPhoneId(r.email) ? 'mobile number' : 'email') + ')</label><div class="am-box">' + esc(shw(r.email)) + '</div><label class="am-label">Temporary password</label><div class="am-box">' + esc(r.password) + '</div>' : '') +
-      (r.link || r.password ? '<div class="am-warn" style="margin:12px 0">' + (r.link ? 'Send it only in a private chat with the person, never in a group. Whoever opens the link first becomes this admin, and it works only once. It expires after a short time, so send it when they are ready.' : 'Share these only with the person, in a private chat. They must choose a new password at first login. This password is shown only now.') + '</div>' : '') + '</div>';
+      (r.password ? '<label class="am-label" style="margin-top:0">Login (' + (D.isPhoneId(r.email) ? 'mobile number' : 'email') + ')</label><div class="am-box">' + esc(shw(r.email)) + '</div><label class="am-label">' + (r.member ? 'New password' : 'Temporary password') + '</label><div class="am-box">' + esc(r.password) + '</div>' : '') +
+      (r.link || r.password ? '<div class="am-warn" style="margin:12px 0">' + (r.link ? 'Send it only in a private chat with the person, never in a group. Whoever opens the link first becomes this admin, and it works only once. It expires after a short time, so send it when they are ready.' : 'Share these only with the person, in a private chat. ' + (r.member ? 'This password is shown only now.' : 'They must choose a new password at first login. This password is shown only now.') + '') + '</div>' : '') + '</div>';
     foot.innerHTML = (text ? '<div class="am-row2" style="margin:0 0 8px"><button class="am-btn" id="rsCopy">Copy ' + (r.link ? 'link' : 'details') + '</button><button class="am-btn pri" id="rsShare">Share</button></div>' : '') + '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="rsDone" style="flex:1">Done</button></div>';
     $(foot, '#rsDone').onclick = () => closeSheet(m);
     const qb = $(list, '#amQr'); if (qb && r.link) { try { qb.innerHTML = qrSvg(r.link); } catch (e) { qb.remove(); } }
