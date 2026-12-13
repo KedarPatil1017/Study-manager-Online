@@ -375,7 +375,8 @@
     try {
       if (tab === 'admins') { state.admins = await q('admins', x => x.order('created_at', { ascending: true })); }
       if (tab === 'requests') { await sb.rpc('my_role'); state.reqs = await q('admin_requests', x => x.order('created_at', { ascending: false }).limit(60)); }
-      if (tab === 'members') { try { await sb.rpc('expire_member_requests'); } catch (e) {} state.members = await q('members', x => x.order('requested_at', { ascending: false }).limit(400)); }
+      if (tab === 'members') { try { await sb.rpc('expire_member_requests'); } catch (e) {} state.members = await q('members', x => x.order('requested_at', { ascending: false }).limit(400));
+        try { const ac = await sb.from('access_config').select('login_required').eq('id', 1).maybeSingle(); state.loginReq = !!(ac && ac.data && ac.data.login_required); } catch (e) { state.loginReq = !!state.loginReq; } }
       if (tab === 'history') state.hist = await q('audit_log', x => x.order('id', { ascending: false }).limit(150));
       if (tab === 'trash') { try { const { data: old } = await sb.rpc('trash_purge_old'); if (old && old.length) D.removePaths(old.concat(old.map(p => D.thumbPathOf ? D.thumbPathOf(p) : null).filter(Boolean))); } catch (e) { /* older server: skip */ } }
       if (tab === 'trash') state.trash = await q('trash', x => x.order('deleted_at', { ascending: false }).limit(100));
@@ -762,7 +763,15 @@
       const all = state.members || [], pend = all.filter(x => x.status === 'pending'), people = all.filter(x => x.status === 'approved' || x.status === 'blocked'), past = all.filter(x => x.status === 'rejected').slice(0, 15);
       const view = state.mview || (pend.length ? 'req' : 'all'); state.mview = view;
       const chips = [['req', 'Requests' + (pend.length ? ' (' + pend.length + ')' : '')], ['all', 'Members (' + people.length + ')']];
-      list.innerHTML = '<div class="am-hchips">' + chips.map(c => '<button type="button" data-mv="' + c[0] + '" class="' + (view === c[0] ? 'on' : '') + '">' + c[1] + '</button>').join('') + '</div>';
+      list.innerHTML = '<div class="am-sw" style="margin:0 14px 8px;padding:12px 0"><span>Require login<small>' + (state.loginReq ? 'On: only approved members and admins can open the library.' : 'Off: the library is open to everyone, as before.') + '</small></span><button class="am-toggle' + (state.loginReq ? ' on' : '') + '" id="amLoginSw" aria-label="Require login"></button></div><div class="am-hchips">' + chips.map(c => '<button type="button" data-mv="' + c[0] + '" class="' + (view === c[0] ? 'on' : '') + '">' + c[1] + '</button>').join('') + '</div>';
+      $(list, '#amLoginSw').onclick = () => {
+        const on = !state.loginReq;
+        confirmBox(on ? 'Switch login on?' : 'Switch login off?', on ? 'From now on everyone must log in and be approved to open the library. Admins are not affected. Run lock-materials-v1.sql first, so the files are private too.' : 'The library opens for everyone again, without login. Members keep their accounts.', on ? 'Switch on' : 'Switch off', async () => {
+          const { error } = await sb.rpc('set_login_required', { p_on: on });
+          if (error) { info('Could not do that', /function|schema|not find/i.test(error.message || '') ? 'Run members-v1.sql in Supabase first.' : rpcErr(error)); return; }
+          state.loginReq = on; D.ui.flashPill(on ? 'Login is on' : 'Login is off', 2200); renderMembers();
+        });
+      };
       list.querySelector('.am-hchips').addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (b) { state.mview = b.dataset.mv; renderMembers(); } });
       const ini = n => esc((n || '?').trim().charAt(0).toUpperCase());
       if (view === 'req') {
