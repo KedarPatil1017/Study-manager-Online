@@ -643,7 +643,13 @@
   CloudDB.swSend = swSend;
   try { swSend(storedSession()); } catch (e) {}   // tell the worker right away, before the first pictures are asked for
   try {
-    sb.auth.onAuthStateChange((ev, session) => swSend(session));
+    sb.auth.onAuthStateChange((ev, session) => {
+      swSend(session);
+      // pictures that were refused while the login was still being renewed: ask for them again
+      if (session && (ev === 'TOKEN_REFRESHED' || ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) setTimeout(() => {
+        try { document.querySelectorAll('img').forEach(im => { if (im.complete && !im.naturalWidth && im.src && im.src.indexOf('/storage/v1/object/public/') > -1) { const u = im.src; im.removeAttribute('src'); im.src = u; } }); } catch (e) {}
+      }, 600);
+    });
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', () => { sb.auth.getSession().then(r => swSend(r && r.data && r.data.session)).catch(() => {}); });
   } catch (e) {}
   let preloadPromise = null;

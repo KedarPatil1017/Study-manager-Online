@@ -13,7 +13,7 @@
 //
 // Bump CACHE_VERSION whenever index.html (or anything in APP_SHELL) changes,
 // so returning visitors pick up the update instead of a stale cached copy.
-const CACHE_VERSION = 'online-106';
+const CACHE_VERSION = 'online-107';
 // Every GitHub Pages repository of one account shares this storage, so the name
 // carries this app's own address: copies in other repositories can't clear it.
 const SHELL_PREFIX = `sm-shell:${self.registration.scope}:`;
@@ -36,10 +36,11 @@ async function readAuth() {
 const ANON_KEY = 'sb_publishable_m7AzH_z5XszRXlxw8J82TA_JBpezsSC';
 let WAITERS = [];
 // wait (briefly) for the page to tell us who is signed in, instead of asking the server with an old or missing login
-function freshAuth(ms) {
+// needValid: only a renewed login (or a clear 'signed out') counts; an old saved one does not end the wait
+function freshAuth(ms, needValid) {
   return new Promise(res => {
-    const done = a => { clearTimeout(t); WAITERS = WAITERS.filter(f => f !== done); res(a); };
-    const t = setTimeout(() => done(null), ms);
+    const done = a => { if (needValid && a && a.token && !tokenOk(a)) return; clearTimeout(t); WAITERS = WAITERS.filter(f => f !== done); res(a); };
+    const t = setTimeout(() => { WAITERS = WAITERS.filter(f => f !== done); res(null); }, ms);
     WAITERS.push(done);
   });
 }
@@ -56,7 +57,7 @@ const tokenOk = a => !!(a && a.token && a.exp * 1000 > Date.now() + 5000);
 async function fileFetch(url, init) {
   let a = await readAuth();
   if (!a) { const n = await freshAuth(2500); if (n) a = n; }                       // not told yet: give the page a moment
-  else if (a.token && !tokenOk(a)) { const n = await freshAuth(4000); if (n) a = n; } // a login that ran out: wait for the renewed one
+  else if (a.token && !tokenOk(a)) { const n = await freshAuth(15000, true); if (n) a = n; } // a login that ran out: wait for the renewed one (slow connections need time)
   if (!a || !a.anon) return fetch(url, init);   // still nothing: the plain address (works while the files are public)
   const real = url.replace('/storage/v1/object/public/', '/storage/v1/object/authenticated/');
   const go = (bearer, key) => {
