@@ -1476,118 +1476,165 @@
   const gateSave = o => { try { origSet.call(localStorage, GATE_KEY, JSON.stringify(Object.assign({ t: Date.now() }, o))); } catch (e) {} };
   const G = { el: null, state: null, mode: 'email', mem: null, shownAt: 0, recovery: /type=recovery/.test(location.hash || '') };
   const gEsc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const IC = {
-    mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg>',
-    phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="3"/><path d="M11 18.5h2"/></svg>',
-    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></svg>',
-    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.7"/><path d="M5 20c.8-3.6 3.7-5.3 7-5.3s6.2 1.7 7 5.3"/></svg>',
-    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
-    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/></svg>',
-    ban: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>',
-    wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5a13 13 0 0118 0M6 13a8.5 8.5 0 0112 0M9.2 16.4a4 4 0 015.6 0"/><path d="M12 19.5h.01"/></svg>',
-    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
-    note: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14v15H5z"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/></svg>'
+  const SYMS = '<symbol id="ag-spark" viewBox="0 0 100 100"><path d=\'M50 6C52 38 62 48 94 50 62 52 52 62 50 94 48 62 38 52 6 50 38 48 48 38 50 6Z\' fill=\'currentColor\'/></symbol><symbol id="ag-book" viewBox="0 0 170 120"><g fill=\'none\' stroke=\'currentColor\' stroke-width=\'3\' stroke-linejoin=\'round\' stroke-linecap=\'round\'><path d=\'M85 24C64 10 32 10 8 18V100C32 92 64 92 85 106Z\'/><path d=\'M85 24C106 10 138 10 162 18V100C138 92 106 92 85 106Z\'/><path d=\'M22 36C38 32 54 34 70 42M22 52C38 48 54 50 70 58M22 68C38 64 54 66 70 74M100 42C116 34 132 32 148 36M100 58C116 50 132 48 148 52M100 74C116 66 132 64 148 68\'/></g></symbol><symbol id="ag-cap" viewBox="0 0 100 100"><g fill=\'none\' stroke=\'currentColor\' stroke-width=\'3.2\' stroke-linejoin=\'round\' stroke-linecap=\'round\'><path d=\'M50 16 94 38 50 60 6 38Z\'/><path d=\'M24 50V72C24 84 76 84 76 72V50\'/><path d=\'M94 38V68\'/></g></symbol><symbol id="ag-pencil" viewBox="0 0 100 100"><g fill=\'none\' stroke=\'currentColor\' stroke-width=\'3\' stroke-linejoin=\'round\' stroke-linecap=\'round\'><path d=\'M12 90 20 64 72 12 88 28 36 80Z\'/><path d=\'M20 64 36 80M62 22 78 38M12 90 24 86\'/></g></symbol><symbol id="ag-books" viewBox="0 0 180 120"><g fill=\'none\' stroke=\'currentColor\' stroke-width=\'3\' stroke-linejoin=\'round\' stroke-linecap=\'round\'><rect x=\'8\' y=\'70\' width=\'150\' height=\'34\' rx=\'5\'/><path d=\'M8 82H158M30 70v34\'/><rect x=\'24\' y=\'34\' width=\'130\' height=\'34\' rx=\'5\'/><path d=\'M24 46H154M46 34v34\'/><path d=\'M44 12 126 6 132 32 50 34Z\'/></g></symbol><symbol id="ag-doc" viewBox="0 0 100 100"><g fill=\'none\' stroke=\'currentColor\' stroke-width=\'3\' stroke-linejoin=\'round\' stroke-linecap=\'round\'><path d=\'M22 10H62L80 28V84H22Z\'/><path d=\'M62 10V28H80\'/><path d=\'M34 42H66M34 54H66M34 66H54\'/></g></symbol><symbol id="ag-cup" viewBox="0 0 100 100"><g fill=\'none\' stroke=\'currentColor\' stroke-width=\'3\' stroke-linejoin=\'round\' stroke-linecap=\'round\'><path d=\'M22 52H78L72 92H28Z\'/><path d=\'M34 52 30 18M50 52V10M66 52 72 20\'/></g></symbol>';
+  const sv = (d, x) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"' + (x || '') + '>' + d + '</svg>';
+  const P = {
+    mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 8l8 6 8-6"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="3"/><path d="M11 18.5h2"/>',
+    lock: '<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+    eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeoff: '<path d="M3 3l18 18M10.6 6.2A9.5 9.5 0 0121 12a13 13 0 01-3 3.7M6.6 7.7A13 13 0 003 12s3.5 6 9 6a8.5 8.5 0 003.4-.7"/>',
+    back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+    login: '<path d="M14 4h5a1 1 0 011 1v14a1 1 0 01-1 1h-5M10 8l4 4-4 4M14 12H3"/>',
+    addu: '<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c0-3.6 3-6 6.5-6s6.5 2.4 6.5 6M19 6v6M16 9h6"/>',
+    send: '<path d="M22 3 2 11l7 3 3 7zM9 14l13-11"/>',
+    shield: '<path d="M12 3l7 3v5.5c0 4.3-2.9 8.1-7 9.5-4.1-1.4-7-5.2-7-9.5V6l7-3z"/>',
+    note: '<path d="M5 4.5h14v15H5z"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    x: '<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>',
+    ban: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
+    wifi: '<path d="M3 9.5a13 13 0 0118 0M6 13a8.5 8.5 0 0112 0M9.2 16.4a4 4 0 015.6 0"/><path d="M12 19.5h.01"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2.5 2.5"/>'
   };
-  const GATE_CSS = '#accessGate{position:fixed;inset:0;z-index:20000;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:\'Inter\',-apple-system,BlinkMacSystemFont,\'Segoe UI\',system-ui,sans-serif;opacity:1;transition:opacity .2s}' +
-    '#accessGate.gone{opacity:0;pointer-events:none}' +
-    '#accessGate .ag-card{width:100%;max-width:400px;margin:auto}' +
-    '#accessGate .ag-tile{width:56px;height:56px;border-radius:50%;background:#1c1c1e;border:1px solid #2c2c2f;display:flex;align-items:center;justify-content:center;margin:0 0 18px;color:#e5e5ea}' +
-    '#accessGate .ag-tile svg{width:26px;height:26px}#accessGate .ag-tile img{width:56px;height:56px;border-radius:50%;display:block}' +
-    '@media (min-width:700px){#accessGate .ag-card{background:#0c0c0d;border:1px solid #2c2c2f;border-radius:24px;padding:30px 28px;margin:auto}}' +
-    '#accessGate h1{font-size:1.55rem;font-weight:700;margin:0 0 6px;letter-spacing:-.01em}' +
-    '#accessGate .ag-sub{color:#a1a1a6;font-size:.92rem;line-height:1.45;margin:0 0 22px}' +
-    '#accessGate .ag-seg{display:flex;padding:4px;background:#111112;border:1px solid #2c2c2f;border-radius:14px;gap:3px;margin-bottom:14px}' +
-    '#accessGate .ag-seg button{flex:1;height:40px;border:none;border-radius:11px;background:transparent;color:#a1a1a6;font:inherit;font-weight:600;font-size:.84rem;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}' +
-    '#accessGate .ag-seg button svg{width:17px;height:17px}' +
-    '#accessGate .ag-seg button.on{background:#e5e5ea;color:#000}' +
-    '#accessGate label.ag-l{display:block;font-size:.624rem;letter-spacing:.09em;text-transform:uppercase;color:#a1a1a6;font-weight:600;margin:0 0 7px 2px}' +
-    '#accessGate .ag-g{margin-bottom:13px}' +
-    '#accessGate .ag-f{display:flex;align-items:center;height:48px;background:#111112;border:1px solid #2c2c2f;border-radius:14px;padding:0 12px;gap:9px}' +
-    '#accessGate .ag-f:focus-within{border-color:#636366}' +
-    '#accessGate .ag-f.bad{border-color:#ff453a}' +
-    '#accessGate .ag-f>svg,#accessGate .ag-f .ag-i svg{width:19px;height:19px;color:#8e8e93;flex:none}' +
-    '#accessGate .ag-f input,#accessGate .ag-f textarea{flex:1;min-width:0;background:transparent;border:none;outline:none;color:#fff;font:inherit;font-size:16px;height:100%;padding:0}' +
-    '#accessGate .ag-f input::placeholder,#accessGate .ag-f textarea::placeholder{color:#636366}' +
-    '#accessGate .ag-f.ta{height:auto;padding:12px;align-items:flex-start}#accessGate .ag-f.ta textarea{height:64px;resize:none}' +
-    '#accessGate .ag-pre{color:#a1a1a6;font-weight:600;font-size:.95rem;padding-right:2px}' +
-    '#accessGate .ag-eye{background:none;border:none;color:#8e8e93;padding:4px;cursor:pointer;display:flex}' +
-    '#accessGate .ag-eye svg{width:19px;height:19px}' +
-    '#accessGate .ag-err{color:#ff453a;font-size:.84rem;line-height:1.4;margin:0 0 12px;display:none}' +
-    '#accessGate .ag-ok{color:#30d158;font-size:.84rem;line-height:1.4;margin:0 0 12px;display:none}' +
-    '#accessGate .ag-btn{width:100%;height:50px;border:none;border-radius:15px;background:#e5e5ea;color:#000;font:inherit;font-weight:700;font-size:.95rem;cursor:pointer;display:flex;align-items:center;justify-content:center}' +
-    '#accessGate .ag-btn:disabled{opacity:.55}' +
-    '#accessGate .ag-btn.sec{background:#1c1c1e;color:#fff;border:1px solid #2c2c2f;margin-top:10px}' +
-    '#accessGate .ag-link{background:none;border:none;color:#a1a1a6;font:inherit;font-size:.86rem;padding:10px 4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}' +
-    '#accessGate .ag-row{display:flex;justify-content:space-between;align-items:center;margin-top:6px}' +
-    '#accessGate .ag-box{background:#111112;border:1px solid #2c2c2f;border-radius:14px;padding:13px 14px;margin:0 0 18px;font-size:.9rem;line-height:1.5;color:#d1d1d6}' +
-    '#accessGate .ag-box b{color:#fff}' +
-    '#accessGate .ag-box small{display:block;color:#8e8e93;margin-top:2px}' +
-    '#accessGate .ag-spin{width:26px;height:26px;border:3px solid #2c2c2f;border-top-color:#e5e5ea;border-radius:50%;animation:agspin .8s linear infinite;margin:0 auto}' +
-    '@keyframes agspin{to{transform:rotate(360deg)}}';
+  const ART = { clock: P.clock, x: P.x, ban: P.ban, wifi: P.wifi, key: P.key, note: P.note };
+  const GATE_CSS = [
+    '#accessGate{position:fixed;inset:0;z-index:20000;background:#0a0a0b;color:#f2f2f4;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;opacity:1;transition:opacity .2s;overflow:hidden}',
+    '#accessGate.gone{opacity:0;pointer-events:none}',
+    '#accessGate *{box-sizing:border-box}',
+    '#accessGate .ag-bg{display:none}',
+    '#accessGate .ag-phone{position:relative;width:100%;height:100%;background:#000;overflow:hidden}',
+    '@media (min-width:700px){#accessGate .ag-bg{display:block;position:absolute;inset:0;width:100%;height:100%}#accessGate .ag-phone{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:430px;height:min(860px,94vh);border-radius:52px;border:3px solid #4a4a4f;box-shadow:0 0 0 2px #1c1c1e,0 30px 80px rgba(0,0,0,.75),0 0 60px rgba(255,255,255,.05)}}',
+    '#accessGate .ag-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}',
+    '#accessGate .ag-scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) 26px max(22px,env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch}',
+    '#accessGate .ag-scr>*{flex:none}',
+    '#accessGate .ag-back{width:48px;height:48px;border-radius:50%;border:1.5px solid #3a3a3d;background:#111;color:#f2f2f4;display:flex;align-items:center;justify-content:center;cursor:pointer;margin:8px 0 0;padding:0}',
+    '#accessGate .ag-back svg{width:24px;height:24px}',
+    '#accessGate .ag-doodle{position:absolute;right:14px;top:70px;width:110px;height:84px;color:#fff;opacity:.3;pointer-events:none}',
+    '#accessGate h1{font-size:34px;font-weight:800;letter-spacing:-.7px;margin:0;line-height:1.1}',
+    '#accessGate h1 i{font-style:normal;color:#8e8e93}',
+    '#accessGate .ag-sub{color:#a1a1a6;font-size:16px;line-height:1.4;margin:10px 0 0}',
+    '#accessGate .ag-hero{text-align:center;margin-top:max(44px,9vh)}',
+    '#accessGate .ag-logo{position:relative;width:112px;height:112px;margin:0 auto 26px}',
+    '#accessGate .ag-logo img{width:112px;height:112px;border-radius:30px;display:block;position:relative;box-shadow:0 0 60px rgba(255,255,255,.16),0 0 0 7px rgba(255,255,255,.05)}',
+    '#accessGate .ag-logo:before,#accessGate .ag-logo:after{content:"";position:absolute;border-radius:50%;border:1px solid rgba(255,255,255,.07);left:50%;top:50%;transform:translate(-50%,-50%)}',
+    '#accessGate .ag-logo:before{width:200px;height:200px}#accessGate .ag-logo:after{width:250px;height:250px;border-color:rgba(255,255,255,.045)}',
+    '#accessGate .ag-tag{display:flex;align-items:center;justify-content:center;gap:12px;color:#a1a1a6;font-size:16px;margin-top:12px}',
+    '#accessGate .ag-tag:before,#accessGate .ag-tag:after{content:"";width:38px;height:1px;background:#3a3a3d}',
+    '#accessGate .ag-cr{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:#8e8e93;font-weight:500;margin-top:14px}',
+    '#accessGate .ag-cr svg{width:17px;height:17px}',
+    '#accessGate .ag-low{margin-top:auto;padding-top:22px}',
+    '#accessGate .ag-info{display:flex;align-items:center;gap:14px;background:#121214;border:1px solid #26262a;border-radius:18px;padding:14px 18px;margin:0 22px 22px;font-size:15.5px;line-height:1.35;color:#d1d1d6}',
+    '#accessGate .ag-info svg{width:38px;height:38px;flex:none;color:#e5e5ea}',
+    '#accessGate .ag-btn{width:100%;height:58px;border-radius:29px;display:flex;align-items:center;justify-content:center;gap:11px;font:inherit;font-size:18px;font-weight:700;cursor:pointer;border:none}',
+    '#accessGate .ag-btn svg{width:24px;height:24px}',
+    '#accessGate .ag-btn.w{background:linear-gradient(180deg,#f4f4f6,#d4d4d9);color:#000;box-shadow:0 10px 30px rgba(255,255,255,.14)}',
+    '#accessGate .ag-btn.o{border:1.5px solid #3a3a3d;background:#0d0d0e;color:#f2f2f4;height:52px;font-size:16.5px;font-weight:600;margin-top:12px}',
+    '#accessGate .ag-btn:disabled{opacity:.55}',
+    '#accessGate .ag-cap{text-align:center;font-size:14.5px;color:#8e8e93;margin-top:16px;line-height:1.5}',
+    '#accessGate .ag-cap u,#accessGate .ag-cap button{text-decoration:none;color:#fff;font-weight:600;background:none;border:none;font:inherit;font-weight:600;padding:0;cursor:pointer}',
+    '#accessGate .ag-cap svg{width:15px;height:15px;vertical-align:-2px;margin-right:4px}',
+    '#accessGate .ag-seg{display:flex;height:46px;border-radius:23px;background:#141416;border:1px solid #26262a;padding:4px;gap:4px;margin:20px 0 14px}',
+    '#accessGate .ag-seg button{flex:1;border:none;border-radius:19px;background:transparent;color:#a1a1a6;font:inherit;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}',
+    '#accessGate .ag-seg button svg{width:17px;height:17px}',
+    '#accessGate .ag-seg button.on{background:#e8e8ec;color:#000}',
+    '#accessGate .ag-f{display:flex;align-items:center;gap:14px;min-height:66px;border-radius:20px;background:#141416;border:1px solid #26262a;padding:8px 16px;margin-bottom:12px}',
+    '#accessGate .ag-f:focus-within{border-color:#4a4a4f}#accessGate .ag-f.bad{border-color:#ff453a}',
+    '#accessGate .ag-f>svg{width:26px;height:26px;flex:none;color:#e5e5ea}',
+    '#accessGate .ag-fi{flex:1;min-width:0}',
+    '#accessGate .ag-fi small{display:block;font-size:12.5px;color:#8e8e93;margin-bottom:2px}',
+    '#accessGate .ag-fi input,#accessGate .ag-fi textarea{display:block;width:100%;background:transparent;border:none;outline:none;color:#f2f2f4;font:inherit;font-size:16.5px;font-weight:500;padding:0;margin:0}',
+    '#accessGate .ag-fi input::placeholder,#accessGate .ag-fi textarea::placeholder{color:#636366;font-weight:400}',
+    '#accessGate .ag-fi textarea{height:42px;resize:none;line-height:1.35}',
+    '#accessGate .ag-pre{font-weight:600;color:#a1a1a6;margin-right:6px}',
+    '#accessGate .ag-fi .ag-r{display:flex;align-items:center}',
+    '#accessGate .ag-eye{background:none;border:none;color:#a1a1a6;padding:4px;cursor:pointer;display:flex;flex:none}',
+    '#accessGate .ag-eye svg{width:24px;height:24px}',
+    '#accessGate .ag-lbl{display:flex;align-items:center;gap:10px;font-size:14px;color:#a1a1a6;margin:8px 0 8px 2px}',
+    '#accessGate .ag-lbl svg{width:20px;height:20px}',
+    '#accessGate .ag-err{color:#ff453a;font-size:14px;line-height:1.4;margin:2px 2px 12px;display:none}',
+    '#accessGate .ag-ok{color:#30d158;font-size:14px;line-height:1.4;margin:2px 2px 12px;display:none}',
+    '#accessGate .ag-link{background:none;border:none;color:#e5e5ea;font:inherit;font-size:16px;font-weight:600;padding:10px 2px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}',
+    '#accessGate .ag-box{background:#121214;border:1px solid #26262a;border-radius:18px;padding:14px 18px;margin:22px 0 0;font-size:15.5px;line-height:1.5;color:#d1d1d6}',
+    '#accessGate .ag-box b{color:#fff;display:block}#accessGate .ag-box small{display:block;color:#8e8e93;font-size:13.5px;margin-top:2px}',
+    '#accessGate .ag-spin{width:26px;height:26px;border:3px solid #2c2c2f;border-top-color:#e5e5ea;border-radius:50%;animation:agspin .8s linear infinite;margin:26px auto 0}',
+    '@keyframes agspin{to{transform:rotate(360deg)}}',
+    '@media (max-height:700px){#accessGate .ag-hero{margin-top:22px}#accessGate .ag-logo{width:88px;height:88px;margin-bottom:18px}#accessGate .ag-logo img{width:88px;height:88px;border-radius:24px}#accessGate .ag-logo:before{width:150px;height:150px}#accessGate .ag-logo:after{width:190px;height:190px}#accessGate .ag-info{display:none}}'
+  ].join('');
+  const PAGE_ART = '<svg class="ag-bg" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="agg1" cx=".12" cy=".05" r=".7"><stop offset="0" stop-color="#2a2a2d"/><stop offset="1" stop-color="#0a0a0b" stop-opacity="0"/></radialGradient><radialGradient id="agg2" cx=".92" cy=".95" r=".6"><stop offset="0" stop-color="#232326"/><stop offset="1" stop-color="#0a0a0b" stop-opacity="0"/></radialGradient><linearGradient id="agsh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#202023"/><stop offset="1" stop-color="#0f0f10"/></linearGradient><pattern id="agdots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.4" fill="#fff" fill-opacity=".10"/></pattern><pattern id="agrul" width="40" height="34" patternUnits="userSpaceOnUse"><path d="M0 33H40" stroke="#fff" stroke-opacity=".07" stroke-width="1.2"/></pattern>' + SYMS + '</defs><rect width="1672" height="941" fill="#0a0a0b"/><rect width="1672" height="941" fill="url(#agg1)"/><rect width="1672" height="941" fill="url(#agg2)"/><rect width="1672" height="941" fill="url(#agdots)" opacity=".7"/><path d="M-40 330 C60 250 150 120 330 40 C380 22 410 4 430 -20 L-40 -20Z" fill="url(#agsh)" stroke="#2c2c30" stroke-width="1.5"/><path d="M1672 520 C1560 600 1500 720 1380 800 L1672 960Z" fill="url(#agsh)" stroke="#2c2c30" stroke-width="1.5"/><path d="M0 860 C140 800 220 880 330 840 L420 960 L0 960Z" fill="#131315" stroke="#26262a"/><rect x="1480" y="20" width="190" height="260" fill="url(#agrul)"/><rect x="20" y="640" width="150" height="200" fill="url(#agrul)" opacity=".8"/><path d="M0 560 C220 500 330 640 560 590 S900 470 1120 560 S1500 640 1672 540" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="2"/><g color="#fff" opacity=".22"><use href="#ag-spark" x="40" y="210" width="34" height="34"/><use href="#ag-spark" x="1590" y="150" width="44" height="44"/><use href="#ag-spark" x="1575" y="470" width="36" height="36"/><use href="#ag-spark" x="1595" y="670" width="40" height="40"/><use href="#ag-spark" x="590" y="60" width="26" height="26"/></g><g color="#fff" opacity=".28"><use href="#ag-pencil" x="8" y="640" width="110" height="110" transform="rotate(-8 60 700)"/><use href="#ag-books" x="-24" y="770" width="190" height="126"/><use href="#ag-cup" x="1560" y="860" width="70" height="70"/></g></svg>';
+  const WAVES = { hi: '<path d="M-10 470 C90 430 170 500 260 470 S400 420 450 450 V900 H-10Z" fill="#0e0e10" stroke="#222226"/><path d="M-10 800 C100 770 200 840 450 790 V900 H-10Z" fill="#161618" stroke="#2c2c30"/>', lo: '<path d="M-10 790 C120 770 190 800 290 770 S420 740 450 710 V900 H-10Z" fill="#111113" stroke="#26262a"/><path d="M-10 840 C150 810 300 850 450 800 V900 H-10Z" fill="#171719" stroke="#2c2c30"/>' };
+  const gq = id => document.getElementById(id);
+  const gErr = (m, ok) => { const e = gq(ok ? 'agOk' : 'agErr'), o = gq(ok ? 'agErr' : 'agOk'); if (o) o.style.display = 'none'; if (e) { e.textContent = m || ''; e.style.display = m ? 'block' : 'none'; } };
+  const fmtWhen = t => { try { return new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
   function gateDom() {
     if (G.el) return G.el;
     if (!document.getElementById('agStyle')) { const st = document.createElement('style'); st.id = 'agStyle'; st.textContent = GATE_CSS; (document.head || document.documentElement).appendChild(st); }
     const d = document.createElement('div'); d.id = 'accessGate'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
     document.documentElement.appendChild(d); G.el = d; return d;
   }
-  const gq = id => document.getElementById(id);
-  const gErr = (m, ok) => { const e = gq(ok ? 'agOk' : 'agErr'), o = gq(ok ? 'agErr' : 'agOk'); if (o) o.style.display = 'none'; if (e) { e.textContent = m || ''; e.style.display = m ? 'block' : 'none'; } };
-  const fmtWhen = t => { try { return new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
-  function idField(withSeg) {
-    const ph = G.mode === 'phone';
-    return (withSeg ? '<div class="ag-seg" id="agSeg"><button type="button" data-m="email" class="' + (ph ? '' : 'on') + '">' + IC.mail + 'Email</button><button type="button" data-m="phone" class="' + (ph ? 'on' : '') + '">' + IC.phone + 'Mobile</button></div>' : '') +
-      '<div class="ag-g"><label class="ag-l" for="agId">' + (ph ? 'Mobile number' : 'Email') + '</label><div class="ag-f" id="agIdF">' + (ph ? IC.phone + '<span class="ag-pre">+91</span>' : IC.mail) +
-      '<input id="agId" type="' + (ph ? 'tel' : 'email') + '" inputmode="' + (ph ? 'numeric' : 'email') + '" autocomplete="' + (ph ? 'tel-national' : 'email') + '" placeholder="' + (ph ? '98765 43210' : 'name@example.com') + '" maxlength="' + (ph ? 18 : 200) + '"></div></div>';
-  }
-  const pwField = (label, id, ac) => '<div class="ag-g"><label class="ag-l" for="' + id + '">' + label + '</label><div class="ag-f" id="' + id + 'F">' + IC.lock + '<input id="' + id + '" type="password" autocomplete="' + ac + '" placeholder="' + (ac === 'new-password' ? 'At least 8 characters' : 'Password') + '" maxlength="72"><button type="button" class="ag-eye" data-eye="' + id + '" aria-label="Show password">' + IC.eye + '</button></div></div>';
+  // one field in the approved look: round icon, small label above the value
+  const fld = (id, label, ic, inner, extra) => '<div class="ag-f" id="' + id + 'F">' + sv(P[ic]) + '<div class="ag-fi"><small>' + label + '</small>' + inner + '</div>' + (extra || '') + '</div>';
+  const inp = (id, type, ac, ph, max, im) => '<input id="' + id + '" type="' + type + '" autocomplete="' + ac + '" placeholder="' + ph + '" maxlength="' + max + '"' + (im ? ' inputmode="' + im + '"' : '') + '>';
+  const seg = () => '<div class="ag-seg" id="agSeg"><button type="button" data-m="email" class="' + (G.mode === 'phone' ? '' : 'on') + '">' + sv(P.mail) + 'Email</button><button type="button" data-m="phone" class="' + (G.mode === 'phone' ? 'on' : '') + '">' + sv(P.phone) + 'Mobile</button></div>';
+  const idField = () => G.mode === 'phone'
+    ? fld('agId', 'Mobile number', 'phone', '<div class="ag-r"><span class="ag-pre">+91</span>' + inp('agId', 'tel', 'tel-national', '98765 43210', 18, 'numeric') + '</div>')
+    : fld('agId', 'Email', 'mail', inp('agId', 'email', 'email', 'name@example.com', 200, 'email'));
+  const pwField = (label, id, ac) => fld(id, label, 'lock', inp(id, 'password', ac, ac === 'new-password' ? 'At least 8 characters' : 'Your password', 72), '<button type="button" class="ag-eye" data-eye="' + id + '" aria-label="Show password">' + sv(P.eyeoff) + '</button>');
+  const tt = (a, b) => a + ' <i>' + b + '</i>';
+  const backBtn = to => '<button type="button" class="ag-back" data-go="' + to + '" aria-label="Back">' + sv(P.back) + '</button>';
+  const doodle = id => '<svg class="ag-doodle" viewBox="0 0 100 100"><use href="#ag-' + id + '"/></svg>';
+  const outBtn = () => '<button class="ag-btn o" type="button" data-out="1">Log out</button>';
   function wire() {
     const root = G.el;
     root.querySelectorAll('#agSeg button').forEach(b => b.onclick = () => { G.mode = b.dataset.m; const keep = { n: (gq('agName') || {}).value, nt: (gq('agNote') || {}).value }; render(G.state); if (gq('agName') && keep.n) gq('agName').value = keep.n; if (gq('agNote') && keep.nt) gq('agNote').value = keep.nt; });
-    root.querySelectorAll('[data-eye]').forEach(b => b.onclick = () => { const i = gq(b.dataset.eye); i.type = i.type === 'password' ? 'text' : 'password'; });
+    root.querySelectorAll('[data-eye]').forEach(b => b.onclick = () => { const i = gq(b.dataset.eye); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.innerHTML = sv(show ? P.eye : P.eyeoff); });
     root.querySelectorAll('input,textarea').forEach(i => i.addEventListener('input', () => { gErr(''); root.querySelectorAll('.ag-f.bad').forEach(f => f.classList.remove('bad')); }));
-    root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { G.shownAt = 0; render(b.dataset.go); });
+    root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => render(b.dataset.go));
     root.querySelectorAll('[data-out]').forEach(b => b.onclick = () => { b.disabled = true; CloudDB.logout(); });
+    const help = root.querySelector('[data-help]'); if (help) help.onclick = () => { const h = gq('agHelp'); if (h) h.style.display = h.style.display === 'block' ? 'none' : 'block'; };
     const f = root.querySelector('form'); if (f) f.onsubmit = ev => { ev.preventDefault(); gateSubmit(f.dataset.act, f.querySelector('button[type=submit]')); };
+    const first = root.querySelector('form input'); if (first && matchMedia('(min-width:700px)').matches) { try { first.focus(); } catch (e) {} }
   }
-  const logoutBtn = () => '<button class="ag-btn sec" type="button" data-out="1">Log out</button>';
   function render(state) {
-    G.state = state; const d = gateDom(), m = G.mem || {}; let h = '';
-    const head = (ic, t, s) => '<div class="ag-tile">' + ic + '</div><h1>' + t + '</h1><p class="ag-sub">' + s + '</p>';
-    if (state === 'checking') h = '<div class="ag-card" style="text-align:center"><div class="ag-spin"></div></div>';
-    else if (state === 'login') h = '<div class="ag-card">' + head('<img src="icon-192-v2.png" alt="">', 'Study Manager', 'Sign in to open the library.') +
-      '<form data-act="login" novalidate>' + idField(true) + pwField('Password', 'agPw', 'current-password') + '<div class="ag-err" id="agErr"></div><button class="ag-btn" type="submit">Log in</button></form>' +
-      '<div class="ag-row"><button class="ag-link" type="button" data-go="request">Request access</button><button class="ag-link" type="button" data-go="forgot">Forgot password?</button></div></div>';
-    else if (state === 'request') h = '<div class="ag-card">' + head(IC.note, 'Request access', 'The Main Admin reviews every request. You can sign in once it is approved.') +
-      '<form data-act="signup" novalidate><div class="ag-g"><label class="ag-l" for="agName">Your name</label><div class="ag-f" id="agNameF">' + IC.user + '<input id="agName" type="text" autocomplete="name" placeholder="Full name" maxlength="80"></div></div>' +
-      idField(true) + pwField('Choose a password', 'agPw', 'new-password') +
-      '<div class="ag-g"><label class="ag-l" for="agNote">Note for the admin (optional)</label><div class="ag-f ta"><textarea id="agNote" placeholder="e.g. Class 12, Goa" maxlength="300"></textarea></div></div>' +
-      '<div class="ag-err" id="agErr"></div><button class="ag-btn" type="submit">Send request</button></form><div class="ag-row"><button class="ag-link" type="button" data-go="login">Back to log in</button></div></div>';
-    else if (state === 'forgot') h = '<div class="ag-card">' + head(IC.lock, 'Reset password', G.mode === 'phone' ? 'Mobile logins cannot reset by themselves. Please ask the Main Admin to reset your password.' : 'Enter your email and we will send you a link to choose a new password.') +
-      (G.mode === 'phone' ? '' : '<form data-act="forgot" novalidate>' + idField(false) + '<div class="ag-err" id="agErr"></div><div class="ag-ok" id="agOk"></div><button class="ag-btn" type="submit">Send reset link</button></form>') +
-      '<div class="ag-seg" id="agSeg" style="margin-top:14px"><button type="button" data-m="email" class="' + (G.mode === 'phone' ? '' : 'on') + '">' + IC.mail + 'Email</button><button type="button" data-m="phone" class="' + (G.mode === 'phone' ? 'on' : '') + '">' + IC.phone + 'Mobile</button></div><div class="ag-row"><button class="ag-link" type="button" data-go="login">Back to log in</button></div></div>';
-    else if (state === 'recover') h = '<div class="ag-card">' + head(IC.lock, 'Choose a new password', 'Pick a password of at least 8 characters.') +
-      '<form data-act="recover" novalidate>' + pwField('New password', 'agPw', 'new-password') + '<div class="ag-err" id="agErr"></div><button class="ag-btn" type="submit">Save password</button></form></div>';
-    else if (state === 'waiting') h = '<div class="ag-card">' + head(IC.clock, 'Waiting for approval', 'Request sent. You can sign in once the Main Admin approves it. This screen updates by itself.') +
-      '<div class="ag-box"><b>' + gEsc(m.name || '') + '</b><small>' + gEsc(CloudDB.show(CloudDB.email || '')) + '</small></div>' + logoutBtn() + '</div>';
+    G.state = state; const d = gateDom(), m = G.mem || {}; let body = '', wave = 'lo';
+    const ph = G.mode === 'phone';
+    if (state === 'checking') { wave = 'hi'; body = '<div class="ag-hero"><div class="ag-logo"><img src="icon-512-v2.png" alt=""></div><h1>' + tt('Study', 'Manager') + '</h1><div class="ag-spin"></div></div>'; }
+    else if (state === 'welcome') { wave = 'hi'; body = '<div class="ag-hero"><div class="ag-logo"><img src="icon-512-v2.png" alt=""></div><h1>' + tt('Study', 'Manager') + '</h1><div class="ag-tag">Your personal study library</div><div class="ag-cr">' + sv('<circle cx="12" cy="12" r="9.2"/><path d="M14.8 9.6a3.6 3.6 0 100 4.8"/>') + 'Kedar Patil</div></div>' +
+      '<div class="ag-low"><div class="ag-info"><svg viewBox="0 0 100 100"><use href="#ag-cap"/></svg><span>Open to approved students<br>and friends only.</span></div>' +
+      '<button class="ag-btn w" type="button" data-go="login">' + sv(P.login) + 'Log In</button><button class="ag-btn o" type="button" data-go="request">' + sv(P.addu) + 'Request Access</button>' +
+      '<div class="ag-cap">Need help? <button type="button" data-help="1">Contact us</button> ' + sv(P.info) + '<div id="agHelp" style="display:none;margin-top:8px">Ask the Main Admin who shared this app with you.</div></div></div>'; }
+    else if (state === 'login') body = backBtn('welcome') + doodle('book') + '<div style="margin-top:34px"><h1 style="font-size:36px">' + tt('Welcome', 'back') + '</h1><p class="ag-sub">Log in with your ' + (ph ? 'mobile number' : 'email') + ' and password.</p></div>' + seg() +
+      '<form data-act="login" novalidate>' + idField() + pwField('Password', 'agPw', 'current-password') + '<button class="ag-link" type="button" data-go="forgot">Forgot password? <span style="font-size:20px;line-height:1">›</span></button>' +
+      '<div class="ag-err" id="agErr"></div><div class="ag-low" style="padding-top:12px"><button class="ag-btn w" type="submit">' + sv(P.login) + 'Log In</button><div class="ag-cap">New here? <button type="button" data-go="request">Request access</button></div></div></form>';
+    else if (state === 'request') body = backBtn('welcome') + doodle('doc') + '<div style="margin-top:22px"><h1 style="font-size:31px">' + tt('Request', 'access') + '</h1><p class="ag-sub" style="font-size:15.5px;max-width:330px">Fill in your details. An admin will check them and approve your request.</p></div>' + seg() +
+      '<form data-act="signup" novalidate>' + fld('agName', 'Full name', 'user', inp('agName', 'text', 'name', 'Your full name', 80)) + idField() + pwField('Password', 'agPw', 'new-password') + pwField('Confirm password', 'agPw2', 'new-password') +
+      '<div class="ag-lbl">' + sv(P.note) + 'Note for the admin (optional)</div><div class="ag-f" style="min-height:52px;padding:6px 16px"><div class="ag-fi"><textarea id="agNote" placeholder="e.g. Class 12, Goa" maxlength="300"></textarea></div></div>' +
+      '<div class="ag-err" id="agErr"></div><div class="ag-low" style="padding-top:8px"><button class="ag-btn w" type="submit">' + sv(P.send) + 'Send request</button><div class="ag-cap">' + sv(P.shield) + 'You’ll get access only after approval.</div></div></form>';
+    else if (state === 'forgot') body = backBtn('login') + doodle('cap') + '<div style="margin-top:34px"><h1 style="font-size:34px">' + tt('Reset', 'password') + '</h1><p class="ag-sub">' + (ph ? 'Mobile logins cannot reset by themselves. Please ask the Main Admin to reset your password.' : 'Enter your email and we will send you a link to choose a new password.') + '</p></div>' + seg() +
+      (ph ? '' : '<form data-act="forgot" novalidate>' + idField() + '<div class="ag-err" id="agErr"></div><div class="ag-ok" id="agOk"></div><div class="ag-low" style="padding-top:8px"><button class="ag-btn w" type="submit">' + sv(P.send) + 'Send reset link</button></div></form>');
+    else if (state === 'recover') body = doodle('cap') + '<div style="margin-top:96px"><h1>' + tt('New', 'password') + '</h1><p class="ag-sub">Pick a password of at least 8 characters.</p></div><form data-act="recover" novalidate style="margin-top:22px">' + pwField('New password', 'agPw', 'new-password') + '<div class="ag-err" id="agErr"></div><div class="ag-low" style="padding-top:8px"><button class="ag-btn w" type="submit">' + sv(P.shield) + 'Save password</button></div></form>';
+    else if (state === 'waiting') body = '<svg class="ag-doodle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round">' + P.clock + '</svg><div style="margin-top:96px"><h1>' + tt('Waiting for', 'approval') + '</h1><p class="ag-sub">Request sent. You can sign in once the Main Admin approves it. This screen updates by itself.</p></div>' +
+      '<div class="ag-box"><b>' + gEsc(m.name || '') + '</b><small>' + gEsc(CloudDB.show(CloudDB.email || '')) + '</small></div><div class="ag-low">' + outBtn() + '</div>';
     else if (state === 'rejected') {
       const wait = m.retry_at && new Date(m.retry_at).getTime() > Date.now();
-      h = '<div class="ag-card">' + head(IC.x, 'Not approved', 'Your request was not approved.') + (m.note ? '<div class="ag-box"><b>Message from the admin</b><small>' + gEsc(m.note) + '</small></div>' : '') +
-        (wait ? '<div class="ag-box">You can ask again after <b>' + gEsc(fmtWhen(m.retry_at)) + '</b>.</div>' : '<button class="ag-btn" type="button" data-go="again">Ask again</button>') + logoutBtn() + '</div>';
+      body = '<svg class="ag-doodle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round">' + P.x + '</svg><div style="margin-top:96px"><h1>' + tt('Not', 'approved') + '</h1><p class="ag-sub">Your request was not approved.</p></div>' + (m.note ? '<div class="ag-box"><b>Message from the admin</b><small>' + gEsc(m.note) + '</small></div>' : '') +
+        (wait ? '<div class="ag-box">You can ask again after <b style="display:inline">' + gEsc(fmtWhen(m.retry_at)) + '</b>.</div>' : '') + '<div class="ag-low">' + (wait ? '' : '<button class="ag-btn w" type="button" data-go="again">' + sv(P.send) + 'Ask again</button>') + outBtn() + '</div>';
     }
-    else if (state === 'again') h = '<div class="ag-card">' + head(IC.note, 'Ask again', 'Send a new request to the Main Admin.') +
-      '<form data-act="again" novalidate><div class="ag-g"><label class="ag-l" for="agName">Your name</label><div class="ag-f">' + IC.user + '<input id="agName" type="text" autocomplete="name" placeholder="Full name" maxlength="80" value="' + gEsc(m.name || '') + '"></div></div>' +
-      '<div class="ag-g"><label class="ag-l" for="agNote">Note for the admin (optional)</label><div class="ag-f ta"><textarea id="agNote" maxlength="300" placeholder="Why do you need access?"></textarea></div></div><div class="ag-err" id="agErr"></div><button class="ag-btn" type="submit">Send request</button></form>' + logoutBtn() + '</div>';
-    else if (state === 'blocked') h = '<div class="ag-card">' + head(IC.ban, 'Access paused', 'Your access has been paused. Contact the Main Admin.') + logoutBtn() + '</div>';
-    else if (state === 'none') h = '<div class="ag-card">' + head(IC.note, 'Request access', 'This login has not asked for access yet. Send a request to the Main Admin.') +
-      '<form data-act="again" novalidate><div class="ag-g"><label class="ag-l" for="agName">Your name</label><div class="ag-f">' + IC.user + '<input id="agName" type="text" autocomplete="name" placeholder="Full name" maxlength="80"></div></div>' +
-      '<div class="ag-g"><label class="ag-l" for="agNote">Note for the admin (optional)</label><div class="ag-f ta"><textarea id="agNote" maxlength="300" placeholder="Why do you need access?"></textarea></div></div><div class="ag-err" id="agErr"></div><button class="ag-btn" type="submit">Send request</button></form>' + logoutBtn() + '</div>';
-    else if (state === 'offline') h = '<div class="ag-card">' + head(IC.wifi, 'No connection', 'Connect to the internet to check your access.') + '<button class="ag-btn" type="button" id="agRetry">Try again</button>' + logoutBtn() + '</div>';
-    d.classList.remove('gone'); d.innerHTML = h; wire();
+    else if (state === 'again' || state === 'none') body = (state === 'again' ? backBtn('rejected') : '') + doodle('doc') + '<div style="margin-top:' + (state === 'again' ? 22 : 96) + 'px"><h1>' + tt(state === 'again' ? 'Ask' : 'Request', state === 'again' ? 'again' : 'access') + '</h1><p class="ag-sub">' + (state === 'again' ? 'Send a new request to the Main Admin.' : 'This login has not asked for access yet. Send a request to the Main Admin.') + '</p></div>' +
+      '<form data-act="again" novalidate style="margin-top:20px">' + fld('agName', 'Full name', 'user', inp('agName', 'text', 'name', 'Your full name', 80)) + '<div class="ag-lbl">' + sv(P.note) + 'Note for the admin (optional)</div><div class="ag-f" style="min-height:52px;padding:6px 16px"><div class="ag-fi"><textarea id="agNote" placeholder="e.g. Class 12, Goa" maxlength="300"></textarea></div></div><div class="ag-err" id="agErr"></div>' +
+      '<div class="ag-low" style="padding-top:8px"><button class="ag-btn w" type="submit">' + sv(P.send) + 'Send request</button>' + outBtn() + '</div></form>';
+    else if (state === 'blocked') body = '<svg class="ag-doodle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round">' + P.ban + '</svg><div style="margin-top:96px"><h1>' + tt('Access', 'paused') + '</h1><p class="ag-sub">Your access has been paused. Contact the Main Admin.</p></div><div class="ag-low">' + outBtn() + '</div>';
+    else if (state === 'offline') body = '<svg class="ag-doodle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round">' + P.wifi + '</svg><div style="margin-top:96px"><h1>' + tt('No', 'connection') + '</h1><p class="ag-sub">Connect to the internet to check your access.</p></div><div class="ag-low"><button class="ag-btn w" type="button" id="agRetry">Try again</button>' + outBtn() + '</div>';
+    d.classList.remove('gone');
+    d.innerHTML = PAGE_ART + '<div class="ag-phone"><svg class="ag-art" viewBox="0 0 432 884" preserveAspectRatio="none">' + (G.art || '') + WAVES[wave] + '</svg><div class="ag-scr">' + body + '</div></div>';
+    wire();
+    const r = gq('agRetry'); if (r) r.onclick = () => gateCheck(true);
     if (state === 'login') { try { if (localStorage.getItem('smKicked') === '1') { origRemove.call(localStorage, 'smKicked'); gErr('You were logged out here because this login was used on another device. Log in again to continue.'); } } catch (e) {} }
     if (state === 'blocked') { try { CloudDB.wipeDeviceCopy(); } catch (e) {} }
-    const r = gq('agRetry'); if (r) r.onclick = () => gateCheck(true);
   }
   function hideGate() { if (!G.el) return; const e = G.el; e.classList.add('gone'); G.state = null; setTimeout(() => { if (G.el === e && e.classList.contains('gone')) { e.remove(); G.el = null; } }, 260); }
+  const kickedFlag = () => { try { return localStorage.getItem('smKicked') === '1'; } catch (e) { return false; } };
   async function gateSubmit(act, btn) {
     const val = id => { const e = gq(id); return e ? e.value : ''; };
     const bad = (id, m) => { gErr(m); const f = gq(id + 'F') || gq(id).parentNode; if (f) f.classList.add('bad'); const i = gq(id); if (i) i.focus(); };
@@ -1605,6 +1652,7 @@
         let id; try { id = CloudDB.loginId(val('agId'), G.mode); } catch (e) { return bad('agId', e.message); }
         if (G.mode !== 'phone' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(id)) return bad('agId', 'Enter a valid email address.');
         if (val('agPw').length < 8) return bad('agPw', 'Choose a password of at least 8 characters.');
+        if (val('agPw') !== val('agPw2')) return bad('agPw2', 'The two passwords do not match.');
         if (!online()) return gErr('Internet connection is required. Please connect and try again.');
         busy('Sending...');
         let out; try { out = await sb.functions.invoke('member-signup', { body: { name: val('agName'), id: val('agId'), mode: G.mode, password: val('agPw'), note: val('agNote') } }); } catch (e) { busy(); return gErr('Could not reach the server. Please try again.'); }
@@ -1664,14 +1712,14 @@
         // no answer from the server: use what this device knew, for up to 7 days
         const fresh = c && Date.now() - (c.t || 0) < 7 * 864e5;
         req = c ? !!c.req : false; st = c && fresh && (c.st === 'approved' || c.admin) && CloudDB.email ? 'approved' : null;
-        if (req && !st) { if (!CloudDB.email) { if (!G.state || G.state === 'checking') render('login'); } else render('offline'); return; }
+        if (req && !st) { if (!CloudDB.email) { if (!G.state || G.state === 'checking') render(kickedFlag() ? 'login' : 'welcome'); } else render('offline'); return; }
       }
       if (req && st === 'approved' && !CloudDB.isAdmin && res && res.device_ok === false) {
         try { origSet.call(localStorage, 'smKicked', '1'); } catch (e) {}
         CloudDB.logout(); return;
       }
       if (!req || CloudDB.isAdmin || st === 'approved') { const was = G.state; if (G.mem && G.mem.status === 'approved' && ['waiting', 'rejected', 'again', 'none', 'blocked'].includes(was) && CloudDB.email) { location.reload(); return; } hideGate(); return; }
-      if (!CloudDB.email) { if (G.state !== 'login' && G.state !== 'request' && G.state !== 'forgot') render('login'); return; }
+      if (!CloudDB.email) { if (!['welcome', 'login', 'request', 'forgot'].includes(G.state)) render(kickedFlag() ? 'login' : 'welcome'); return; }
       if ((st === 'none' || !st) && online() && G.state !== 'again') {
         // a login that no longer exists (the Main Admin removed the member): sign this device out
         try { const u = await Promise.race([sb.auth.getUser(), new Promise(r => setTimeout(() => r(null), 4000))]); if (u && u.error && /not found|invalid|sub claim|does not exist/i.test(u.error.message || '')) { CloudDB.logout(); return; } } catch (e) {}

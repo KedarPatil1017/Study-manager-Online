@@ -833,6 +833,7 @@
         x.status === 'blocked'
           ? ['fa-play-circle', 'Unblock', 'Let them open the library again', () => dec('unblock', 'Unblock ' + x.name + '?', 'They can open the library again within a few seconds.', 'Unblock')]
           : ['fa-pause-circle', 'Block', 'Close the library for them. Their login stays and can be unblocked', () => dec('block', 'Block ' + x.name + '?', 'They see a paused screen within about 15 seconds. You can unblock them any time.', 'Block')],
+        ['fa-user-shield', 'Make admin', 'Let them help manage the library. They keep their login', () => { closeSheet(am); openForm(null, null, x); }],
         ['fa-mobile-alt', 'Devices', 'Signed in on up to ' + (x.device_limit === 0 ? 'any number of' : (x.device_limit || 2)) + ' devices at a time', () => deviceLimit(x)],
         ['fa-key', 'Reset password', 'Give them a new password', () => { const pw = genPassword(); confirmBox('Reset password', 'A new password is created for ' + x.name + '. Their old password stops working.', 'Reset', async () => { try { const r = await fn({ action: 'reset_member_password', id: x.id, password: pw }); showResult({ email: r.email, password: r.password, name: x.name, member: true }); } catch (e) { info('Could not do that', e.message); } }); }],
         ['fa-trash', 'Remove', 'Delete their login for good. Their name stays in History', () => confirmBox('Remove ' + x.name + ' permanently?', 'This deletes their login and access and cannot be undone. They can send a new request later.', 'Remove', async () => { const { error } = await sb.rpc('remove_member', { p_id: x.id }); if (error) info('Could not do that', rpcErr(error)); else D.ui.flashPill('Removed', 1800); render(); })],
@@ -1021,11 +1022,12 @@
     ft.innerHTML = '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="lmClose" style="flex:1">Cancel</button></div>'; $(ft, '#lmClose').onclick = () => closeSheet(lm);
     openSheet(lm);
   }
-  function openForm(a, req) {
+  function openForm(a, req, mem) {
     const edit = !!a;
-    const m = sheet('cloudAdminForm', edit ? 'Edit permissions' : (req ? 'Approve request' : 'Add admin'));
+    if (mem) req = null;
+    const m = sheet('cloudAdminForm', edit ? 'Edit permissions' : (mem ? 'Make admin' : (req ? 'Approve request' : 'Add admin')));
     const list = $(m, '.home-select-sheet-list'), foot = $(m, '.home-select-sheet-footer'), label = $(m, '.home-select-sheet-label');
-    label.textContent = edit ? a.name + ' · ' + shw(a.email) : 'Choose how they get in and what they may do';
+    label.textContent = edit ? a.name + ' · ' + shw(a.email) : mem ? mem.name + ' · ' + shw(mem.login_id) : 'Choose how they get in and what they may do';
     const f = { method: 'invite', pw: genPassword(), preset: edit ? a.preset : 'trial', all: edit ? a.all_subjects : true, subs: new Set(edit ? a.subject_ids : []), name: edit ? a.name : (req ? req.name : ''), email: edit ? a.email : (req && !D.isPhoneId(req.email) ? req.email : ''), kind: req && D.isPhoneId(req.email) ? 'phone' : 'email', phone: req && D.isPhoneId(req.email) ? shw(req.email).replace('+91 ', '') : '',
       own: true, limit: edit ? (a.max_subjects != null ? Number(a.max_subjects) : ((a.can_add_subject != null ? a.can_add_subject : a.can_add) ? 'unl' : 1)) : 1, addsub: edit ? (a.can_add_subject != null ? a.can_add_subject : a.can_add) : true, add: edit ? a.can_add : true, editsub: edit ? (a.can_edit_subject != null ? a.can_edit_subject : a.can_edit) : false, editp: edit ? a.can_edit : false, del: edit ? a.can_delete : false, request: edit ? a.can_request : false };
     const subjects = D.subjectList();   // a private subject is listed like a locked one (eye instead of lock): it can never be ticked
@@ -1034,7 +1036,7 @@
     function draw() {
       const sw = (k, t, s) => '<div class="am-sw"><span>' + t + '<small>' + s + '</small></span><button class="am-toggle' + (f[k] ? ' on' : '') + '" data-k="' + k + '" aria-label="' + t + '"></button></div>';
       list.innerHTML = '<div class="am-pad">' +
-        (edit ? '' : '<label class="am-label" style="margin-top:0">Full name</label><input class="am-input" id="fmName" value="' + esc(f.name) + '" placeholder="Their name">' +
+        (edit ? '' : mem ? '<p class="am-note" style="margin-top:0">' + esc(mem.name) + ' keeps the same login and password. Choose what they may do as an admin.</p>' : '<label class="am-label" style="margin-top:0">Full name</label><input class="am-input" id="fmName" value="' + esc(f.name) + '" placeholder="Their name">' +
           '<label class="am-label">Email or mobile number</label>' + idHtml('fm', f.kind, f.email, f.phone) +
           '<p class="am-note">The name is only a label to help you recognise them. The email or mobile number is what identifies the person and what they log in with.</p>' +
           '<label class="am-label">How do they get in?</label><div class="am-seg"><button data-m="invite" class="' + (f.method === 'invite' ? 'on' : '') + '">Invitation link</button><button data-m="password" class="' + (f.method === 'password' ? 'on' : '') + '">Login details</button></div>' +
@@ -1061,12 +1063,12 @@
       };
     }
     foot.innerHTML = '<button class="home-select-sheet-export-btn" id="fmGo"></button><div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="fmCancel" style="flex:1">Cancel</button></div>';
-    $(foot, '#fmGo').textContent = edit ? 'Save changes' : (req ? 'Approve and add' : 'Add admin');
+    $(foot, '#fmGo').textContent = edit ? 'Save changes' : mem ? 'Make admin' : (req ? 'Approve and add' : 'Add admin');
     $(foot, '#fmCancel').onclick = () => closeSheet(m);
     $(foot, '#fmGo').onclick = async () => {
       { const n = $(list, '#fmName'), e = $(list, '#fmEmail'), ph = $(list, '#fmPhone'), p = $(list, '#fmPw'); if (n) f.name = n.value; if (e) f.email = e.value; if (ph) f.phone = ph.value; if (p) f.pw = p.value; }
       let loginId = '';
-      if (!edit) { const got = rdId(list, 'fm', f.kind); if (got.err) { info('Mobile number', got.err); return; } loginId = got.id; }
+      if (!edit && !mem) { const got = rdId(list, 'fm', f.kind); if (got.err) { info('Mobile number', got.err); return; } loginId = got.id; }
       // no chosen subjects is fine for an admin who may add subjects and works in their own (owner rights); otherwise they would have nothing to work in
       if (!f.all && f.subs.size === 0 && !f.addsub) { info('Choose subjects', 'Pick at least one subject, or switch to "All subjects".'); return; }
       const btn = $(foot, '#fmGo'); btn.disabled = true; const label0 = btn.textContent; btn.textContent = 'Working...';
@@ -1076,6 +1078,9 @@
           const { error } = await sb.rpc('set_admin_permissions', { p_id: a.id, p_preset: f.preset, p_add: f.add, p_add_subject: f.addsub, p_edit_subject: f.editsub, p_edit: f.editp, p_delete: f.del, p_request: f.request, p_all: f.all, p_own_subjects: true, p_max_subjects: f.addsub && typeof f.limit === 'number' && f.limit > 0 ? f.limit : null, p_subjects: [...f.subs] });
           if (error) throw new Error(rpcErr(error));
           closeSheet(m); D.ui.flashPill('Saved', 1800); if (D._amRender) D._amRender();
+        } else if (mem) {
+          await fn({ action: 'promote_member', id: mem.id, preset: f.preset, ...flags });
+          closeSheet(m); D.ui.flashPill(mem.name + ' is now an admin', 2200); if (D._amRender) D._amRender();
         } else {
           const r = await fn({ action: 'create_admin', name: f.name, email: loginId, method: f.method, password: f.method === 'password' ? f.pw : undefined, preset: f.preset, ...flags, request_id: req ? req.id : undefined });
           showResult({ name: f.name, email: r.email || loginId, link: r.code ? redirectUrl() + '?invite=' + encodeURIComponent(r.code) : null, password: r.password });
