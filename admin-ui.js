@@ -194,13 +194,15 @@
   function injectCss() { if (document.getElementById('amStyle')) return; const st = document.createElement('style'); st.id = 'amStyle'; st.textContent = CSS; document.head.appendChild(st); }
   injectCss();
 
+  // closing a small pop-up: it fades out the same way the app's other pop-ups do, then goes
+  function amGone(m) { try { m.classList.add('hiding'); } catch (e) {} setTimeout(() => { try { m.remove(); } catch (e) {} }, 170); }
   // small text-input popup
   function askText(title, placeholder, okLabel) {
     return new Promise(res => {
       const m = document.createElement('div'); m.className = 'modal show'; m.style.zIndex = 10600;
       m.innerHTML = '<div class="modal-content"><div class="modal-header"><h2 class="modal-title"></h2></div><textarea class="am-input" rows="3" style="resize:none"></textarea><div class="am-row2" style="margin-top:14px"><button class="am-btn" data-n>Cancel</button><button class="am-btn pri" data-y></button></div></div>';
       $(m, '.modal-title').textContent = title; $(m, 'textarea').placeholder = placeholder || ''; $(m, '[data-y]').textContent = okLabel || 'OK';
-      const done = v => { m.remove(); res(v); };
+      const done = v => { amGone(m); res(v); };
       $(m, '[data-n]').onclick = () => done(null); $(m, '[data-y]').onclick = () => done($(m, 'textarea').value.trim());
       document.body.appendChild(m); setTimeout(() => $(m, 'textarea').focus(), 100);
     });
@@ -223,7 +225,7 @@
       '<button class="am-btn" id="amPwOther" style="width:100%;margin-top:10px;min-height:42px">Not you? Log in with a different account</button></div>';
     document.body.appendChild(m);
     $(m, '#amPwOther').onclick = () => D.logout();
-    $(m, '#amPwX').onclick = () => { D.pwSkipped = true; m.remove(); try { D.ui.flashPill('You can choose your password later from the menu', 3500); } catch (e) {} syncDrawer(); };
+    $(m, '#amPwX').onclick = () => { D.pwSkipped = true; amGone(m); try { D.ui.flashPill('You can choose your password later from the menu', 3500); } catch (e) {} syncDrawer(); };
     $(m, '#amPwGo').onclick = async () => {
       const a = $(m, '#amPw1').value, b = $(m, '#amPw2').value, err = $(m, '#amPwErr'), btn = $(m, '#amPwGo');
       err.style.display = 'none';
@@ -238,7 +240,7 @@
         let ok = false;
         for (let i = 0; i < 2 && !ok; i++) { try { const r = await sb.auth.signInWithPassword({ email: who, password: a }); ok = !r.error; } catch (e) { /* retry once */ } }
         if (!ok) { D.holdAuth = false; err.textContent = 'Your password is saved, but this device could not sign in again. Close this and log in with your new password.'; err.style.display = 'block'; btn.disabled = false; btn.textContent = 'Save password'; return; }
-        m.remove();
+        amGone(m);
         await D.refreshRole(true); D.holdAuth = false; if (D.role.must_change) location.reload();
         D.ui.flashPill('Password saved. You are logged in as ' + shw(who), 3500);
         window.dispatchEvent(new CustomEvent('cloud-role'));
@@ -1086,7 +1088,7 @@
             ? '<p class="am-note"><b>Recommended.</b> You get a link to send them. They open it and choose their own password, so you never handle it.</p>'
             : '<p class="am-note">You create the login using their email or mobile number and a temporary password. They must choose a new password the first time they log in.</p><div class="am-row2" style="margin-top:6px"><input class="am-input" id="fmPw" value="' + esc(f.pw) + '" style="flex:3"><button class="am-btn" id="fmGen" style="flex:1">New</button></div>')) +
         '<label class="am-label">Permissions</label><div class="am-seg">' + ['trial:Trial', 'full:Full', 'custom:Custom'].map(x => { const [k, t] = x.split(':'); return '<button data-p="' + k + '" class="' + (f.preset === k ? 'on' : '') + '">' + t + '</button>'; }).join('') + '</div>' +
-        '<div style="margin-top:6px">' + sw('addsub', 'Add subjects', 'Create new subjects. Each one they create is ticked for them automatically') + (f.addsub ? '<div class="am-lim"><span>How many subjects they can add<small>At one time. You can change it later</small></span><button class="am-pick" id="fmLim" type="button">' + limText(f.limit) + '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button></div>' : '') + sw('add', 'Add material', 'Upload files and notes, and replace files (the old file goes to Trash)') + sw('editsub', 'Edit subject', 'Change a subject\'s picture, name and info') + sw('editp', 'Edit materials', 'Rename materials and edit notes') + sw('del', 'Delete', 'Remove subjects or material (goes to your Trash)') + sw('request', 'Request new admins', 'Suggest people for you to approve') + '</div>' +
+        '<div style="margin-top:6px">' + sw('addsub', 'Add subjects', 'Create new subjects. Each one they create is ticked for them automatically') + (f.addsub ? '<div class="am-lim"><span>How many subjects they can add<small>At one time. You can change it later</small></span><button class="am-pick" id="fmLim" type="button">' + limText(f.limit) + '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button></div>' : '') + sw('add', 'Add material', 'Upload files and notes, and replace files (the old file goes to Trash)') + sw('editsub', 'Edit subject', 'Change a subject\'s picture, name and info') + sw('editp', 'Edit materials', 'Rename materials, edit notes and reorder materials') + sw('del', 'Delete', 'Remove subjects or material (goes to your Trash)') + sw('request', 'Request new admins', 'Suggest people for you to approve') + '</div>' +
         '<label class="am-label">Subjects</label><div class="am-seg"><button data-s="all" class="' + (f.all ? 'on' : '') + '">All subjects</button><button data-s="some" class="' + (!f.all ? 'on' : '') + '">Chosen subjects</button></div>' +
         (f.all ? '' : (f.addsub && f.subs.size === 0 ? '<p class="am-note" style="margin-top:8px">No subject chosen: they can only work in subjects they create (each is ticked for them automatically).</p>' : '') + '<div style="margin-top:8px">' + (subjects.length ? subjects.map(subRow).join('') : '<p class="am-note">No subjects yet.</p>') + '</div>') +
         '<p class="am-note">Import and Export, approving admins, and managing other admins always stay with you alone.</p></div>';
