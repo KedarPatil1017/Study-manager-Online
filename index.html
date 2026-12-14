@@ -447,7 +447,7 @@
         html.fa-fallback .fa-arrow-right::before        { content:"→"; }
         html.fa-fallback .fa-book::before               { content:"📘"; }
         html.fa-fallback .fa-book-open::before          { content:"📖"; }
-        html.fa-fallback .fa-check-circle::before       { content:"✓"; }
+        
         html.fa-fallback .fa-copy::before               { content:"⧉"; }
         html.fa-fallback .fa-database::before           { content:"🗄"; }
         html.fa-fallback .fa-download::before           { content:"⬇"; }
@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.3</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.4</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1306,22 +1306,13 @@
 <!-- Import Choice Modal -->
 <div class="subject-selector-modal" id="importChoiceModal">
     <div class="subject-selector-sheet" style="max-height:unset;">
-        <div class="subject-selector-header">
-            <span class="subject-selector-title">Import Data</span>
-            <button class="subject-selector-close" onclick="closeImportChoiceModal()"><i class="fas fa-times"></i></button>
+        <div class="im-head"><div><b>Import data</b><small id="importChoiceSubjectCount"></small></div>
+            <button class="im-x" type="button" onclick="closeImportChoiceModal()" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="im-rows">
+            <button id="importChoiceAll" class="im-row" onclick="importChoiceAll()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg><span id="importChoiceAllTxt">Import all<small>Add every subject from this file</small></span></button>
+            <button id="importChoiceSpecific" class="im-row" onclick="importChoiceSpecific()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7.5V19l-4 2v-8.5L4 5z"/></svg><span>Import specific<small>Choose which subjects to add</small></span></button>
         </div>
-        <div style="padding:8px 0 4px;">
-            <div id="importChoiceSubjectCount" style="padding:12px 20px 4px;font-size:0.82rem;color:var(--text-muted);"></div>
-            <button id="importChoiceAll" class="drawer-submenu-item" style="width:100%;border-radius:0;padding:16px 20px;border-bottom:1px solid var(--border-dim);font-size:0.95rem;" onclick="importChoiceAll()">
-                <i class="fas fa-database" style="width:20px;"></i> Import All
-            </button>
-            <button id="importChoiceSpecific" class="drawer-submenu-item" style="width:100%;border-radius:0;padding:16px 20px;font-size:0.95rem;" onclick="importChoiceSpecific()">
-                <i class="fas fa-filter" style="width:20px;"></i> Import Specific
-            </button>
-        </div>
-        <div style="padding:14px 20px;padding-bottom:calc(14px + var(--safe-bottom));border-top:1px solid var(--border-pop);">
-            <button class="subject-selector-confirm" style="background:var(--bg-mid);color:var(--text-muted);cursor:default;" onclick="closeImportChoiceModal()">Cancel</button>
-        </div>
+        <button class="im-cancel" type="button" onclick="closeImportChoiceModal()">Cancel</button>
     </div>
 </div>
 
@@ -5784,13 +5775,11 @@ async function handleImportFile(event) {
     const specificBtn = _el('importChoiceSpecific');
     if (count === 1) {
         // Single subject: rename button to "Import" and hide the "Import Specific" option
-        allBtn.innerHTML      = '<i class="fas fa-database" style="width:20px;"></i> Import';
-        allBtn.style.borderBottom = 'none';
+        _el('importChoiceAllTxt').innerHTML = 'Import<small>Add this subject from the file</small>';
         specificBtn.style.display = 'none';
     } else {
         // Multiple subjects: restore defaults
-        allBtn.innerHTML      = '<i class="fas fa-database" style="width:20px;"></i> Import All';
-        allBtn.style.borderBottom = '';
+        _el('importChoiceAllTxt').innerHTML = 'Import all<small>Add every subject from this file</small>';
         specificBtn.style.display = '';
         specificBtn.disabled       = false;
         specificBtn.style.opacity  = '';
@@ -5824,7 +5813,7 @@ function importChoiceAll() {
                 await _applyImportedOrder(_backupOrder(payload), idMap, newIds, true);
                 _refreshAfterImport(newIds);
                 setTimeout(() => {
-                    showInfoDialog('Import Complete', `✓ ${added} new subject(s) added.` + (skipped ? `\n– ${skipped} already existed; only files they were missing were added.` : ''));
+                    showInfoDialog('Import Complete', `${added} new subject(s) added.` + (skipped ? `\n– ${skipped} already existed; only files they were missing were added.` : ''));
                 }, 400);
             } catch (err) {
                 console.error('Import failed:', err);
@@ -5916,7 +5905,7 @@ async function confirmImportSelected() {
         await _applyImportedOrder(selSubjects.map(s => s.id), idMap, newIds, false);
         _refreshAfterImport(newIds);
         setTimeout(() => {
-            showInfoDialog('Import Complete', `✓ ${added} new subject(s) added.` + (skipped ? `\n– ${skipped} already existed; only files they were missing were added.` : ''));
+            showInfoDialog('Import Complete', `${added} new subject(s) added.` + (skipped ? `\n– ${skipped} already existed; only files they were missing were added.` : ''));
         }, 400);
     } catch (err) {
         console.error('Import failed:', err);
@@ -7377,6 +7366,24 @@ img.img-in{animation:imgIn .2s ease-out}
 #headerEditPopupMenu .destructive::after{display:none}
 @media (max-width:699px){#headerEditPopup.closing #headerEditPopupMenu{animation:sheetDown .16s ease-in both}}
 @media (min-width:700px){#headerEditPopupMenu{top:50%!important;bottom:auto!important;left:50%!important;right:auto!important;width:380px!important;transform:translate(-50%,-50%);border-radius:22px!important;border-width:1px!important;padding:14px 16px 8px!important;animation:none}#headerEditPopupMenu .se-grab{display:none}}
+
+/* update 113: the select menu shows Move/copy only to the Main Admin and Delete only to admins who may delete (the old rule forced every row visible) */
+html.not-main #contentSelectBar .content-select-action-btn.mc,html.no-delete #contentSelectBar .content-select-action-btn.delete{display:none!important}
+/* update 113: Import Data pop-up */
+#importChoiceModal .subject-selector-sheet{padding:18px 16px calc(14px + var(--safe-bottom))}
+#importChoiceModal .im-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:2px 4px 14px}
+#importChoiceModal .im-head b{display:block;font-size:1.15rem;font-weight:700;color:#f2f2f4}
+#importChoiceModal .im-head small{display:block;margin-top:3px;font-size:.78rem;color:#8e8e93}
+#importChoiceModal .im-x{width:34px;height:34px;border-radius:50%;border:none;background:#2a2a2d;color:#f2f2f4;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
+#importChoiceModal .im-x svg{width:15px;height:15px}
+#importChoiceModal .im-rows{background:#232326;border-radius:16px;padding:4px 12px}
+#importChoiceModal .im-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border:none;background:none;color:#f2f2f4;text-align:left;font-family:inherit;font-size:.95rem;font-weight:500;cursor:pointer}
+#importChoiceModal .im-row+.im-row{border-top:1px solid #2f2f33}
+#importChoiceModal .im-row>svg{box-sizing:content-box;width:16px;height:16px;padding:8px;background:#2f2f33;border-radius:50%;flex:none}
+#importChoiceModal .im-row span{display:block;flex:1;min-width:0}
+#importChoiceModal .im-row small{display:block;margin-top:2px;font-size:.74rem;font-weight:400;color:#8e8e93}
+#importChoiceModal .im-row:active{opacity:.6}
+#importChoiceModal .im-cancel{display:block;width:100%;margin-top:12px;padding:13px;border:none;border-radius:14px;background:#2a2a2d;color:#f2f2f4;font-family:inherit;font-size:.95rem;font-weight:600;cursor:pointer}
 </style>
 </body>
 </html>

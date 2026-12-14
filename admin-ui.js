@@ -1216,7 +1216,7 @@
     if (r.kind === 'suspended') info('Account suspended', 'Your account is suspended. Please contact the Main Admin.');
     if (r.kind === 'revoked') info('No admin access', 'Your admin access has been removed. You can still read everything as a visitor.');
     if (r.news && r.news.length) {
-      const lines = r.news.map(n => (n.status === 'approved' ? '✓ Approved: ' : n.status === 'rejected' ? '✗ Rejected: ' : '• ' + n.status + ': ') + n.name + (n.note ? ' (“' + n.note + '”)' : ''));
+      const lines = r.news.map(n => (n.status === 'approved' ? 'Approved: ' : n.status === 'rejected' ? '✗ Rejected: ' : '• ' + n.status + ': ') + n.name + (n.note ? ' (“' + n.note + '”)' : ''));
       info('Your requests', lines.join('\n'));
       sb.rpc('ack_requests').then(() => {}, () => {});
     }
