@@ -793,7 +793,7 @@
         .drag-active .subject-card:active { transform:none; }
 
         /* ── Reduced motion: cut all transitions/animations for low-end/accessibility ── */
-        @media (prefers-reduced-motion: reduce) {
+        @media (prefers-reduced-motion: reduce) and (max-width:0px) {
             *, *::before, *::after {
                 animation-duration:0.01ms !important;
                 animation-iteration-count:1 !important;
@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.8</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V3.0</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1436,7 +1436,7 @@
 </div>
 
 <!-- ══ UNIFIED RENAME POPUP ══ -->
-<div id="renamePopupOverlay" class="rename-popup-overlay" onclick="if(event.target===this)closeRenamePopup();">
+<div id="renamePopupOverlay" class="rename-popup-overlay">
     <div class="rename-popup-box">
         <div class="rename-popup-title">Rename</div>
         <input type="text" id="renamePopupInput" class="rename-popup-input" placeholder="Enter name…"
@@ -2748,7 +2748,7 @@ function _navTransition(kind, change) {
     if (_navAnim && _navAnim.changing) { change(); return; }
     if (_navAnim) _navAnim.finish(); // a new tap always wins
     if (!kind || document.hidden || !document.body.animate ||
-        matchMedia('(prefers-reduced-motion: reduce)').matches) { change(); return; }
+        false) { change(); return; }
 
     const home = _el('homeView'), detail = _el('subjectDetailView'), materials = _el('materialsView');
     const visible = () => _isShown('subjectDetailView') ? detail : _isShown('materialsView') ? materials : home;
@@ -5038,8 +5038,8 @@ async function getNextOrder(subjectId) { return new Promise(resolve => { const t
 function defaultImg() { return 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27120%27 viewBox=%270 0 200 120%27%3E%3Crect fill=%27%23222%27 width=%27200%27 height=%27120%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2732%27 fill=%27%23444%27%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E'; }
 
 // Close modals on backdrop click
-document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => { if (e.target === m) _closeWithAnim(m); }, { passive: true }));
-_el('renameMaterialModal').addEventListener('click', function(e) { if (e.target === this) closeRenameMaterialModal(); }, { passive: true });
+document.querySelectorAll('.modal').forEach(m => { if (m.id === 'addImageModal' || m.id === 'addPDFModal') return; m.addEventListener('click', e => { if (e.target === m) _closeWithAnim(m); }, { passive: true }); });
+
 
 // Close edit panels / dismiss cards when clicking outside
 document.addEventListener('click', e => {
@@ -7342,7 +7342,7 @@ input:focus,input:focus-visible,textarea:focus,textarea:focus-visible,select:foc
 /* update 112: the blurred background is back on large screens too */
 @keyframes imgIn{from{opacity:.0}to{opacity:1}}
 img.img-in{animation:imgIn .2s ease-out}
-@media (prefers-reduced-motion:reduce){img.img-in{animation:none}}
+@media (prefers-reduced-motion:reduce) and (max-width:0px){img.img-in{animation:none}}
 
 /* ---- update 97: Home pencil menu = compact sheet of horizontal rows (phone) / centred card (>=700px) ---- */
 #headerEditPopup{z-index:10050!important}
@@ -7384,6 +7384,14 @@ html.not-main #contentSelectBar .content-select-action-btn.mc,html.no-delete #co
 #importChoiceModal .im-row small{display:block;margin-top:2px;font-size:.74rem;font-weight:400;color:#8e8e93}
 #importChoiceModal .im-row:active{opacity:.6}
 #importChoiceModal .im-cancel{display:block;width:100%;margin-top:12px;padding:13px;border:none;border-radius:14px;background:#2a2a2d;color:#f2f2f4;font-family:inherit;font-size:.95rem;font-weight:600;cursor:pointer}
+
+/* update 119: on computers the centred dialogs and sheets grow and fade in (and shrink out) instead of sliding up from the bottom edge of the screen */
+@media (min-width:700px){
+@keyframes sheetUp{from{opacity:0;transform:translate3d(0,16px,0) scale(.95)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes sheetDown{from{opacity:1;transform:translate3d(0,0,0) scale(1)}to{opacity:0;transform:translate3d(0,10px,0) scale(.96)}}
+@keyframes sheetSlideUp{from{opacity:0;transform:translate3d(0,16px,0) scale(.95)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes sheetSlideDown{from{opacity:1;transform:translate3d(0,0,0) scale(1)}to{opacity:0;transform:translate3d(0,10px,0) scale(.96)}}
+}
 </style>
 </body>
 </html>
