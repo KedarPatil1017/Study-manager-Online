@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V3.0</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.2</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -2766,6 +2766,7 @@ function _navTransition(kind, change) {
             animations.forEach(a => a.cancel());
             restore.forEach(undo => undo());
             document.body.classList.remove('nav-moving');
+            document.body.classList.remove('nav-push');
             if (enterAt !== null) window.scrollTo(0, enterAt); // the fixed boxes had no page height
             resolve();
         }
@@ -2791,6 +2792,7 @@ function _navTransition(kind, change) {
         restore.push(() => { el.scrollTop = 0; });
     };
     document.body.classList.add('nav-moving');
+    if (kind === 'push') document.body.classList.add('nav-push');
     const push = kind === 'push', pop = kind === 'pop';
     box(entering, enterAt, push ? '2' : '1');
     box(leaving, leftAt, push ? '1' : '2');
@@ -2884,7 +2886,7 @@ function _fillSubjectHeader(s, title) {
         heroImg._sig = heroSig;
         heroImg.removeAttribute('src'); // never show the previous subject's cover
         // the full-size cover is decoded after the slide; the small copy shows meanwhile
-        if (s.image) { if (copy) _afterNav(() => { if (currentSubjectId === s.id) heroImg.src = s.image; }); else heroImg.src = s.image; }
+        if (s.image) { _afterNav(() => { if (currentSubjectId === s.id) heroImg.src = s.image; }); }
     }
     heroWrap.classList.toggle('has-image', !!s.image);
     heroWrap.classList.toggle('no-image', !s.image);
@@ -7392,6 +7394,10 @@ html.not-main #contentSelectBar .content-select-action-btn.mc,html.no-delete #co
 @keyframes sheetSlideUp{from{opacity:0;transform:translate3d(0,16px,0) scale(.95)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 @keyframes sheetSlideDown{from{opacity:1;transform:translate3d(0,0,0) scale(1)}to{opacity:0;transform:translate3d(0,10px,0) scale(.96)}}
 }
+
+/* update 121: heavy subjects slide in smoothly - the materials list is not painted during the slide and fades in right after */
+#contentItems{transition:opacity .22s ease-out}
+body.nav-push #contentItems{opacity:0;transition:none}
 </style>
 </body>
 </html>
