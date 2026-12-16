@@ -2780,6 +2780,16 @@ function _navTransition(kind, change) {
     // Both screens become boxes exactly one screen tall, each showing the part the
     // user would see. The GPU then only has to move two screen-sized pictures,
     // however long the lists are.
+    const desk = matchMedia('(min-width:700px) and (hover:hover) and (pointer:fine)').matches;
+    if (desk) {
+        const rise = kind === 'pop' ? 'translate3d(0,0,0) scale(1.006)' : kind === 'push' ? 'translate3d(0,16px,0) scale(0.99)' : 'translate3d(0,8px,0)';
+        const dur = kind === 'push' ? 380 : kind === 'pop' ? 300 : 240;
+        const a = entering.animate([{ transform: rise, opacity: 0 }, { transform: 'translate3d(0,0,0) scale(1)', opacity: 1 }], { duration: dur, easing: 'cubic-bezier(0.16,1,0.3,1)', fill: 'both' });
+        animations = [a];
+        a.onfinish = () => current.finish();
+        setTimeout(() => current.finish(), dur + 400);
+        return;
+    }
     enterAt = window.scrollY;
     const box = (el, scrolledTo, zIndex) => {
         const before = el.getAttribute('style');
@@ -2801,15 +2811,7 @@ function _navTransition(kind, change) {
     const off = { transform: 'translate3d(100%,0,0)', opacity: 1 };
     const run = (el, from, to, duration) =>
         el.animate([from, to], { duration, easing: 'cubic-bezier(0.22,0.85,0.25,1)', fill: 'both' });
-    const desk = matchMedia('(min-width:700px) and (hover:hover) and (pointer:fine)').matches;
-    const dIn = { transform: 'translate3d(0,18px,0) scale(0.985)', opacity: 0 }, dOut = { transform: 'translate3d(0,10px,0) scale(0.992)', opacity: 0 };
-    const dRun = (el, from, to, duration) => el.animate([from, to], { duration, easing: 'cubic-bezier(0.16,1,0.3,1)', fill: 'both' });
-    if (desk && (push || pop)) {
-        if (push) animations = [dRun(entering, dIn, rest, 380), dRun(leaving, rest, { transform: 'translate3d(0,0,0) scale(0.99)', opacity: 0 }, 260)];
-        else animations = [dRun(leaving, rest, dOut, 240), dRun(entering, { transform: 'translate3d(0,0,0) scale(1.008)', opacity: 0 }, rest, 320)];
-    }
-    else if (desk) { leaving.style.visibility = 'hidden'; animations = [dRun(entering, { transform: 'translate3d(0,8px,0)', opacity: 0 }, rest, 240)]; }
-    else if (push) animations = [run(entering, off, rest, 240), run(leaving, rest, aside, 240)];
+    if (push) animations = [run(entering, off, rest, 240), run(leaving, rest, aside, 240)];
     else if (pop) animations = [run(leaving, rest, off, 210), run(entering, aside, rest, 210)];
     else {
         const x = kind === 'tab-forward' ? 30 : -30;
@@ -2823,7 +2825,7 @@ function _navTransition(kind, change) {
         if (_navAnim !== current) return;
         animations.forEach(a => a.play());
         animations[0].onfinish = () => current.finish();
-        setTimeout(() => current.finish(), 800); // in case the finish event never arrives
+        setTimeout(() => current.finish(), 600); // in case the finish event never arrives
     }));
 }
 const _isShown = id => _el(id).classList.contains('show');
