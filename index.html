@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.4</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.6</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -4003,11 +4003,13 @@ function _idbDeleteThumb(id) {
 
 // Show a dataURL instantly into container — no animation, same as images
 function _showThumbInstant(container, dataURL) {
+    const old = container.querySelector('img');
+    if (old && old.getAttribute('src') === dataURL) return;
     const img = document.createElement('img');
     img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;border-radius:8px;';
     img.src = dataURL;
-    container.innerHTML = '';
-    container.appendChild(img);
+    const put = () => { container.innerHTML = ''; container.appendChild(img); };
+    if (old && img.decode) img.decode().then(put, put); else put();
 }
 
 // Render and persist thumbnail, then inject into all matching containers on page
@@ -4369,7 +4371,7 @@ function viewPDF(id) {
                 catch (_err) { showInfoDialog('Not available offline', 'This PDF is not saved on this device. Connect to the internet to open it, or save it first from Menu > Offline storage.'); return; }
             } else url = URL.createObjectURL(base64ToBlob(_pc, 'application/pdf'));
             var newWin = null;
-            try { newWin = window.open(url, '_blank'); } catch(err) {}
+            if (!matchMedia('(min-width:700px) and (hover:hover) and (pointer:fine)').matches) { try { newWin = window.open(url, '_blank'); } catch(err) {} }
             if (!newWin || newWin.closed || typeof newWin.closed === 'undefined') {
                 var overlay = _el('pdfViewerOverlay');
                 if (!overlay) {
