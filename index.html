@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.9</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.10</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -2829,7 +2829,7 @@ function _navTransition(kind, change) {
     }));
 }
 const _isShown = id => _el(id).classList.contains('show');
-function openSubject(id, title) { _navTransition('push', () => _openSubjectNow(id, title)); }
+function openSubject(id, title) { if (window._smEagerPush && !_isShown('subjectDetailView')) window._smEagerPush(); _navTransition('push', () => _openSubjectNow(id, title)); }
 function goBackToHome() { _navTransition(_isShown('subjectDetailView') ? 'pop' : null, _goBackToHomeNow); }
 function homeNavHandler() {
     _navTransition(_isShown('subjectDetailView') ? 'pop' : _isShown('materialsView') ? 'tab-back' : null, _homeNavHandlerNow);
@@ -6630,6 +6630,7 @@ function matSelectDelete() {
     ];
     history.scrollRestoration = 'manual'; // the app restores scroll itself
     let pushed = 0, rewinding = false, timer = null;
+    window._smEagerPush = function() { if (rewinding) return; try { history.pushState({ smLayer: ++pushed }, ''); } catch (e) { pushed--; } };
     function sync() {
         timer = null;
         if (rewinding) return;
