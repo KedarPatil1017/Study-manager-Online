@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.10</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.12</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1918,6 +1918,7 @@ function showConfirmDialog(title, msg, btnText, cb) {
     _el('confirmMessage').textContent   = msg;
     _el('confirmActionBtn').textContent = btnText;
     confirmCallback = cb;
+    _el('confirmActionBtn').classList.add('destructive');
     _el('confirmDialog').classList.add('show');
 }
 function closeConfirmDialog() { _closeWithAnim(_el('confirmDialog'), function(){ confirmCallback = null; }); }
@@ -4850,12 +4851,23 @@ async function directShare(id) {
                     const blob = await res.blob();
                     const file = new File([blob], name, { type: blob.type });
                     if (navigator.canShare && navigator.canShare({ files: [file] }))
-                        await navigator.share({ files: [file] });
+                        await _smShareFiles([file]);
                     else showInfoDialog('Sharing not supported', 'This browser cannot share files. Use Download instead.');
                 }
             } catch(err) { /* user cancelled */ }
         };
     } catch(err) { /* db error */ }
+}
+// Android only opens its share sheet within a few seconds of the tap. A file that was still downloading used up that
+// time, so the first tap did nothing. Now, if the sheet is refused, a 'Share' button appears (a fresh tap always works).
+async function _smShareFiles(files) {
+    try { await navigator.share({ files }); }
+    catch (e) {
+        if (e && e.name === 'NotAllowedError') {
+            showConfirmDialog('Ready to share', files.length > 1 ? 'Your files are ready. Tap Share to choose an app.' : 'Your file is ready. Tap Share to choose an app.', 'Share', () => { navigator.share({ files }).catch(() => {}); });
+            _el('confirmActionBtn').classList.remove('destructive');
+        }
+    }
 }
 async function shareToOthers()   { /* legacy stub */ }
 async function shareToWhatsApp() { /* legacy stub */ }
@@ -5592,23 +5604,55 @@ closeDrawer = function() {
 function exportAllData() {
     showConfirmDialog('Export all data?', 'This downloads every subject and file into one backup. It can take a while and needs a steady connection.', 'Export', _exportAllNow);
 }
+// shared by both export buttons: builds the backup with a progress bar, then offers a 'Save' button
+// (the browser only allows a download that follows a tap, and a long preparation uses up the earlier one)
+function _expProgress(done, total, bytes) {
+    let p = document.getElementById('smExpPill');
+    if (!p) {
+        p = document.createElement('div'); p.id = 'smExpPill';
+        p.style.cssText = 'position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100000;width:min(340px,calc(100vw - 32px));background:#1c1c1e;color:#fff;border:1px solid #38383a;border-radius:18px;padding:14px 16px;font:500 14px -apple-system,system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.55)';
+        p.innerHTML = '<div id="smExpTxt" style="margin-bottom:9px"></div><div style="height:5px;border-radius:3px;background:#3a3a3c;overflow:hidden"><div id="smExpBar" style="height:100%;width:0;background:#fff;border-radius:3px;transition:width .2s"></div></div>';
+        document.body.appendChild(p);
+    }
+    document.getElementById('smExpTxt').textContent = total ? 'Preparing backup - ' + done + ' of ' + total + ' files' : 'Preparing backup...';
+    document.getElementById('smExpBar').style.width = (total ? Math.round(done * 100 / total) : 100) + '%';
+}
+async function _runExport(payload, suffix) {
+    _expProgress(0, 0, 0);
+    try {
+        const res = await CloudDB.buildBackup(payload, _expProgress);
+        const pill = document.getElementById('smExpPill'); if (pill) pill.remove();
+        const mb = (res.blob.size / 1048576).toFixed(res.blob.size > 10485760 ? 0 : 1);
+        const warn = res.failed.length ? ' ' + res.failed.length + ' file' + (res.failed.length === 1 ? '' : 's') + ' could not be downloaded and ' + (res.failed.length === 1 ? 'is' : 'are') + ' not in this backup (' + res.failed.slice(0, 3).map(f => f.name).join(', ') + (res.failed.length > 3 ? ', ...' : '') + ').' : '';
+        showConfirmDialog('Backup ready', res.files + ' file' + (res.files === 1 ? '' : 's') + ', ' + mb + ' MB. Tap Save to download it.' + warn, 'Save', () => {
+            const url = URL.createObjectURL(res.blob), a = document.createElement('a');
+            a.href = url; a.download = 'study-manager-' + suffix + '-' + new Date().toISOString().slice(0, 10) + '.json';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+        });
+        _el('confirmActionBtn').classList.remove('destructive');
+    } catch (err) {
+        const pill = document.getElementById('smExpPill'); if (pill) pill.remove();
+        console.error('Export failed:', err);
+        showInfoDialog('Export failed', (err && err.message) || 'Something went wrong. Please try again.');
+    }
+}
 async function _exportAllNow() {
     try {
-        showInfoDialog('Preparing backup', 'Downloading all files for the backup. This can take a while; keep this page open.');
         const [subjectsRaw0, content0] = await Promise.all([
             _idbGetAll('subjects'),
             _idbGetAll('content'),
         ]);
-        const subjectsRaw = await CloudDB.materializeSubjects(subjectsRaw0);
-        const content = await CloudDB.materialize(content0);
+        const subjectsRaw = subjectsRaw0;
+        const content = content0;
         // "Export All" should round-trip the user's actual Home-screen order —
         // getAll() alone returns DB/creation order, not the custom drag-and-drop
         // arrangement, so re-sort to match what's actually shown before saving.
         const subjects = _sortByHomeOrder(subjectsRaw);
-        _triggerDownload({ subjectOrder: subjects.map(s => s.id), subjects, content }, 'backup');
+        _runExport({ subjectOrder: subjects.map(s => s.id), subjects, content }, 'backup');
     } catch (err) {
         console.error('Export failed:', err);
-        alert('Export failed: ' + (err.message || err));
+        showInfoDialog('Export failed', (err && err.message) || 'Something went wrong. Please try again.');
     }
 }
 
@@ -5696,9 +5740,9 @@ async function _confirmExportNow() {
             _idbGetAll('subjects'),
             _idbGetAll('content'),
         ]);
-        const subjects = await CloudDB.materializeSubjects(_sortByHomeOrder(allSubjects.filter(s => ids.has(s.id))));
-        const content  = await CloudDB.materialize(allContent.filter(c => ids.has(c.subjectId)));
-        _triggerDownload({ subjects, content }, 'subjects');
+        const subjects = _sortByHomeOrder(allSubjects.filter(s => ids.has(s.id)));
+        const content  = allContent.filter(c => ids.has(c.subjectId));
+        _runExport({ subjects, content }, 'subjects');
     } catch (err) {
         console.error('Partial export failed:', err);
         alert('Export failed: ' + (err.message || err));
@@ -6242,7 +6286,7 @@ async function contentSelectShare() {
         }
         if (files.length === 0) return;
         if (navigator.canShare && navigator.canShare({ files }))
-            await navigator.share({ files });
+            await _smShareFiles(files);
         else if (navigator.canShare && navigator.canShare({ files: [files[0]] })) {
             // Fallback: share one by one if multi-file not supported
             for (const file of files) {
@@ -6557,7 +6601,7 @@ async function matSelectShare() {
         }
         if (!files.length) return;
         if (navigator.canShare && navigator.canShare({ files: files })) {
-            await navigator.share({ files: files });
+            await _smShareFiles(files);
         } else if (navigator.canShare) {
             for (var j = 0; j < files.length; j++) {
                 try { await navigator.share({ files: [files[j]] }); } catch(e) {}
@@ -6668,7 +6712,21 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     // and fonts fall back to the Unicode set even though they're already
     // cached. A single guarded reload fixes that for the current session.
     let _swReloading = false;
+    const _hadSW = !!navigator.serviceWorker.controller;
+    let _swUpdateReady = false;
+    const _smReload = () => { if (_swReloading) return; _swReloading = true; location.reload(); };
+    function _smUpdatePill() {
+        if (document.getElementById('smUpdPill')) return;
+        const b = document.createElement('button'); b.id = 'smUpdPill'; b.type = 'button'; b.textContent = 'New version ready - tap to update';
+        b.style.cssText = 'position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100000;background:#fff;color:#000;border:0;border-radius:999px;padding:12px 20px;font:600 14px -apple-system,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5)';
+        b.onclick = _smReload; document.body.appendChild(b);
+    }
+    let _smLastCheck = 0;
+    function _smCheckUpdate() { const n = Date.now(); if (n - _smLastCheck < 30000) return; _smLastCheck = n; navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); }
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (_swUpdateReady) _smReload(); } else _smCheckUpdate(); });
+    setInterval(_smCheckUpdate, 10 * 60 * 1000);
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (_hadSW) { _swUpdateReady = true; if (document.hidden) _smReload(); else _smUpdatePill(); return; }
         if (_swReloading || sessionStorage.getItem('_swReloaded')) return;
         _swReloading = true;
         sessionStorage.setItem('_swReloaded', '1');
@@ -6676,7 +6734,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     });
 
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').then(reg => {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => { try { reg.update(); } catch (e) {}
             // If a new version of the app is already waiting, let a future
             // reload pick it up automatically (no forced reload mid-session).
             reg.addEventListener('updatefound', () => {

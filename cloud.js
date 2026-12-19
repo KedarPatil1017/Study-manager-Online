@@ -1532,6 +1532,63 @@
     return out;
   };
 
+  // Backup builder (update 131): downloads the files several at a time, retries a failed file, never keeps one giant text in memory
+  // (each record becomes its own Blob straight away) and tells the caller how far it is. Files that cannot be fetched are
+  // reported and left out instead of making the whole backup fail.
+  CloudDB.buildBackup = async function (payload, onProgress) {
+    const MARK = '"@@FILE@@"';
+    const jobs = [];                       // { key, index, rec, field }
+    const slots = {};                      // key -> array of Blob (one per record)
+    Object.keys(payload).forEach(key => {
+      slots[key] = new Array(payload[key].length);
+      payload[key].forEach((rec, i) => {
+        if (key === 'content' && rec && typeof rec.content === 'string' && rec.type !== 'text' && /^https?:/.test(rec.content)) jobs.push({ key, i, rec, field: 'content' });
+        else if (key === 'subjects' && rec && typeof rec.image === 'string' && /^https?:/.test(rec.image)) jobs.push({ key, i, rec, field: 'image' });
+        else slots[key][i] = new Blob([JSON.stringify(rec)]);
+      });
+    });
+    const total = jobs.length; let done = 0, bytes = 0; const failed = [];
+    const tick = () => { try { onProgress && onProgress(done, total, bytes); } catch (e) {} };
+    tick();
+    const fetchBlob = async url => {
+      let last;
+      for (let a = 0; a < 3; a++) {
+        try { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.blob(); }
+        catch (e) { last = e; await new Promise(res => setTimeout(res, 400 * (a + 1))); }
+      }
+      throw last;
+    };
+    let next = 0;
+    const worker = async () => {
+      while (next < jobs.length) {
+        const j = jobs[next++];
+        try {
+          const blob = await fetchBlob(j.rec[j.field]);
+          let url = await new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = () => rej(f.error); f.readAsDataURL(blob); });
+          if (/^data:(application\/octet-stream)?;/.test(url) && j.rec.type === 'pdf') url = url.replace(/^data:[^;]*;/, 'data:application/pdf;');
+          const tmp = JSON.stringify(Object.assign({}, j.rec, { [j.field]: '@@FILE@@' }));
+          const at = tmp.indexOf(MARK);
+          slots[j.key][j.i] = new Blob([tmp.slice(0, at) + '"', url, '"' + tmp.slice(at + MARK.length)]);
+          bytes += blob.size;
+        } catch (e) {
+          failed.push({ key: j.key, name: j.rec.name || j.rec.title || ('#' + j.rec.id) });
+          slots[j.key][j.i] = null;
+        }
+        done++; tick();
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(5, Math.max(1, total)) }, worker));
+    const parts = [new Blob(['{"version":1,"exportedAt":' + JSON.stringify(new Date().toISOString())])];
+    Object.keys(payload).forEach(key => {
+      parts.push(new Blob([',' + JSON.stringify(key) + ':[']));
+      let first = true;
+      slots[key].forEach(b => { if (!b) return; if (!first) parts.push(new Blob([','])); first = false; parts.push(b); });
+      parts.push(new Blob([']']));
+    });
+    parts.push(new Blob(['}']));
+    return { blob: new Blob(parts, { type: 'application/json' }), failed, files: total - failed.length, bytes };
+  };
+
   // Re-read everything from the server (used by the data check and after errors)
   CloudDB.refresh = loadCaches;
 
