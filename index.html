@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.12</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.14</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -4362,19 +4362,16 @@ function viewerDelete() {
 }
 
 // ── Fullscreen PDF Viewer ──────────────────────────────────────────────────────
-function viewPDF(id) {
-    const tx = db.transaction(['content'], 'readonly');
-    tx.objectStore('content').get(id).onsuccess = async e => {
-        try {
-            const _pc = e.target.result.content;
-            let url;
-            if (/^https?:/.test(_pc)) {
-                try { const _b = await (await fetch(_pc)).blob(); url = URL.createObjectURL(new Blob([_b], { type: 'application/pdf' })); }
-                catch (_err) { showInfoDialog('Not available offline', 'This PDF is not saved on this device. Connect to the internet to open it, or save it first from Menu > Offline storage.'); return; }
-            } else url = URL.createObjectURL(base64ToBlob(_pc, 'application/pdf'));
-            var newWin = null;
-            if (!matchMedia('(min-width:700px) and (hover:hover) and (pointer:fine)').matches) { try { newWin = window.open(url, '_blank'); } catch(err) {} }
-            if (!newWin || newWin.closed || typeof newWin.closed === 'undefined') {
+var _pdfBusy = {};
+function _pdfNote(on) {
+    let p = document.getElementById('smPdfPill');
+    if (!on) { if (p) p.remove(); return; }
+    if (p) return;
+    p = document.createElement('div'); p.id = 'smPdfPill'; p.textContent = 'Opening PDF...';
+    p.style.cssText = 'position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100000;background:#1c1c1e;color:#fff;border:1px solid #38383a;border-radius:999px;padding:11px 20px;font:600 14px -apple-system,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5);pointer-events:none';
+    document.body.appendChild(p);
+}
+function _pdfInApp(url) {
                 var overlay = _el('pdfViewerOverlay');
                 if (!overlay) {
                     overlay = document.createElement('div');
@@ -4396,12 +4393,42 @@ function viewPDF(id) {
                     const frame = _el('pdfViewerFrame');
                     if (frame) { frame.src = url + '#toolbar=0&navpanes=0&view=FitH'; frame.onload = function() { frame.style.opacity = '1'; }; }
                 }));
-            } else {
-                // Opened in a new tab — give it time to finish loading the PDF,
-                // then release the blob URL instead of leaking it for the rest of the session.
-                setTimeout(() => URL.revokeObjectURL(url), 60000);
-            }
-        } catch(err) {}
+}
+function _pdfOpen(url) {
+    if (matchMedia('(min-width:700px) and (hover:hover) and (pointer:fine)').matches) { _pdfInApp(url); return; }
+    let w = null;
+    try { w = window.open(url, '_blank'); } catch (e) {}
+    if (w && !w.closed) { setTimeout(() => URL.revokeObjectURL(url), 120000); return; }
+    // no window handle: either the phone blocked the new tab (the tap was used up while the file downloaded) or it opened without a handle
+    setTimeout(() => {
+        if (document.hidden) { setTimeout(() => URL.revokeObjectURL(url), 120000); return; }
+        showConfirmDialog('PDF ready', 'Tap Open to view it.', 'Open', () => {
+            let w2 = null;
+            try { w2 = window.open(url, '_blank'); } catch (e) {}
+            if (w2 && !w2.closed) { setTimeout(() => URL.revokeObjectURL(url), 120000); return; }
+            setTimeout(() => { if (!document.hidden) _pdfInApp(url); else setTimeout(() => URL.revokeObjectURL(url), 120000); }, 400);
+        });
+        _el('confirmActionBtn').classList.remove('destructive');
+    }, 450);
+}
+function viewPDF(id) {
+    if (_pdfBusy[id]) return;            // a second tap while the first is still loading does nothing
+    _pdfBusy[id] = true; _pdfNote(true);
+    const done = () => { delete _pdfBusy[id]; _pdfNote(false); };
+    const tx = db.transaction(['content'], 'readonly');
+    tx.objectStore('content').get(id).onsuccess = async e => {
+        try {
+            const rec = e.target.result;
+            if (!rec) { done(); return; }
+            const _pc = rec.content;
+            let url;
+            if (/^https?:/.test(_pc)) {
+                try { const r = await fetch(_pc); if (!r.ok) throw new Error('http ' + r.status); const _b = await r.blob(); url = URL.createObjectURL(new Blob([_b], { type: 'application/pdf' })); }
+                catch (_err) { done(); showInfoDialog('Not available offline', 'This PDF is not saved on this device. Connect to the internet to open it, or save it first from Menu > Offline storage.'); return; }
+            } else url = URL.createObjectURL(base64ToBlob(_pc, 'application/pdf'));
+            done();
+            _pdfOpen(url);
+        } catch (err) { done(); showInfoDialog('Could not open PDF', 'Please try again.'); }
     };
 }
 
@@ -6734,7 +6761,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     });
 
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => { try { reg.update(); } catch (e) {}
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => { if (!reg) return; try { reg.update(); } catch (e) {}
             // If a new version of the app is already waiting, let a future
             // reload pick it up automatically (no forced reload mid-session).
             reg.addEventListener('updatefound', () => {
