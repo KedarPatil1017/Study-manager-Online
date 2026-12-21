@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.16</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.17</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -2217,7 +2217,16 @@ function saveSubjectsOrder() {
 // ── Display-sized image copies ─────────────────────────────────────────────────
 // Dragging full-size photos is what makes cards stutter and flash, so lists show
 // a small copy. The stored original is never changed.
-const _thumbCopies = new Map();          // key → { src, out }
+const _thumbCopies = new Map();
+const _warmed = new Set();
+document.addEventListener('pointerdown', e => {
+    const card = e.target.closest && e.target.closest('.subject-card');
+    if (!card) return;
+    const c = _thumbCopies.get('subject' + card.getAttribute('data-subject-id'));
+    if (!c || !c.out || _warmed.has(c.out)) return;
+    _warmed.add(c.out);
+    try { const im = new Image(); im.src = c.out; if (im.decode) im.decode().catch(() => {}); } catch (err) {}
+}, { passive: true, capture: true });          // key → { src, out }
 const _thumbLanes = [Promise.resolve(), Promise.resolve(), Promise.resolve()]; // three at a time
 let _thumbLane = 0;
 // Decoding and encoding run in a worker, so scrolling and animation keep going
@@ -7527,8 +7536,8 @@ html.not-main #contentSelectBar .content-select-action-btn.mc,html.no-delete #co
 .sm-upd-go{flex:none;margin-left:4px;background:#fff;color:#000;font-weight:600;font-size:13px;border-radius:999px;padding:8px 16px}
 @keyframes smUpdIn{from{opacity:0;transform:translateX(-50%) translateY(18px) scale(.96)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
 @media (min-width:700px) and (hover:hover) and (pointer:fine){.sm-upd{bottom:28px;left:calc(50% + 125px)}}
-/* update 135: the "Replace" row is a <label>, so it counted as the last of its kind and lost its divider */
-.mat-edit-panel label.edit-panel-btn:last-of-type,.edit-action-panel label.edit-panel-btn:last-of-type{border-bottom:1px solid #2c2c2f!important}
+/* update 136: file menu keeps only the line under its header; no dividers between the options */
+.mat-edit-panel .edit-panel-btn,.edit-action-panel .edit-panel-btn,.mat-edit-panel label.edit-panel-btn:last-of-type,.edit-action-panel label.edit-panel-btn:last-of-type{border-bottom:none!important}
 </style>
 </body>
 </html>
