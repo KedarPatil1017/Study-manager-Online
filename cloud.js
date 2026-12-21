@@ -331,12 +331,15 @@
     c.forEach(r => content.set(r.id, contentFromRow(r)));
   }
   // returns true when the server's data differs from what the screen was built from
+  let lastRows = null;
   async function loadCaches() {
     const [s, c] = await Promise.all([fetchAll('subjects', 'id'), fetchAll('content', 'id')]);
     const sig = JSON.stringify([s, c]);
     const changed = sig !== lastSig;
     applyRows(s, c); lastSig = sig;
     if (changed) snapPut({ subjects: s, content: c, ts: Date.now() });
+    lastRows = { subjects: s, content: c };
+    if (!CloudDB.loadedOnce) { CloudDB.loadedOnce = true; try { window.dispatchEvent(new CustomEvent('cloud-loaded', { detail: { changed } })); } catch (e) {} }
     return changed;
   }
 
@@ -724,6 +727,8 @@
       applyRole(first);
       if (CloudDB.isAdmin && online()) sb.rpc('touch_admin').then(() => {}, () => {});
       try { CloudDB.gateCheck && CloudDB.gateCheck(); } catch (e) {}
+      // start downloading the library right away (while the settings below are still loading); open() picks this up
+      try { if (session && first.kind !== 'visitor' && online() && !localStorage.getItem('smHasCopy')) { CloudDB.early = loadCaches(); CloudDB.early.then(ch => { if (ch && CloudDB.ready) fireChange(); }, () => {}); } } catch (e) {}
       if (CloudDB.isMain) setTimeout(() => CloudDB.purgeOldTrash(), 4000);
       let seen = null; try { seen = localStorage.getItem('smSettingsSeen'); } catch (e) {}
       if (!online()) return;
@@ -790,6 +795,7 @@
   async function wipeDeviceCopy() {
     try { await Promise.race([caches.delete(FILE_CACHE), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
     try { if (thumbDB) for (const n of Array.from(thumbDB.objectStoreNames)) thumbDB.transaction(n, 'readwrite').objectStore(n).clear(); } catch (e) {}
+    try { origRemove.call(localStorage, 'smHasCopy'); } catch (e) {}
     try { origRemove.call(localStorage, GATE_KEY); } catch (e) {}
   }
   CloudDB.wipeDeviceCopy = wipeDeviceCopy;
@@ -802,6 +808,9 @@
     try {
       const g0 = gateRead();
       if (g0 && g0.req && typeof render === 'function') {
+        // hide the library at once so only the login screen is seen (no ghost of the library while the login fades in)
+        if (!document.getElementById('smOutCss')) { const st = document.createElement('style'); st.id = 'smOutCss'; st.textContent = 'html.sm-out body > *:not(#accessGate){visibility:hidden!important}'; document.head.appendChild(st); }
+        document.documentElement.classList.add('sm-out');
         G.mem = null; render('welcome');
         if (G.el) { G.el.classList.remove('ag-enter'); void G.el.offsetWidth; G.el.classList.add('ag-enter'); }
       }
@@ -1090,6 +1099,7 @@
   });
   function snapPut(obj) {
     if (!thumbDB) return;
+    try { localStorage.setItem('smHasCopy', '1'); } catch (e) {}
     try { thumbDB.transaction('snapshot', 'readwrite').objectStore('snapshot').put(obj, 'main'); } catch (e) {}
   }
   const snapGet = () => new Promise(resolve => {
@@ -1128,6 +1138,7 @@
     const snap = await snapGet();
     if (snap && Array.isArray(snap.subjects) && Array.isArray(snap.content)) {
       // instant start from the saved copy; the server copy arrives a moment later
+      try { localStorage.setItem('smHasCopy', '1'); } catch (e) {}
       applyRows(snap.subjects, snap.content);
       lastSig = JSON.stringify([snap.subjects, snap.content]);
       CloudDB.ready = true;
@@ -1135,10 +1146,11 @@
       setTimeout(bgSync, 50);
       return fakeDb;
     }
-    try { await Promise.race([loadCaches(), new Promise((_, rj) => setTimeout(() => rj(new Error('The server is taking too long. Pull to refresh or try again.')), 20000))]); }
+    try { await Promise.race([CloudDB.early || loadCaches(), new Promise((_, rj) => setTimeout(() => rj(new Error('The server is taking too long. Pull to refresh or try again.')), 20000))]); }
     catch (e) {
       throw fail(online() ? 'Could not load the library: ' + (e && e.message || e) : 'You are offline and this device has no saved copy yet. Open the app once with internet first.');
     }
+    if (lastRows) snapPut({ subjects: lastRows.subjects, content: lastRows.content, ts: Date.now() });   // the library finished loading before the local copy was open: save it now
     CloudDB.ready = true;
     return fakeDb;
   };
