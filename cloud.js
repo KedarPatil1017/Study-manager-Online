@@ -801,7 +801,7 @@
   CloudDB.wipeDeviceCopy = wipeDeviceCopy;
   CloudDB.logout = async () => {
     loggingOut = true;
-    let wiping = Promise.resolve();
+    let wiping = Promise.resolve(), gateUp = false;
     try { const g = gateRead(); if (g && g.req && !g.admin && !CloudDB.isAdmin) wiping = wipeDeviceCopy(); } catch (e) {}
     try { swSend(null); } catch (e) {}
     // login is required here: bring the login panel up at once with a quick slide-and-fade, while the clean-up finishes behind it
@@ -813,6 +813,7 @@
         document.documentElement.classList.add('sm-out');
         G.mem = null; render('welcome');
         if (G.el) { G.el.classList.remove('ag-enter'); void G.el.offsetWidth; G.el.classList.add('ag-enter'); }
+        gateUp = !!G.el;
       }
     } catch (e) {}
     // show the logged-out screen at once and clear every overlay, so nothing dim or black is left on screen while the login is cleared
@@ -824,6 +825,9 @@
     } catch (e) { /* the reload below still finishes the job */ }
     try { await Promise.all([wiping, Promise.race([sb.auth.signOut({ scope: 'local' }), new Promise(r => setTimeout(r, 900))])]); } catch (e) { /* ignore: we wipe it ourselves below */ }
     wipeLocalLogin();      // even if the server could not be reached, this device is logged out
+    // the login screen is already showing and the library is hidden: no page reload (it only re-drew the splash and the library behind it).
+    // The next login reloads the page anyway, which clears everything that is still in memory.
+    if (gateUp) { window._smLoggedOut = true; return; }
     location.reload();
     setTimeout(() => { try { location.replace(location.pathname); } catch (e) {} }, 1800);   // if the reload was ignored, load the page again
   };
@@ -1939,6 +1943,7 @@
     if (gateBusy) return; gateBusy = true;
     try {
       if (G.recovery) { if (G.state !== 'recover') render('recover'); return; }
+      if (window._smLoggedOut) return;     // logged out on this page: the login screen stays exactly as it is until the next login reloads the app
       const c = gateRead(); let res = null;
       if (online()) {
         try { const r = await callMember(); if (r && !r.error && r.data) res = r.data; else if (r && r.error && /function|not find|schema/i.test(r.error.message || '')) res = { status: 'none', login_required: false }; } catch (e) {}
