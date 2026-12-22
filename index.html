@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.17</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.18</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -4384,14 +4384,7 @@ function viewerDelete() {
 
 // ── Fullscreen PDF Viewer ──────────────────────────────────────────────────────
 var _pdfBusy = {};
-function _pdfNote(on) {
-    let p = document.getElementById('smPdfPill');
-    if (!on) { if (p) p.remove(); return; }
-    if (p) return;
-    p = document.createElement('div'); p.id = 'smPdfPill'; p.textContent = 'Opening PDF...';
-    p.style.cssText = 'position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100000;background:#1c1c1e;color:#fff;border:1px solid #38383a;border-radius:999px;padding:11px 20px;font:600 14px -apple-system,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.5);pointer-events:none';
-    document.body.appendChild(p);
-}
+function _pdfNote(on) {}   // no on-screen message any more; _pdfBusy still blocks double taps
 function _pdfInApp(url) {
                 var overlay = _el('pdfViewerOverlay');
                 if (!overlay) {
@@ -4416,6 +4409,7 @@ function _pdfInApp(url) {
                 }));
 }
 function _pdfOpen(url) {
+    window._smPdfAt = Date.now();   // the page goes to the background while the phone's PDF viewer is open: do not restart the app for an update then
     if (matchMedia('(min-width:700px) and (hover:hover) and (pointer:fine)').matches) { _pdfInApp(url); return; }
     let w = null;
     try { w = window.open(url, '_blank'); } catch (e) {}
@@ -6774,10 +6768,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     }
     let _smLastCheck = 0;
     function _smCheckUpdate() { const n = Date.now(); if (n - _smLastCheck < 30000) return; _smLastCheck = n; navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {}); }
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (_swUpdateReady) _smReload(); } else _smCheckUpdate(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (_swUpdateReady && !(window._smPdfAt && Date.now() - window._smPdfAt < 600000)) _smReload(); } else _smCheckUpdate(); });
     setInterval(_smCheckUpdate, 10 * 60 * 1000);
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (_hadSW) { _swUpdateReady = true; if (document.hidden) _smReload(); else _smUpdatePill(); return; }
+        if (_hadSW) { _swUpdateReady = true; if (document.hidden && !(window._smPdfAt && Date.now() - window._smPdfAt < 600000)) _smReload(); else _smUpdatePill(); return; }
         if (_swReloading || sessionStorage.getItem('_swReloaded')) return;
         _swReloading = true;
         sessionStorage.setItem('_swReloaded', '1');
