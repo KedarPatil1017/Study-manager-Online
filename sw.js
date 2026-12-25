@@ -13,7 +13,7 @@
 //
 // Bump CACHE_VERSION whenever index.html (or anything in APP_SHELL) changes,
 // so returning visitors pick up the update instead of a stale cached copy.
-const CACHE_VERSION = 'online-141';
+const CACHE_VERSION = 'online-142';
 // Every GitHub Pages repository of one account shares this storage, so the name
 // carries this app's own address: copies in other repositories can't clear it.
 const SHELL_PREFIX = `sm-shell:${self.registration.scope}:`;
@@ -46,6 +46,23 @@ function freshAuth(ms, needValid) {
 }
 self.addEventListener('message', event => {
   const d = event.data || {};
+  if (d.type === 'sm-presign') {   // the page lists the PDFs it may be asked for: sign them now, in one call, so opening one does not wait for the signing round trips
+    event.waitUntil((async () => {
+      try {
+        const au = await readAuth(); if (!au || !au.anon) return;
+        const bearer = tokenOk(au) ? au.token : au.anon;
+        (d.urls || []).slice(0, 200).forEach(u => {
+          if (typeof u !== 'string' || !u.startsWith(FILE_PREFIX)) return;
+          const rest = decodeURIComponent(new URL(u).pathname.slice('/storage/v1/object/public/'.length));
+          const i = rest.indexOf('/'); if (i < 1) return;
+          const h = SIGNED.get(rest); if (h && h.exp > Date.now() + 5 * 60 * 1000) return;
+          signOne(rest.slice(0, i), rest.slice(i + 1), bearer, au.anon).catch(() => {});
+        });
+        await new Promise(r => setTimeout(r, 1500));
+      } catch (e) {}
+    })());
+    return;
+  }
   if (d.type !== 'sm-auth') return;
   event.waitUntil((async () => {
     AUTH_MEM = { token: d.token || null, exp: d.exp || 0, anon: d.anon || null };

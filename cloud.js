@@ -686,6 +686,31 @@
     } catch (e) {}
   }
   CloudDB.swSend = swSend;
+  // update 142: before a PDF is opened or shared, make sure the saved login is still valid, so the worker never waits for a renewed one
+  CloudDB.warm = async function () {
+    try {
+      if (!sb || !online()) return;
+      const st = storedSession(); const exp = (st && st.expires_at) || 0;
+      if (exp * 1000 > Date.now() + 90000) return;
+      const r = await tmo(sb.auth.getSession(), 8000);
+      if (r && r.data && r.data.session) swSend(r.data.session);
+    } catch (e) {}
+  };
+  // sign the PDF addresses ahead of time (one call), so tapping a PDF does not first wait for the signing round trips
+  let lastPresign = 0;
+  function presignPdfs() {
+    try {
+      if (!online() || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
+      if (Date.now() - lastPresign < 40 * 60 * 1000) return;
+      const urls = [];
+      content.forEach(r => { if (r && r.type === 'pdf' && /^https?:/.test(r.content || '')) urls.push(r.content); });
+      if (!urls.length) return;
+      lastPresign = Date.now();
+      navigator.serviceWorker.controller.postMessage({ type: 'sm-presign', urls: urls.slice(0, 200) });
+    } catch (e) {}
+  }
+  window.addEventListener('cloud-loaded', () => setTimeout(presignPdfs, 2500));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(presignPdfs, 1500); });
   // a picture that did not arrive (shaky phone connection) is asked for again a few times, quietly
   document.addEventListener('error', ev => {
     const im = ev.target;

@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.22</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.23</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -3415,11 +3415,7 @@ async function confirmShareImport() {
     try {
         const ids = [..._shareSelected].filter(_shareCan);
         if (!ids.length) { _shareBusy = false; _updateShareButton(); return; }
-        const items = [];
-        for (let i = 0; i < _shareFiles.length; i++) {
-            const f = _shareFiles[i];
-            items.push({ type: f.type, name: _el('shareName_' + i).value.trim() || f.name, content: await fileToBase64(f.file) });
-        }
+        const items = await Promise.all(_shareFiles.map(async (f, i) => ({ type: f.type, name: _el('shareName_' + i).value.trim() || f.name, content: await fileToBase64(f.file) })));
         const orders = new Map();
         for (const id of ids) orders.set(id, await getNextOrder(id));
         const pdfs = [];
@@ -4435,6 +4431,7 @@ function viewPDF(id) {
             if (!rec) { done(); return; }
             const _pc = rec.content;
             let url;
+            if (/^https?:/.test(_pc) && window.CloudDB && CloudDB.warm) await CloudDB.warm();
             if (/^https?:/.test(_pc)) {
                 try { const r = await fetch(_pc); if (!r.ok) throw new Error('http ' + r.status); const _b = await r.blob(); url = URL.createObjectURL(new Blob([_b], { type: 'application/pdf' })); }
                 catch (_err) { done(); showInfoDialog('Not available offline', 'This PDF is not saved on this device. Connect to the internet to open it, or save it first from Menu > Offline storage.'); return; }
@@ -4887,6 +4884,7 @@ async function directShare(id) {
                 if (item.content && /^(data:|https?:)/.test(item.content)) {
                     const ext  = _fileExt(item);
                     const name = (item.name || 'file') + ext;
+                    if (/^https?:/.test(item.content) && window.CloudDB && CloudDB.warm) await CloudDB.warm();
                     const res  = await fetch(item.content);
                     const blob = await res.blob();
                     const file = new File([blob], name, { type: blob.type });
@@ -6312,18 +6310,18 @@ async function contentSelectShare() {
     exitContentSelectMode();
     try {
         // Build all File objects first, then share in one call so all files go together
-        const files = [];
-        for (const id of ids) {
+        if (window.CloudDB && CloudDB.warm) await CloudDB.warm();
+        const files = (await Promise.all(ids.map(async id => {
             try {
                 const item = await new Promise(r => { const tx = db.transaction(['content'], 'readonly'); tx.objectStore('content').get(id).onsuccess = e => r(e.target.result); });
-                if (!item || !item.content) continue;
+                if (!item || !item.content) return null;
                 const ext  = _fileExt(item);
                 const name = (item.name || 'file') + ext;
                 const res  = await fetch(item.content);
                 const blob = await res.blob();
-                files.push(new File([blob], name, { type: blob.type }));
-            } catch(e) { /* skip this file */ }
-        }
+                return new File([blob], name, { type: blob.type });
+            } catch(e) { return null; /* skip this file */ }
+        }))).filter(Boolean);
         if (files.length === 0) return;
         if (navigator.canShare && navigator.canShare({ files }))
             await _smShareFiles(files);
@@ -7534,9 +7532,9 @@ html.not-main #contentSelectBar .content-select-action-btn.mc,html.no-delete #co
 /* ===== update 140: no white keyboard-focus line on the side menu / tab items (desktop, appears after typing a key) ===== */
 .drawer-menu-item:focus,.drawer-menu-item:focus-visible,.nav-item:focus,.nav-item:focus-visible{outline:none!important;box-shadow:none!important}
 
-/* ===== update 141: phone - the pencil stays visible (sharp, above the dimmed page) while the Edit library sheet is open ===== */
+/* ===== update 142: phone - the pencil stays visible while the Edit library sheet is open, dimmed like the + button under the Add Subject sheet (not highlighted) ===== */
 @media (max-width:1023px), (pointer:coarse){
-  body.hp-open #headerPencilBtn{visibility:visible!important;position:relative;z-index:10060}
+  body.hp-open #headerPencilBtn{visibility:visible!important}
 }
 </style>
 </body>
