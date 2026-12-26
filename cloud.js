@@ -709,6 +709,19 @@
       navigator.serviceWorker.controller.postMessage({ type: 'sm-presign', urls: urls.slice(0, 200) });
     } catch (e) {}
   }
+  // opening a subject: its PDFs are saved on this device in the background (not on a slow or data-saving connection)
+  CloudDB.warmSubject = function (sid) {
+    try {
+      if (!online() || !('serviceWorker' in navigator) || !navigator.serviceWorker.controller) return;
+      const c = navigator.connection;
+      if (c && (c.saveData || /^(slow-2g|2g|3g)$/.test(c.effectiveType || ''))) return;
+      const rows = [];
+      content.forEach(r => { if (r && r.type === 'pdf' && Number(r.subjectId) === Number(sid) && /^https?:/.test(r.content || '')) rows.push(r); });
+      rows.sort((x, y) => (x.order || 0) - (y.order || 0));
+      const urls = rows.map(r => r.content).slice(0, 40);
+      if (urls.length) navigator.serviceWorker.controller.postMessage({ type: 'sm-warm', urls });
+    } catch (e) {}
+  };
   window.addEventListener('cloud-loaded', () => setTimeout(presignPdfs, 2500));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(presignPdfs, 1500); });
   // a picture that did not arrive (shaky phone connection) is asked for again a few times, quietly

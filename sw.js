@@ -13,7 +13,7 @@
 //
 // Bump CACHE_VERSION whenever index.html (or anything in APP_SHELL) changes,
 // so returning visitors pick up the update instead of a stale cached copy.
-const CACHE_VERSION = 'online-142';
+const CACHE_VERSION = 'online-143';
 // Every GitHub Pages repository of one account shares this storage, so the name
 // carries this app's own address: copies in other repositories can't clear it.
 const SHELL_PREFIX = `sm-shell:${self.registration.scope}:`;
@@ -46,6 +46,10 @@ function freshAuth(ms, needValid) {
 }
 self.addEventListener('message', event => {
   const d = event.data || {};
+  if (d.type === 'sm-warm') {   // the page opened a subject: save its PDFs on this device quietly, so tapping one opens it at once
+    event.waitUntil(warmFiles((d.urls || []).filter(u => typeof u === 'string' && u.startsWith(FILE_PREFIX)).slice(0, 40)));
+    return;
+  }
   if (d.type === 'sm-presign') {   // the page lists the PDFs it may be asked for: sign them now, in one call, so opening one does not wait for the signing round trips
     event.waitUntil((async () => {
       try {
@@ -177,6 +181,33 @@ const CDN_ORIGINS = [
   'https://cdn.jsdelivr.net',
 ];
 
+const WARMING = new Map();            // url -> promise of a file that is being saved right now (a tap on it waits for the same download)
+let WARM_BYTES = 0;
+async function warmFiles(urls) {
+  try {
+    const cache = await caches.open(FILE_CACHE);
+    let i = 0;
+    const lane = async () => {
+      while (i < urls.length) {
+        const url = urls[i++];
+        if (WARM_BYTES > 200 * 1048576 || WARMING.has(url)) continue;
+        try { if (await cache.match(url)) continue; } catch (e) { continue; }
+        const job = (async () => {
+          const res = await fileFetch(url, { mode: 'cors' });
+          if (!res || !res.ok || res.status !== 200) return;
+          const len = +res.headers.get('content-length') || 0;
+          if (len > 30 * 1048576) { try { res.body && res.body.cancel(); } catch (e) {} return; }   // very big files are only saved when they are opened
+          WARM_BYTES += len;
+          await cache.put(url, res);
+        })();
+        WARMING.set(url, job);
+        try { await job; } catch (e) {} finally { WARMING.delete(url); }
+      }
+    };
+    await Promise.all([lane(), lane()]);
+  } catch (e) {}
+}
+
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const shellCache = await caches.open(SHELL_CACHE);
@@ -268,6 +299,8 @@ self.addEventListener('fetch', event => {
     if (req.headers.has('range')) { event.respondWith(fileFetch(url, { headers: { Range: req.headers.get('range') } })); return; } // partial requests (PDF page streaming) go to the network, with the login
     event.respondWith((async () => {
       const cache = await caches.open(FILE_CACHE);
+      const warming = WARMING.get(url);
+      if (warming) { try { await Promise.race([warming, new Promise(r => setTimeout(r, 25000))]); } catch (e) {} }   // already being saved: wait for that same download
       const hit = await cache.match(url);
       if (hit) return hit;
       const res = await fileFetch(url, { mode: 'cors' }); // a readable (non-opaque) copy, so it can be cached cheaply
