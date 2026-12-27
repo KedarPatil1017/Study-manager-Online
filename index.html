@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.24</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.26</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -2836,9 +2836,10 @@ function _navTransition(kind, change) {
     if (push) animations = [run(entering, off, rest, 240), run(leaving, rest, aside, 240)];
     else if (pop) animations = [run(leaving, rest, off, 210), run(entering, aside, rest, 210)];
     else {
-        const x = kind === 'tab-forward' ? 30 : -30;
-        leaving.style.visibility = 'hidden';
-        animations = [run(entering, { transform: `translate3d(${x}px,0,0)`, opacity: 0.35 }, rest, 140)];
+        const x = kind === 'tab-forward' ? 24 : -24;
+        // the old screen stays on top and fades away, so the new one appears underneath it instead of popping in over an empty page
+        animations = [entering.animate([{ transform: `translate3d(${x}px,0,0)`, opacity: 0 }, rest], { duration: 230, delay: 50, easing: 'cubic-bezier(0.22,0.85,0.25,1)', fill: 'both' }),
+                      leaving.animate([{ transform: 'translate3d(0,0,0)', opacity: 1 }, { transform: `translate3d(${-x * 0.4}px,0,0)`, opacity: 0 }], { duration: 120, easing: 'cubic-bezier(0.4,0,0.6,1)', fill: 'both' })];
     }
     // Hold the first picture until the browser has drawn the new screen, so the
     // expensive first frame is not taken out of the animation
@@ -3228,6 +3229,18 @@ async function _checkShareInbox() {
         if (!mime || mime === 'application/octet-stream') {
             mime = ext === 'pdf' ? 'application/pdf'
                  : /^(jpe?g|png|gif|webp|bmp|heic)$/.test(ext) ? 'image/' + (ext === 'jpg' ? 'jpeg' : ext) : mime;
+        }
+        if (/^(application\/(x-pdf|acrobat|vnd\.pdf)|text\/(x-)?pdf)$/.test(mime)) mime = 'application/pdf';
+        if (!(mime === 'application/pdf' || mime.indexOf('image/') === 0)) {
+            try {
+                const hb = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+                const hs = String.fromCharCode.apply(null, hb);
+                if (hs.indexOf('%PDF') === 0) mime = 'application/pdf';
+                else if (hb[0] === 0xFF && hb[1] === 0xD8) mime = 'image/jpeg';
+                else if (hs.indexOf('\x89PNG') === 0) mime = 'image/png';
+                else if (hs.indexOf('GIF8') === 0) mime = 'image/gif';
+                else if (hs.indexOf('RIFF') === 0 && hs.slice(8, 12) === 'WEBP') mime = 'image/webp';
+            } catch (e) {}
         }
         const type = mime === 'application/pdf' ? 'pdf' : mime.indexOf('image/') === 0 ? 'image' : null;
         if (!type) { skipped++; continue; }
