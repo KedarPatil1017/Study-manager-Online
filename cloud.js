@@ -571,6 +571,7 @@
     applyRole({ kind: 'visitor' });
     loggingOut = false;
     try { fireChange(); window.dispatchEvent(new CustomEvent('cloud-role', { detail: { role: { kind: 'visitor' } } })); } catch (e) {}
+    try { if (CloudDB.gateCheck) CloudDB.gateCheck(); } catch (e) {}   // show the login screen at once, not at the next 15 s check
     const msg = role && role.was === 'suspended' ? 'Your account has been suspended. Please contact the Main Admin.' : 'Your access was removed, so you were logged out on this device.';
     const show = () => { try { showInfoDialog(role && role.was === 'suspended' ? 'Account suspended' : 'Logged out', msg); } catch (e) {} };
     setTimeout(show, 300);
@@ -591,6 +592,7 @@
       if (before !== after) {
         fireChange();
         window.dispatchEvent(new CustomEvent('cloud-role', { detail: { role, prev: prevKind } }));
+        if (role.kind === 'revoked' || role.kind === 'suspended') { try { if (CloudDB.gateCheck) CloudDB.gateCheck(); } catch (e) {} }   // access was just taken away: no empty library while waiting for the next check
       }
     } catch (e) { /* offline or busy: keep what we have */ }
     finally { roleBusy = false; }
@@ -1876,7 +1878,7 @@
       gq('stYes').onclick = async () => {
         const y = gq('stYes'); y.disabled = true; y.textContent = 'Cancelling…';
         try { const r = await sb.rpc('cancel_my_request'); if (r && r.error) throw r.error; G.mem = { status: 'none' }; gateSave({ req: true, st: 'none' }); render('none'); }
-        catch (e) { render('waiting'); const mg = gq('stMsg'); if (mg) mg.textContent = 'Could not cancel the request. Please try again.'; }
+        catch (e) { render('waiting'); const mg = gq('stMsg'); if (mg) mg.textContent = online() ? 'Could not cancel the request' + (e && e.message ? ' (' + String(e.message).slice(0, 90) + ')' : '') + '. Please try again.' : 'You are offline. Connect to the internet to cancel the request.'; }
       };
     };
   }
