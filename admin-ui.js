@@ -1251,26 +1251,34 @@
     if (Notification.permission === 'denied') { st.textContent = 'Blocked'; return; }
     st.textContent = (await pushSub()) ? 'On' : 'Off';
   }
+  let pushBusy = false;
+  const within = (pr, ms, msg) => Promise.race([pr, new Promise((_, rj) => setTimeout(() => rj(new Error(msg)), ms))]);
   async function togglePush() {
+    if (pushBusy) return;
     if (!pushOk()) { info('Alerts not available', 'This browser cannot show alerts. On an iPhone, add Study Manager to the Home Screen first, then open it from there.'); return; }
-    const st = document.getElementById('pushState'), cur = await pushSub();
+    const st = document.getElementById('pushState'); pushBusy = true;
     try {
+      const cur = await pushSub();
       if (cur) {
-        try { await sb.rpc('push_unsubscribe', { p_endpoint: cur.endpoint }); } catch (e) {}
+        if (st) st.textContent = 'Turning off…';
+        try { await within(sb.rpc('push_unsubscribe', { p_endpoint: cur.endpoint }), 6000, 'slow'); } catch (e) {}
         await cur.unsubscribe(); D.ui.flashPill('Request alerts are off on this device', 2500);
       } else {
         if (navigator.onLine === false) { info('No internet', NO_NET); return; }
         const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-        if (perm !== 'granted') { info('Alerts are blocked', 'Allow notifications for Study Manager in your browser or phone settings, then try again.'); return pushSync(); }
-        const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(PUSH_KEY) });
-        try { await pushSave(sub); } catch (e) { try { await sub.unsubscribe(); } catch (e2) {} throw e; }
-        D.ui.flashPill('You will get an alert for every new access request', 3200);
+        if (perm !== 'granted') { info('Alerts are blocked', 'Allow notifications for Study Manager in your browser or phone settings, then try again.'); return; }
+        if (st) st.textContent = 'Turning on…';
+        const reg = await within(navigator.serviceWorker.ready, 8000, 'The app is still starting. Close it fully, open it again and retry.');
+        const sub = await within(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(PUSH_KEY) }), 20000, 'Your phone did not answer in time. Check the internet and try again.');
+        try { await within(pushSave(sub), 10000, 'The server did not answer in time.'); } catch (e) { try { await sub.unsubscribe(); } catch (e2) {} throw e; }
+        // send one test alert so a problem shows up now, with its reason, instead of on the day a request arrives
+        let res = null; try { const r = await within(sb.functions.invoke('send-push', { body: { test: true, endpoint: sub.endpoint } }), 15000, 'The alert server did not answer.'); res = r.data || null; if (r.error && !res) res = { ok: false, error: r.error.message }; } catch (e) { res = { ok: false, error: e.message }; }
+        if (res && res.ok) D.ui.flashPill('Alerts are on. A test alert was sent', 3500);
+        else info('Alerts are on, but the test failed', 'Reason: ' + ((res && res.error) || 'no answer from the alert server') + '\n\nCheck that the send-push function is deployed with Verify JWT turned OFF.');
       }
     } catch (e) {
       info('Could not change alerts', missing(e) ? 'The alert setup is not installed on the server yet. Run push-v1.sql in Supabase first.' : rpcErr(e));
-    }
-    pushSync();
+    } finally { pushBusy = false; pushSync(); }
   }
   // a different person (or nobody) is now logged in here: stop sending this device their alerts
   async function pushGuard() {
