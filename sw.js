@@ -13,7 +13,7 @@
 //
 // Bump CACHE_VERSION whenever index.html (or anything in APP_SHELL) changes,
 // so returning visitors pick up the update instead of a stale cached copy.
-const CACHE_VERSION = 'online-145';
+const CACHE_VERSION = 'online-146';
 // Every GitHub Pages repository of one account shares this storage, so the name
 // carries this app's own address: copies in other repositories can't clear it.
 const SHELL_PREFIX = `sm-shell:${self.registration.scope}:`;
@@ -44,6 +44,29 @@ function freshAuth(ms, needValid) {
     WAITERS.push(done);
   });
 }
+// V2.9.27: alert for new access requests (sent by the server even while the app is closed)
+self.addEventListener('push', event => {
+  let d = {}; try { d = event.data ? event.data.json() : {}; } catch (e) { try { d = { body: event.data.text() }; } catch (e2) {} }
+  event.waitUntil(self.registration.showNotification(d.title || 'Study Manager', {
+    body: d.body || 'New access request', tag: d.tag || 'sm-requests', renotify: true,
+    icon: new URL('./icon-192-v2.png', self.registration.scope).href, badge: new URL('./icon-192-v2.png', self.registration.scope).href,
+    data: { url: d.url || './?sm=requests' }
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || './?sm=requests', self.registration.scope).href;
+  event.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of list) {
+      if (c.url.indexOf(self.registration.scope) === 0) {
+        try { c.postMessage({ type: 'sm-open-requests' }); await c.focus(); return; } catch (e) {}
+      }
+    }
+    await self.clients.openWindow(target);
+  })());
+});
+
 self.addEventListener('message', event => {
   const d = event.data || {};
   if (d.type === 'sm-warm') {   // the page opened a subject: save its PDFs on this device quietly, so tapping one opens it at once

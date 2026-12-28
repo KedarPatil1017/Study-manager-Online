@@ -254,7 +254,7 @@
     const r = D.role, show = (id, on) => { const el = document.getElementById(id); if (el) el.style.display = on ? '' : 'none'; };
     const manage = D.isMain && !r.legacy;
     show('manageAdminsBtn', manage); show('notifBtn', manage); show('trashBtn', manage); if (manage) setTimeout(() => { try { ntRefresh(); } catch (e) {} }, 400);
-    applyAmBadge();
+    applyAmBadge(); try { pushSync(); } catch (e) {}
     show('adminRequestsBtn', D.isAdmin && !D.isMain && D.perms.request);
     try {
       const acc = document.querySelector('.dm-account'); let pb = document.getElementById('amPwDrawerBtn');
@@ -1234,6 +1234,59 @@
     else if (r.kind === 'revoked') info('Admin access removed', 'Your admin access has been removed. You can still read everything.');
     else if (r.kind === 'admin') D.ui.flashPill('Your permissions were updated', 3000);
   });
-  window.AdminUI = { openManage, openTrash: () => openManage('trash', true), openRequests, openNotifications, syncDrawer, passwordModal };
+
+  // ── V2.9.27: alerts for new access requests (per device) ─────────────────
+  const PUSH_KEY = 'BKXiMk6BzInyd563CsSPb7IE2juEqAaTReVbdkahEUQT9o-2bJ0C_-V9fhyiWb2jp4-02nTiSN0bYbYudKqOKt8';
+  const pushOk = () => !!(navigator.serviceWorker && window.PushManager && window.Notification);
+  const canPush = () => !!(D.email && D.role && !D.role.legacy && (D.isMain || (D.isAdmin && D.role.can_approve_users)));
+  const b64u = k => { const p = '='.repeat((4 - k.length % 4) % 4), r = atob((k + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+  const pushSub = async () => { try { const reg = await navigator.serviceWorker.getRegistration(); return reg ? await reg.pushManager.getSubscription() : null; } catch (e) { return null; } };
+  const pushLabel = () => { const u = navigator.userAgent || ''; return (/Android/i.test(u) ? 'Android' : /iPhone|iPad/i.test(u) ? 'iPhone/iPad' : /Windows/i.test(u) ? 'Windows' : /Mac/i.test(u) ? 'Mac' : 'Device') + ' ' + (/Edg\//.test(u) ? 'Edge' : /Chrome\//.test(u) ? 'Chrome' : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'browser'); };
+  const pushSave = async sub => { const j = sub.toJSON(), k = j.keys || {}; const { error } = await sb.rpc('push_subscribe', { p_endpoint: j.endpoint, p_p256dh: k.p256dh, p_auth: k.auth, p_label: pushLabel() }); if (error) throw error; };
+  async function pushSync() {
+    const row = document.getElementById('pushBtn'); if (!row) return;
+    const on = canPush(); row.style.display = on ? '' : 'none'; if (!on) return;
+    const st = document.getElementById('pushState'); if (!st) return;
+    if (!pushOk()) { st.textContent = 'Not available'; return; }
+    if (Notification.permission === 'denied') { st.textContent = 'Blocked'; return; }
+    st.textContent = (await pushSub()) ? 'On' : 'Off';
+  }
+  async function togglePush() {
+    if (!pushOk()) { info('Alerts not available', 'This browser cannot show alerts. On an iPhone, add Study Manager to the Home Screen first, then open it from there.'); return; }
+    const st = document.getElementById('pushState'), cur = await pushSub();
+    try {
+      if (cur) {
+        try { await sb.rpc('push_unsubscribe', { p_endpoint: cur.endpoint }); } catch (e) {}
+        await cur.unsubscribe(); D.ui.flashPill('Request alerts are off on this device', 2500);
+      } else {
+        if (navigator.onLine === false) { info('No internet', NO_NET); return; }
+        const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+        if (perm !== 'granted') { info('Alerts are blocked', 'Allow notifications for Study Manager in your browser or phone settings, then try again.'); return pushSync(); }
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(PUSH_KEY) });
+        try { await pushSave(sub); } catch (e) { try { await sub.unsubscribe(); } catch (e2) {} throw e; }
+        D.ui.flashPill('You will get an alert for every new access request', 3200);
+      }
+    } catch (e) {
+      info('Could not change alerts', missing(e) ? 'The alert setup is not installed on the server yet. Run push-v1.sql in Supabase first.' : rpcErr(e));
+    }
+    pushSync();
+  }
+  // a different person (or nobody) is now logged in here: stop sending this device their alerts
+  async function pushGuard() {
+    if (!pushOk()) return; const sub = await pushSub(); if (!sub) return;
+    if (!canPush()) { try { sb.rpc('push_unsubscribe', { p_endpoint: sub.endpoint }).then(() => {}, () => {}); } catch (e) {} try { await sub.unsubscribe(); } catch (e) {} }
+    else { try { await pushSave(sub); } catch (e) {} }
+  }
+  const openRequestsFromAlert = () => { if (canPush()) { try { closeDrawer(); } catch (e) {} openManage('requests'); } };
+  window.addEventListener('cloud-role', () => { setTimeout(() => { pushSync(); pushGuard(); }, 300); });
+  try { if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'sm-open-requests') openRequestsFromAlert(); }); } catch (e) {}
+  try {
+    if (/[?&]sm=requests\b/.test(location.search)) {
+      const go = () => { if (canPush()) { openRequestsFromAlert(); try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {} } else return false; return true; };
+      let tries = 0; const t = setInterval(() => { if (go() || ++tries > 40) clearInterval(t); }, 500);
+    }
+  } catch (e) {}
+  window.AdminUI = { togglePush, openManage, openTrash: () => openManage('trash', true), openRequests, openNotifications, syncDrawer, passwordModal };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', afterLogin); else afterLogin();
 })();
