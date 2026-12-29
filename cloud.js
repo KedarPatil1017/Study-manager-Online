@@ -13,6 +13,7 @@
  * to open the app instantly (then refreshed from the server in the background).
  * Files that were opened (or saved with "Offline storage") are kept by the service worker.
  */
+window._smCloudBuild = 151;
 (function () {
   'use strict';
 
@@ -2015,7 +2016,7 @@
   // start: if this device knows the switch is on, cover the app at once (no flash of the library), then confirm with the server
   (function () {
     const c = gateRead();
-    const go = () => { if (G.recovery) { render('recover'); } else if (c && c.req && !(c.admin || (c.st === 'approved' && Date.now() - (c.t || 0) < 7 * 864e5))) render('checking'); };
+    const go = () => { if (G.recovery) { render('recover'); } else if (c && c.req && !(c.admin || (c.st === 'approved' && Date.now() - (c.t || 0) < 7 * 864e5))) render('checking'); else if (!c && online()) render('checking'); };   // brand-new device: it does not know yet whether a login is needed, so show the neutral cover (never an empty library) until the server answers
     go();
     if (typeof sb.auth.onAuthStateChange === 'function') sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { G.recovery = true; gateCheck(); } });
     gateTimer = setInterval(() => { if (document.visibilityState === 'visible' && !(CloudDB.holdAuth)) gateCheck(); }, 15000);

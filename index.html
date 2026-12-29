@@ -933,7 +933,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.31</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.33</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -3646,6 +3646,7 @@ function toggleMatEditPanel(id, e) {
     if (e) e.stopPropagation();
     const panel = document.getElementById('matEditPanel_' + id);
     if (!panel) return;
+    if (panel.dataset.lazy) _fillMatPanel(panel, id);
     const isOpen = panel.style.display !== 'none';
     if (_openMatEditPanelId !== null && _openMatEditPanelId !== id) {
         const prev = document.getElementById('matEditPanel_' + _openMatEditPanelId);
@@ -4759,11 +4760,28 @@ async function loadMaterials() {
     // If empty, always reload on next visit so newly added content appears immediately.
     if (total > 0) _materialsRendered = true;
 }
+const _matLazy = new Map();
+function _matPanelInner(item, subjectTitle) {
+    return `            <div class="mp-head">${(window.CloudDB && CloudDB.sizeOf && CloudDB.sizeOf(item.id)) ? _ssSize(CloudDB.sizeOf(item.id)) + ' &middot; ' : ''}${item.type === 'pdf' ? 'PDF' : 'Image'} &middot; ${escHtml(subjectTitle)}</div>
+            <button class="edit-panel-btn" onclick="renameMaterial(${item.id});closeMatEditPanel(${item.id});"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg> Rename</button>
+            <label class="edit-panel-btn" style="cursor:pointer;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 00-14.5-4.5L3 9M3 4v5h5M4 13a8 8 0 0014.5 4.5L21 15M21 20v-5h-5"/></svg> Replace ${item.type === 'pdf' ? 'PDF' : 'Image'}
+                <input type="file" accept="${item.type === 'pdf' ? 'application/pdf' : 'image/*'}" style="display:none;" onchange="replaceMaterialFile(${item.id},this,'${item.type}');">
+            </label>
+            <button class="edit-panel-btn mp-move" onclick="closeMatEditPanel(${item.id});openMoveMaterialModal(${item.id});"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v3M3 7v10a2 2 0 002 2h8M17 15l4 4m0 0v-3.5M21 19h-3.5"/></svg> Move or copy<svg class="se-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+    `;
+}
+function _fillMatPanel(panel, id) {
+    const d = _matLazy.get(id);
+    if (!d) { panel.removeAttribute('data-lazy'); return; }
+    panel.innerHTML = _matPanelInner(d[0], d[1]);
+    panel.removeAttribute('data-lazy');
+}
 function createMaterialItem(item, subjectTitle) {
     if (item.type === 'text') return null;
     const div = document.createElement('div');
     div.className = 'material-item';
     div.dataset.id = item.id;
+    _matLazy.set(item.id, [item, subjectTitle]);
     div.dataset.name = (item.name || '').toLowerCase(); // used by search
     // If this item is already in the selection set, mark it immediately — no async wait
     if (_matSelectMode && _matSelectedIds.has(item.id)) div.classList.add('mat-item-checked');
@@ -4784,14 +4802,7 @@ function createMaterialItem(item, subjectTitle) {
             </div>
             <div class="mat-item-check"></div>
         </div>
-        <div class="mat-edit-panel" id="matEditPanel_${item.id}" style="display:none;background:#1e1e1e;border-radius:10px;margin:0 0 8px 50px;overflow:hidden;border:1px solid #2a2a2a;">
-            <div class="mp-head">${(window.CloudDB && CloudDB.sizeOf && CloudDB.sizeOf(item.id)) ? _ssSize(CloudDB.sizeOf(item.id)) + ' &middot; ' : ''}${item.type === 'pdf' ? 'PDF' : 'Image'} &middot; ${escHtml(subjectTitle)}</div>
-            <button class="edit-panel-btn" onclick="renameMaterial(${item.id});closeMatEditPanel(${item.id});"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg> Rename</button>
-            <label class="edit-panel-btn" style="cursor:pointer;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 00-14.5-4.5L3 9M3 4v5h5M4 13a8 8 0 0014.5 4.5L21 15M21 20v-5h-5"/></svg> Replace ${item.type === 'pdf' ? 'PDF' : 'Image'}
-                <input type="file" accept="${item.type === 'pdf' ? 'application/pdf' : 'image/*'}" style="display:none;" onchange="replaceMaterialFile(${item.id},this,'${item.type}');">
-            </label>
-            <button class="edit-panel-btn mp-move" onclick="closeMatEditPanel(${item.id});openMoveMaterialModal(${item.id});"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v3M3 7v10a2 2 0 002 2h8M17 15l4 4m0 0v-3.5M21 19h-3.5"/></svg> Move or copy<svg class="se-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
-        </div>`;
+        <div class="mat-edit-panel" id="matEditPanel_${item.id}" data-lazy="1" style="display:none;background:#1e1e1e;border-radius:10px;margin:0 0 8px 50px;overflow:hidden;border:1px solid #2a2a2a;">        </div>`;
     if (item.type === 'image') {
         const thumb = div.querySelector('.mat-img-thumb');
         if (thumb) {
@@ -7557,6 +7568,8 @@ html.not-main #contentSelectBar .content-select-action-btn.mc,html.no-delete #co
 .side-drawer #pushBtn .pg-sw[data-s="on"]{background:#fff}
 .side-drawer #pushBtn .pg-sw[data-s="on"]::after{transform:translateX(18px);background:#111}
 .side-drawer #pushBtn .pg-sw[data-s="busy"]{opacity:.55}
+/* update 151: nothing written inside the Request alerts switch can ever show */
+.side-drawer #pushBtn .pg-sw{font-size:0!important;color:transparent!important;line-height:0!important;overflow:hidden}
 </style>
 <script>
 (function () {
@@ -7567,6 +7580,23 @@ html.not-main #contentSelectBar .content-select-action-btn.mc,html.no-delete #co
       try { if (window.CloudDB && CloudDB.warmSubject) setTimeout(() => CloudDB.warmSubject(id), 900); } catch (e) {}
       return o.apply(this, arguments);
     };
+  } catch (e) {}
+})();
+</script>
+<script>
+(function () {
+  try {
+    var need = 151;
+    setTimeout(function () {
+      try {
+        if (window._smUiBuild === need && window._smCloudBuild === need) return;
+        if (sessionStorage.getItem('smMixFix')) return;
+        sessionStorage.setItem('smMixFix', '1');
+        if (navigator.onLine === false) return;
+        if (window._smPdfAt && Date.now() - window._smPdfAt < 600000) return;
+        location.reload();
+      } catch (e) {}
+    }, 3500);
   } catch (e) {}
 })();
 </script>
