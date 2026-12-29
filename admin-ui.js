@@ -1,6 +1,7 @@
 /* Study Manager Online - admin screens (Manage users, requests, password change)
    Works with admin-system.sql and the admin-manage server function. If those are not installed yet,
    the screens say so and everything else in the app keeps working as before. */
+window._smUiBuild = 151;
 (function () {
   'use strict';
   const D = window.CloudDB;
@@ -1243,31 +1244,36 @@
   const pushSub = async () => { try { const reg = await navigator.serviceWorker.getRegistration(); return reg ? await reg.pushManager.getSubscription() : null; } catch (e) { return null; } };
   const pushLabel = () => { const u = navigator.userAgent || ''; return (/Android/i.test(u) ? 'Android' : /iPhone|iPad/i.test(u) ? 'iPhone/iPad' : /Windows/i.test(u) ? 'Windows' : /Mac/i.test(u) ? 'Mac' : 'Device') + ' ' + (/Edg\//.test(u) ? 'Edge' : /Chrome\//.test(u) ? 'Chrome' : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'browser'); };
   const pushSave = async sub => { const j = sub.toJSON(), k = j.keys || {}; const { error } = await sb.rpc('push_subscribe', { p_endpoint: j.endpoint, p_p256dh: k.p256dh, p_auth: k.auth, p_label: pushLabel() }); if (error) throw error; };
+  // the row shows one short status line under its title; the panel (openPush) has the real button
+  let pushState = 'off';
+  const PUSH_TXT = { on: 'On for this device', off: 'Off', busy: 'Working…', blocked: 'Blocked in phone settings', na: 'Not available here' };
+  const pushSet = v => { pushState = v; const st = document.getElementById('pushState'); if (st) { st.dataset.s = v; st.textContent = PUSH_TXT[v] || ''; } try { if (pushPanelRefresh) pushPanelRefresh(); } catch (e) {} };
+  let pushPanelRefresh = null;
   async function pushSync() {
     const row = document.getElementById('pushBtn'); if (!row) return;
     const on = canPush(); row.style.display = on ? '' : 'none'; if (!on) return;
-    const st = document.getElementById('pushState'); if (!st) return;
-    if (!pushOk()) { st.textContent = 'Not available'; return; }
-    if (Notification.permission === 'denied') { st.textContent = 'Blocked'; return; }
-    st.textContent = (await pushSub()) ? 'On' : 'Off';
+    if (pushBusy) return;
+    if (!pushOk()) { pushSet('na'); return; }
+    if (Notification.permission === 'denied') { pushSet('blocked'); return; }
+    pushSet((await pushSub()) ? 'on' : 'off');
   }
   let pushBusy = false;
   const within = (pr, ms, msg) => Promise.race([pr, new Promise((_, rj) => setTimeout(() => rj(new Error(msg)), ms))]);
   async function togglePush() {
     if (pushBusy) return;
     if (!pushOk()) { info('Alerts not available', 'This browser cannot show alerts. On an iPhone, add Study Manager to the Home Screen first, then open it from there.'); return; }
-    const st = document.getElementById('pushState'); pushBusy = true;
+    pushBusy = true;
     try {
       const cur = await pushSub();
       if (cur) {
-        if (st) st.textContent = 'Turning off…';
+        pushSet('busy');
         try { await within(sb.rpc('push_unsubscribe', { p_endpoint: cur.endpoint }), 6000, 'slow'); } catch (e) {}
         await cur.unsubscribe(); D.ui.flashPill('Request alerts are off on this device', 2500);
       } else {
         if (navigator.onLine === false) { info('No internet', NO_NET); return; }
         const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
         if (perm !== 'granted') { info('Alerts are blocked', 'Allow notifications for Study Manager in your browser or phone settings, then try again.'); return; }
-        if (st) st.textContent = 'Turning on…';
+        pushSet('busy');
         const reg = await within(navigator.serviceWorker.ready, 8000, 'The app is still starting. Close it fully, open it again and retry.');
         const sub = await within(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(PUSH_KEY) }), 20000, 'Your phone did not answer in time. Check the internet and try again.');
         try { await within(pushSave(sub), 10000, 'The server did not answer in time.'); } catch (e) { try { await sub.unsubscribe(); } catch (e2) {} throw e; }
@@ -1279,6 +1285,30 @@
     } catch (e) {
       info('Could not change alerts', missing(e) ? 'The alert setup is not installed on the server yet. Run push-v1.sql in Supabase first.' : rpcErr(e));
     } finally { pushBusy = false; pushSync(); }
+  }
+  async function openPush() {
+    if (!canPush()) return;
+    await pushSync();
+    const nm = sheet('cloudPushPanel', 'Request alerts');
+    const list = $(nm, '.home-select-sheet-list'), foot = $(nm, '.home-select-sheet-footer'), label = $(nm, '.home-select-sheet-label');
+    label.textContent = 'On this device';
+    list.innerHTML = '<div class="am-empty" style="text-align:left;padding:4px 2px 12px">Get a notification on this device whenever someone asks for access.</div>' +
+      '<div class="pg-card"><span>Status on this device</span><b id="pgStatus"></b></div><div class="pg-note" id="pgNote"></div>';
+    foot.innerHTML = '<button class="home-select-sheet-export-btn" id="pgBtn"></button><div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="pgClose" style="flex:1">Close</button></div>';
+    const btn = $(foot, '#pgBtn'), stEl = $(list, '#pgStatus'), note = $(list, '#pgNote');
+    $(foot, '#pgClose').onclick = () => { pushPanelRefresh = null; closeSheet(nm); };
+    const draw = () => {
+      const v = pushState;
+      stEl.textContent = v === 'on' ? 'On' : v === 'busy' ? 'Working…' : v === 'blocked' ? 'Blocked' : v === 'na' ? 'Not available' : 'Off';
+      btn.disabled = v === 'busy' || v === 'na' || v === 'blocked';
+      btn.textContent = v === 'on' ? 'Turn off' : v === 'busy' ? 'Please wait…' : 'Turn on';
+      note.textContent = v === 'blocked' ? 'Notifications are blocked for this app. Allow them in your phone settings, then come back.' : v === 'na' ? 'This browser cannot show alerts. On an iPhone, add Study Manager to the Home Screen and open it from there.' : '';
+    };
+    pushPanelRefresh = draw; draw();
+    btn.onclick = async () => { if (btn.disabled) return; await togglePush(); draw(); };
+    const obs = new MutationObserver(() => { if (!nm.classList.contains('show')) { pushPanelRefresh = null; obs.disconnect(); } });
+    obs.observe(nm, { attributes: true, attributeFilter: ['class'] });
+    openSheet(nm);
   }
   // a different person (or nobody) is now logged in here: stop sending this device their alerts
   async function pushGuard() {
@@ -1295,6 +1325,6 @@
       let tries = 0; const t = setInterval(() => { if (go() || ++tries > 40) clearInterval(t); }, 500);
     }
   } catch (e) {}
-  window.AdminUI = { togglePush, openManage, openTrash: () => openManage('trash', true), openRequests, openNotifications, syncDrawer, passwordModal };
+  window.AdminUI = { togglePush, openPush, openManage, openTrash: () => openManage('trash', true), openRequests, openNotifications, syncDrawer, passwordModal };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', afterLogin); else afterLogin();
 })();
