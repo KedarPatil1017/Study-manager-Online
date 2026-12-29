@@ -96,6 +96,8 @@ window._smUiBuild = 151;
     .am-seg button.on{background:var(--accent,#e2e2e6);color:#000}
     .am-sw{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid #222;gap:12px}
     .am-sw span small{display:block;color:#777;font-size:.74rem;margin-top:2px}
+    .am-card-sw{margin:2px 14px 10px;padding:12px 16px;background:#252528;border:1px solid #3a3a3f;border-radius:16px;border-bottom:1px solid #3a3a3f}
+    .am-card-sw span{font-weight:600}.am-card-sw span small{font-weight:400}
     .am-toggle{width:46px;height:27px;border-radius:14px;background:#3a3a3a;position:relative;flex-shrink:0;cursor:pointer;border:none;transition:background .15s}
     .am-toggle::after{content:'';position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:transform .15s}
     .am-toggle.on{background:#2e9d4f}.am-toggle.on::after{transform:translateX(19px)}
@@ -561,6 +563,13 @@ window._smUiBuild = 151;
     label.textContent = 'What your admins did in the last 30 days';
     let bar = $(nm, '.nt-filters');
     if (!bar) { bar = document.createElement('div'); bar.className = 'nt-filters'; $(nm, '.home-select-sheet-header').after(bar); }
+    if (canPush() && !$(nm, '#pgAlertsCard')) {
+      const card = document.createElement('div'); card.className = 'am-sw am-card-sw'; card.id = 'pgAlertsCard';
+      card.innerHTML = '<span>Request alerts<small></small></span><button class="am-toggle" aria-label="Request alerts"></button>';
+      $(card, '.am-toggle').onclick = async () => { if (pushState === 'busy' || pushState === 'na' || pushState === 'blocked') return; await togglePush(); };
+      bar.before(card);
+    }
+    pushSync().then(pushCardDraw, pushCardDraw);
     const st = { f: 'all', data: null, groups: [], open: {} };
     foot.innerHTML = '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="ntClose" style="flex:1">Close</button></div>';
     $(foot, '#ntClose').onclick = () => closeSheet(nm);
@@ -724,9 +733,10 @@ window._smUiBuild = 151;
       tabs.addEventListener('click', e => { const b = e.target.closest('.am-tab'); if (b) { state.tab = b.dataset.t; render(); } });
     }
     const list = $(m, '.home-select-sheet-list'), foot = $(m, '.home-select-sheet-footer'), label = $(m, '.home-select-sheet-label');
-    async function render() {
+    async function render(soft) {
       m.querySelectorAll('.am-tab').forEach(b => b.classList.toggle('on', b.dataset.t === state.tab));
-      list.innerHTML = '<div class="am-empty">Loading...</div>'; foot.innerHTML = '';
+      const keepTop = soft ? list.scrollTop : 0;
+      if (!soft) { list.innerHTML = '<div class="am-empty">Loading...</div>'; foot.innerHTML = ''; }   // after an action the list stays on screen (no loading sign) and is quietly refreshed
       await loadTab(state.tab);
       const pend = state.tab === 'requests' ? state.reqs.filter(r => r.status === 'pending').length : (D.role.pending || 0);
       const mpend = state.tab === 'requests' ? (state.mreqs || []).filter(r => r.status === 'pending').length : (D.memberPending || 0);
@@ -738,6 +748,7 @@ window._smUiBuild = 151;
       label.textContent = ({ admins: 'Everyone who can manage the material', requests: 'Access requests and requests from other admins', members: 'People who can open the library', history: 'A private record of what happens', trash: 'Deleted and replaced items wait here for 30 days' })[state.tab];
       if (state.err) { list.innerHTML = '<div class="am-warn">' + esc(state.err) + '</div>'; foot.innerHTML = '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="amClose" style="flex:1">Close</button></div>'; $(foot, '#amClose').onclick = () => closeSheet(m); return; }
       ({ admins: renderAdmins, requests: renderRequests, members: renderMembers, history: renderHistory, trash: renderTrash })[state.tab]();
+      if (soft && keepTop) list.scrollTop = keepTop;
     }
     function footer(primary) {
       foot.innerHTML = (primary ? '<button class="home-select-sheet-export-btn" id="amPrimary">' + primary + '</button>' : '') + '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="amClose" style="flex:1">Close</button></div>';
@@ -770,10 +781,10 @@ window._smUiBuild = 151;
         const el = document.createElement('div'); el.className = 'am-hist';
         el.innerHTML = '<div class="am-rqtop"><div class="am-ava">' + ini(r.name) + '</div><div class="am-rqtxt"><b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(shw(r.login_id)) + '</span><small>Asked ' + fmt(r.requested_at) + '</small>' +
           (r.note ? '<div style="color:#bbb;margin-top:4px">“' + esc(r.note) + '”</div>' : '') + '</div></div><div class="am-row2"><button class="am-btn red" data-rej>Reject</button><button class="am-btn grn" data-ok>Approve</button></div>';
-        $(el, '[data-ok]').onclick = async () => { const { error } = await sb.rpc('decide_member', { p_id: r.id, p_action: 'approve', p_note: null }); if (error) info('Could not approve', rpcErr(error)); else D.ui.flashPill(r.name + ' approved', 2000); render(); };
+        $(el, '[data-ok]').onclick = async () => { const { error } = await sb.rpc('decide_member', { p_id: r.id, p_action: 'approve', p_note: null }); if (error) info('Could not approve', rpcErr(error)); else D.ui.flashPill(r.name + ' approved', 2000); render(true); };
         $(el, '[data-rej]').onclick = async () => {
           const note = await askText('Reject request', 'Add a short note for them (optional)', 'Reject'); if (note === null) return;
-          const { error } = await sb.rpc('decide_member', { p_id: r.id, p_action: 'reject', p_note: note || null }); if (error) info('Could not reject', rpcErr(error)); render();
+          const { error } = await sb.rpc('decide_member', { p_id: r.id, p_action: 'reject', p_note: note || null }); if (error) info('Could not reject', rpcErr(error)); render(true);
         };
         list.appendChild(el);
       });
@@ -788,7 +799,7 @@ window._smUiBuild = 151;
         $(el, '[data-rej]').onclick = async () => {
           const note = await askText('Reject request', 'Add a short note (optional)', 'Reject'); if (note === null) return;
           const { error } = await sb.rpc('reject_admin_request', { p_id: r.id, p_note: note || null });
-          if (error) info('Could not reject', rpcErr(error)); render();
+          if (error) info('Could not reject', rpcErr(error)); render(true);
         };
         list.appendChild(el);
       });
@@ -808,7 +819,7 @@ window._smUiBuild = 151;
       const all = state.members || [], pend = all.filter(x => x.status === 'pending'), people = all.filter(x => x.status === 'approved' || x.status === 'blocked'), past = all.filter(x => x.status === 'rejected').slice(0, 15);
       const view = 'all'; state.mview = view;
       const chips = [['req', 'Requests' + (pend.length ? ' (' + pend.length + ')' : '')], ['all', 'Members (' + people.length + ')']];
-      list.innerHTML = '<div class="am-sw" style="margin:0 14px 8px;padding:12px 0"><span>Require login<small>' + (state.loginReq ? 'On: only approved members and admins can open the library.' : 'Off: the library is open to everyone, as before.') + '</small></span><button class="am-toggle' + (state.loginReq ? ' on' : '') + '" id="amLoginSw" aria-label="Require login"></button></div><div class="am-hchips">' + chips.map(c => '<button type="button" data-mv="' + c[0] + '" class="' + (view === c[0] ? 'on' : '') + '">' + c[1] + '</button>').join('') + '</div>';
+      list.innerHTML = '<div class="am-sw am-card-sw"><span>Require login<small>' + (state.loginReq ? 'On: only approved members and admins can open the library.' : 'Off: the library is open to everyone, as before.') + '</small></span><button class="am-toggle' + (state.loginReq ? ' on' : '') + '" id="amLoginSw" aria-label="Require login"></button></div><div class="am-hchips">' + chips.map(c => '<button type="button" data-mv="' + c[0] + '" class="' + (view === c[0] ? 'on' : '') + '">' + c[1] + '</button>').join('') + '</div>';
       $(list, '#amLoginSw').onclick = () => {
         const on = !state.loginReq;
         confirmBox(on ? 'Switch login on?' : 'Switch login off?', on ? 'From now on everyone must log in and be approved to open the library. Admins are not affected. Run lock-materials-v1.sql first, so the files are private too.' : 'The library opens for everyone again, without login. Members keep their accounts.', on ? 'Switch on' : 'Switch off', async () => {
@@ -825,10 +836,10 @@ window._smUiBuild = 151;
           const el = document.createElement('div'); el.className = 'am-hist';
           el.innerHTML = '<div class="am-rqtop"><div class="am-ava">' + ini(r.name) + '</div><div class="am-rqtxt"><b>' + esc(r.name) + '</b> <span style="color:#999">' + esc(shw(r.login_id)) + '</span><small>Asked ' + fmt(r.requested_at) + '</small>' +
             (r.note ? '<div style="color:#bbb;margin-top:4px">“' + esc(r.note) + '”</div>' : '') + '</div></div><div class="am-row2"><button class="am-btn red" data-rej>Reject</button><button class="am-btn grn" data-ok>Approve</button></div>';
-          $(el, '[data-ok]').onclick = async () => { const { error } = await sb.rpc('decide_member', { p_id: r.id, p_action: 'approve', p_note: null }); if (error) info('Could not approve', rpcErr(error)); else D.ui.flashPill(r.name + ' approved', 2000); render(); };
+          $(el, '[data-ok]').onclick = async () => { const { error } = await sb.rpc('decide_member', { p_id: r.id, p_action: 'approve', p_note: null }); if (error) info('Could not approve', rpcErr(error)); else D.ui.flashPill(r.name + ' approved', 2000); render(true); };
           $(el, '[data-rej]').onclick = async () => {
             const note = await askText('Reject request', 'Add a short note for them (optional)', 'Reject'); if (note === null) return;
-            const { error } = await sb.rpc('decide_member', { p_id: r.id, p_action: 'reject', p_note: note || null }); if (error) info('Could not reject', rpcErr(error)); render();
+            const { error } = await sb.rpc('decide_member', { p_id: r.id, p_action: 'reject', p_note: note || null }); if (error) info('Could not reject', rpcErr(error)); render(true);
           };
           list.appendChild(el);
         });
@@ -863,7 +874,7 @@ window._smUiBuild = 151;
       [[1, '1 device'], [2, '2 devices (standard)'], [3, '3 devices'], [5, '5 devices'], [0, 'No limit']].forEach(([n, t]) => {
         const el = document.createElement('div'); el.className = 'home-select-sheet-item';
         el.innerHTML = '<div class="am-ava off" style="font-size:1rem"><i class="fas ' + (n === cur ? 'fa-check' : 'fa-mobile-alt') + '"></i></div><div class="home-select-sheet-item-info"><span class="home-select-sheet-item-name">' + t + '</span></div>';
-        el.onclick = async () => { closeSheet(am); const { error } = await sb.rpc('set_member_devices', { p_id: x.id, p_limit: n }); if (error) info('Could not do that', /function|schema|not find/i.test(error.message || '') ? 'Run members-v2.sql in Supabase first.' : rpcErr(error)); else D.ui.flashPill('Saved', 1800); render(); };
+        el.onclick = async () => { closeSheet(am); const { error } = await sb.rpc('set_member_devices', { p_id: x.id, p_limit: n }); if (error) info('Could not do that', /function|schema|not find/i.test(error.message || '') ? 'Run members-v2.sql in Supabase first.' : rpcErr(error)); else D.ui.flashPill('Saved', 1800); render(true); };
         l.appendChild(el);
       });
       f.innerHTML = '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="aaClose" style="flex:1">Close</button></div>'; $(f, '#aaClose').onclick = () => closeSheet(am);
@@ -873,7 +884,7 @@ window._smUiBuild = 151;
       const am = sheet('cloudAdminActions', x.name);
       $(am, '.home-select-sheet-label').textContent = shw(x.login_id) + ' · ' + (x.status === 'blocked' ? 'Blocked' : 'Approved');
       const l = $(am, '.home-select-sheet-list'), f = $(am, '.home-select-sheet-footer');
-      const dec = (action, title, msg, ok) => confirmBox(title, msg, ok, async () => { const { error } = await sb.rpc('decide_member', { p_id: x.id, p_action: action, p_note: null }); if (error) info('Could not do that', rpcErr(error)); else D.ui.flashPill('Done', 1800); render(); });
+      const dec = (action, title, msg, ok) => confirmBox(title, msg, ok, async () => { const { error } = await sb.rpc('decide_member', { p_id: x.id, p_action: action, p_note: null }); if (error) info('Could not do that', rpcErr(error)); else D.ui.flashPill('Done', 1800); render(true); });
       const items = [
         x.status === 'blocked'
           ? ['fa-play-circle', 'Unblock', 'Let them open the library again', () => dec('unblock', 'Unblock ' + x.name + '?', 'They can open the library again within a few seconds.', 'Unblock')]
@@ -881,7 +892,7 @@ window._smUiBuild = 151;
         ['fa-user-shield', 'Make admin', 'Let them help manage the library. They keep their login', () => { closeSheet(am); openForm(null, null, x); }],
         ['fa-mobile-alt', 'Devices', 'Signed in on up to ' + (x.device_limit === 0 ? 'any number of' : (x.device_limit || 2)) + ' devices at a time', () => deviceLimit(x)],
         ['fa-key', 'Reset password', 'Give them a new password', () => { const pw = genPassword(); confirmBox('Reset password', 'A new password is created for ' + x.name + '. Their old password stops working.', 'Reset', async () => { try { const r = await fn({ action: 'reset_member_password', id: x.id, password: pw }); showResult({ email: r.email, password: r.password, name: x.name, member: true }); } catch (e) { info('Could not do that', e.message); } }); }],
-        ['fa-trash', 'Remove', 'Delete their login for good. Their name stays in History', () => confirmBox('Remove ' + x.name + ' permanently?', 'This deletes their login and access and cannot be undone. They can send a new request later.', 'Remove', async () => { const { error } = await sb.rpc('remove_member', { p_id: x.id }); if (error) info('Could not do that', rpcErr(error)); else D.ui.flashPill('Removed', 1800); render(); })],
+        ['fa-trash', 'Remove', 'Delete their login for good. Their name stays in History', () => confirmBox('Remove ' + x.name + ' permanently?', 'This deletes their login and access and cannot be undone. They can send a new request later.', 'Remove', async () => { const { error } = await sb.rpc('remove_member', { p_id: x.id }); if (error) info('Could not do that', rpcErr(error)); else D.ui.flashPill('Removed', 1800); render(true); })],
       ];
       l.innerHTML = '';
       items.forEach(([ic, t, sb2, go]) => { const el = document.createElement('div'); el.className = 'home-select-sheet-item'; el.innerHTML = '<div class="am-ava off" style="font-size:1rem"><i class="fas ' + ic + '"></i></div><div class="home-select-sheet-item-info"><span class="home-select-sheet-item-name"' + (t === 'Remove' ? ' style="color:#ef5350"' : '') + '>' + t + '</span><span class="home-select-sheet-item-sub">' + sb2 + '</span></div><i class="fas fa-chevron-right am-more" style="color:#a1a1a6"></i>'; el.onclick = () => { closeSheet(am); setTimeout(go, 200); }; l.appendChild(el); });
@@ -967,11 +978,11 @@ window._smUiBuild = 151;
         const pvEl = $(el, '.am-pv[data-open]'); if (pvEl && selMode) { pvEl.removeAttribute('data-open'); pvEl.removeAttribute('title'); pvEl.style.cursor = 'default'; } else if (pvEl) pvEl.onclick = () => D.openFile(pvEl.dataset.open);
         $(el, '[data-res]').onclick = async () => {
           const { error } = await sb.rpc('trash_restore', { p_id: t.id }); if (error) { info('Could not restore', rpcErr(error)); return; }
-          try { await D.refresh(); } catch (e) {} window.dispatchEvent(new Event('cloud-data')); D.ui.flashPill('Restored', 2000); render();
+          state.trash = state.trash.filter(x => x.id !== t.id); renderTrash(); D.ui.flashPill('Restored', 2000); try { await D.refresh(); } catch (e) {} window.dispatchEvent(new Event('cloud-data')); render(true);
         };
         $(el, '[data-del]').onclick = () => confirmBox('Delete for good', 'This permanently deletes "' + (t.title || 'this item') + '"' + (t.kind === 'file' ? ' (the old file)' : ' and its files') + '. It cannot be undone.', 'Delete', async () => {
           const { data, error } = await sb.rpc('trash_purge', { p_id: t.id }); if (error) { info('Could not delete', rpcErr(error)); return; }
-          const paths = data || []; D.removePaths(paths.concat(paths.map(p => D.thumbPathOf ? D.thumbPathOf(p) : null).filter(Boolean))); render();
+          state.trash = state.trash.filter(x => x.id !== t.id); renderTrash(); const paths = data || []; D.removePaths(paths.concat(paths.map(p => D.thumbPathOf ? D.thumbPathOf(p) : null).filter(Boolean))); render(true);
         });
         if (selMode) {
           const ck = document.createElement('div'); ck.className = 'am-ck'; ck.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; el.insertBefore(ck, el.firstChild);
@@ -991,14 +1002,14 @@ window._smUiBuild = 151;
         for (const id of ids) { const { error } = await sb.rpc('trash_restore', { p_id: id }); if (error) bad++; }
         try { await D.refresh(); } catch (e) {} window.dispatchEvent(new Event('cloud-data'));
         if (bad) info('Some items could not be restored', bad + ' of ' + ids.length + ' failed. Try again.'); else D.ui.flashPill('Restored ' + ids.length, 2000);
-        state.tsel.clear(); state.tselMode = false; render();
+        state.tsel.clear(); state.tselMode = false; render(true);
       };
       $(foot, '#amTDel').onclick = () => confirmBox('Delete for good', 'This permanently deletes ' + n + (n === 1 ? ' item' : ' items') + ' and their files. It cannot be undone.', 'Delete', async () => {
         const ids = [...state.tsel]; let bad = 0, all = [];
         for (const id of ids) { const { data, error } = await sb.rpc('trash_purge', { p_id: id }); if (error) bad++; else all = all.concat(data || []); }
         D.removePaths(all.concat(all.map(p => D.thumbPathOf ? D.thumbPathOf(p) : null).filter(Boolean)));
         if (bad) info('Some items could not be deleted', bad + ' of ' + ids.length + ' failed. Try again.');
-        state.tsel.clear(); state.tselMode = false; render();
+        state.tsel.clear(); state.tselMode = false; render(true);
       });
     }
     function adminActions(a) {
@@ -1022,8 +1033,8 @@ window._smUiBuild = 151;
       f.innerHTML = '<div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="aaClose" style="flex:1">Close</button></div>'; $(f, '#aaClose').onclick = () => closeSheet(am);
       openSheet(am);
     }
-    const act = (action, a, title, msg, ok, bad) => confirmBox(title, msg, ok, async () => { try { await fn({ action, id: a.id }); D.ui.flashPill('Done', 1800); } catch (e) { info('Could not do that', e.message); } render(); });
-    const rpcAct = (name, a, title, msg, ok) => confirmBox(title, msg, ok, async () => { const { error } = await sb.rpc(name, { p_id: a.id }); if (error) info('Could not do that', rpcErr(error)); else D.ui.flashPill('Done', 1800); render(); });
+    const act = (action, a, title, msg, ok, bad) => confirmBox(title, msg, ok, async () => { try { await fn({ action, id: a.id }); D.ui.flashPill('Done', 1800); } catch (e) { info('Could not do that', e.message); } render(true); });
+    const rpcAct = (name, a, title, msg, ok) => confirmBox(title, msg, ok, async () => { const { error } = await sb.rpc(name, { p_id: a.id }); if (error) info('Could not do that', rpcErr(error)); else D.ui.flashPill('Done', 1800); render(true); });
     async function newInvite(a) {
       try { const r = await fn({ action: 'new_invite', id: a.id }); showResult({ email: r.email, name: r.name || a.name, link: redirectUrl() + '?invite=' + encodeURIComponent(r.code) }); }
       catch (e) { info('Could not do that', netWords(e.message)); }
@@ -1246,12 +1257,18 @@ window._smUiBuild = 151;
   const pushSave = async sub => { const j = sub.toJSON(), k = j.keys || {}; const { error } = await sb.rpc('push_subscribe', { p_endpoint: j.endpoint, p_p256dh: k.p256dh, p_auth: k.auth, p_label: pushLabel() }); if (error) throw error; };
   // the row shows one short status line under its title; the panel (openPush) has the real button
   let pushState = 'off';
-  const PUSH_TXT = { on: 'On for this device', off: 'Off', busy: 'Working…', blocked: 'Blocked in phone settings', na: 'Not available here' };
-  const pushSet = v => { pushState = v; const st = document.getElementById('pushState'); if (st) { st.dataset.s = v; st.textContent = PUSH_TXT[v] || ''; } try { if (pushPanelRefresh) pushPanelRefresh(); } catch (e) {} };
-  let pushPanelRefresh = null;
+  const pushSet = v => { pushState = v; pushCardDraw(); };
+  function pushCardDraw() {
+    const c = document.getElementById('pgAlertsCard'); if (!c) return;
+    const sw = c.querySelector('.am-toggle'), sm = c.querySelector('small');
+    sw.classList.toggle('on', pushState === 'on'); sw.style.opacity = pushState === 'busy' ? '.5' : '';
+    sm.textContent = pushState === 'on' ? 'On: this device gets a notification for every new access request.'
+      : pushState === 'blocked' ? 'Blocked: allow notifications for this app in your phone settings.'
+      : pushState === 'na' ? 'Not available in this browser. On an iPhone, add Study Manager to the Home Screen first.'
+      : pushState === 'busy' ? 'Please wait…' : 'Off: this device does not get request alerts.';
+  }
   async function pushSync() {
-    const row = document.getElementById('pushBtn'); if (!row) return;
-    const on = canPush(); row.style.display = on ? '' : 'none'; if (!on) return;
+    if (!canPush()) return;
     if (pushBusy) return;
     if (!pushOk()) { pushSet('na'); return; }
     if (Notification.permission === 'denied') { pushSet('blocked'); return; }
@@ -1286,30 +1303,6 @@ window._smUiBuild = 151;
       info('Could not change alerts', missing(e) ? 'The alert setup is not installed on the server yet. Run push-v1.sql in Supabase first.' : rpcErr(e));
     } finally { pushBusy = false; pushSync(); }
   }
-  async function openPush() {
-    if (!canPush()) return;
-    await pushSync();
-    const nm = sheet('cloudPushPanel', 'Request alerts');
-    const list = $(nm, '.home-select-sheet-list'), foot = $(nm, '.home-select-sheet-footer'), label = $(nm, '.home-select-sheet-label');
-    label.textContent = 'On this device';
-    list.innerHTML = '<div class="am-empty" style="text-align:left;padding:4px 2px 12px">Get a notification on this device whenever someone asks for access.</div>' +
-      '<div class="pg-card"><span>Status on this device</span><b id="pgStatus"></b></div><div class="pg-note" id="pgNote"></div>';
-    foot.innerHTML = '<button class="home-select-sheet-export-btn" id="pgBtn"></button><div class="home-select-sheet-row2"><button class="home-select-sheet-cancel-btn" id="pgClose" style="flex:1">Close</button></div>';
-    const btn = $(foot, '#pgBtn'), stEl = $(list, '#pgStatus'), note = $(list, '#pgNote');
-    $(foot, '#pgClose').onclick = () => { pushPanelRefresh = null; closeSheet(nm); };
-    const draw = () => {
-      const v = pushState;
-      stEl.textContent = v === 'on' ? 'On' : v === 'busy' ? 'Working…' : v === 'blocked' ? 'Blocked' : v === 'na' ? 'Not available' : 'Off';
-      btn.disabled = v === 'busy' || v === 'na' || v === 'blocked';
-      btn.textContent = v === 'on' ? 'Turn off' : v === 'busy' ? 'Please wait…' : 'Turn on';
-      note.textContent = v === 'blocked' ? 'Notifications are blocked for this app. Allow them in your phone settings, then come back.' : v === 'na' ? 'This browser cannot show alerts. On an iPhone, add Study Manager to the Home Screen and open it from there.' : '';
-    };
-    pushPanelRefresh = draw; draw();
-    btn.onclick = async () => { if (btn.disabled) return; await togglePush(); draw(); };
-    const obs = new MutationObserver(() => { if (!nm.classList.contains('show')) { pushPanelRefresh = null; obs.disconnect(); } });
-    obs.observe(nm, { attributes: true, attributeFilter: ['class'] });
-    openSheet(nm);
-  }
   // a different person (or nobody) is now logged in here: stop sending this device their alerts
   async function pushGuard() {
     if (!pushOk()) return; const sub = await pushSub(); if (!sub) return;
@@ -1325,6 +1318,6 @@ window._smUiBuild = 151;
       let tries = 0; const t = setInterval(() => { if (go() || ++tries > 40) clearInterval(t); }, 500);
     }
   } catch (e) {}
-  window.AdminUI = { togglePush, openPush, openManage, openTrash: () => openManage('trash', true), openRequests, openNotifications, syncDrawer, passwordModal };
+  window.AdminUI = { togglePush, openManage, openTrash: () => openManage('trash', true), openRequests, openNotifications, syncDrawer, passwordModal };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', afterLogin); else afterLogin();
 })();
