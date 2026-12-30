@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.38</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.39</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -3608,7 +3608,8 @@ window._smPanelIn = function (panel) {
             const ov = getComputedStyle(a).overflowY;
             if ((ov === 'auto' || ov === 'scroll') && a.scrollHeight > a.clientHeight) { sc = a; break; }
         }
-        if (panel.animate) panel.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.22,.8,.24,1)' });
+        // the menu grows out of its row while the page scrolls by the same share, so a menu at the very end of the list is seen opening too
+        if (panel.animate) panel.animate([{ opacity: 0, clipPath: 'inset(-30px -30px 100% -30px)' }, { opacity: 1, clipPath: 'inset(-30px -30px -6px -30px)' }], { duration: 260, easing: 'cubic-bezier(.215,.61,.355,1)' });
         if (!delta) return;
         const from = sc ? sc.scrollTop : window.scrollY, D = 260;
         let t0 = 0, stop = false;
