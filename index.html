@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.36</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.38</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -2509,7 +2509,12 @@ function _setupSmoothDrag(handle, item, container, selector, onSave, canStart) {
                 el.style.transform = k2 === k ? 'none' : `translate3d(${slots[k2].x - slots[k].x}px,${slots[k2].y - slots[k].y}px,0)`;
             });
         }
-        function loop() { update(); frame = requestAnimationFrame(loop); }
+        let ended = false;
+        function loop() {
+            if (!handle.isConnected || !item.isConnected) { end({ pointerId: e.pointerId, type: 'pointercancel' }); return; }
+            update(); frame = requestAnimationFrame(loop);
+        }
+        const _hid = () => { if (document.hidden) end({ pointerId: e.pointerId, type: 'pointercancel' }); };
         function move(ev) {
             if (ev.pointerId !== e.pointerId) return;
             x = ev.clientX; y = ev.clientY;
@@ -2517,10 +2522,13 @@ function _setupSmoothDrag(handle, item, container, selector, onSave, canStart) {
         }
         function end(ev) {
             if (ev.pointerId !== e.pointerId) return;
+            if (ended) return; ended = true;
             const drop = ev.type === 'pointerup';
             cancelAnimationFrame(frame);
-            if (drop) { x = ev.clientX; y = ev.clientY; update(); }
+            if (drop) { x = ev.clientX; y = ev.clientY; try { update(); } catch (err) {} }
             ['pointermove', 'pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => handle.removeEventListener(t, t === 'pointermove' ? move : end));
+            window.removeEventListener('pointerup', end, true); window.removeEventListener('pointercancel', end, true);
+            document.removeEventListener('visibilitychange', _hid); window.removeEventListener('blur', _hid);
             const scroll = window.scrollY;
             items.forEach(el => { el.style.transition = 'none'; el.style.transform = ''; });
             item.classList.remove('drag-lift');
@@ -2537,6 +2545,8 @@ function _setupSmoothDrag(handle, item, container, selector, onSave, canStart) {
         handle.addEventListener('pointerup', end);
         handle.addEventListener('pointercancel', end);
         handle.addEventListener('lostpointercapture', end);
+        window.addEventListener('pointerup', end, true); window.addEventListener('pointercancel', end, true);
+        document.addEventListener('visibilitychange', _hid);
         loop();
     });
 }
@@ -3540,7 +3550,7 @@ function toggleEditPanel(id) {
         if (btn) { btn.classList.add('panel-open'); requestAnimationFrame(() => btn.blur()); }
 
         // ── Scroll popup into view (above bottom nav) ──────────────────────────
-        requestAnimationFrame(function() {
+        if (window._smPanelIn) window._smPanelIn(panel); else requestAnimationFrame(function() {
             const popupRect = panel.getBoundingClientRect();
             const viewportHeight = window.innerHeight;
             const safeBottom = 70; // approx bottom nav height
@@ -3585,6 +3595,36 @@ function toggleEditPanel(id) {
         // ────────────────────────────────────────────────────────────────────────
     }
 }
+// the menu used to pop in at once while the page glided up afterwards; now both move together
+window._smPanelIn = function (panel) {
+    try {
+        const vh = window.innerHeight, safeBottom = 70;
+        const r = panel.getBoundingClientRect();
+        let delta = 0;
+        if (r.bottom > vh - safeBottom) delta = r.bottom - (vh - safeBottom) + 16;
+        else if (r.top < 0) delta = r.top - 16;
+        let sc = null;
+        for (let a = panel.parentElement; a && a !== document.body; a = a.parentElement) {
+            const ov = getComputedStyle(a).overflowY;
+            if ((ov === 'auto' || ov === 'scroll') && a.scrollHeight > a.clientHeight) { sc = a; break; }
+        }
+        if (panel.animate) panel.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.22,.8,.24,1)' });
+        if (!delta) return;
+        const from = sc ? sc.scrollTop : window.scrollY, D = 260;
+        let t0 = 0, stop = false;
+        const end = () => { stop = true; };
+        window.addEventListener('touchstart', end, { once: true, passive: true });
+        window.addEventListener('wheel', end, { once: true, passive: true });
+        const step = ts => {
+            if (stop) return;
+            if (!t0) t0 = ts;
+            const p = Math.min(1, (ts - t0) / D), e = 1 - Math.pow(1 - p, 3);
+            if (sc) sc.scrollTop = from + delta * e; else window.scrollTo(0, from + delta * e);
+            if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+    } catch (e) {}
+};
 function closeEditPanel(id) {
     const panel = _el(`editPanel_${id}`);
     if (panel) panel.classList.remove('open');
@@ -3663,7 +3703,7 @@ function toggleMatEditPanel(id, e) {
         _openMatEditPanelId = id;
         const btn = document.getElementById('matEditBtn_' + id);
         if (btn) btn.classList.add('panel-open');
-        requestAnimationFrame(function() {
+        if (window._smPanelIn) window._smPanelIn(panel); else requestAnimationFrame(function() {
             const panelRect = panel.getBoundingClientRect();
             const safeBottom = 70;
             if (panelRect.bottom > window.innerHeight - safeBottom) {
@@ -4592,14 +4632,17 @@ function _applyMaterialsFilter() {
     mc.querySelectorAll('.material-section[data-mat-subject-id]').forEach(section => {
         const sid = parseInt(section.getAttribute('data-mat-subject-id'));
         const chosen = activeFilterId === null || sid === activeFilterId;
-        let matches = 0;
+        let matches = 0, lastShown = null;
         section.querySelectorAll('.material-item').forEach(item => {
             const match = !currentSearchQuery || item.dataset.name.indexOf(currentSearchQuery) !== -1;
             item.style.display = match ? '' : 'none';
-            if (match) matches++;
+            item.classList.remove('mat-last');
+            if (match) { matches++; lastShown = item; }
         });
+        if (lastShown) lastShown.classList.add('mat-last');
         const show = chosen && matches > 0;
         section.style.display = show ? '' : 'none';
+        section.classList.toggle('mat-first-sec', show && visibleCount === 0);
         if (show) visibleCount++;
     });
 
@@ -5503,9 +5546,11 @@ function _homeNavHandlerNow() {
     _resetHomeSearch();
     _resetMaterialsSearch();
     const detailView = _el('subjectDetailView');
+    const _wasDetail = !!(detailView && detailView.classList.contains('show'));
     if (detailView) detailView.classList.remove('show');
     currentSubjectId = null;
     showView('home');
+    if (_wasDetail) window.scrollTo(0, _homeScrollY);   // same place the Back button returns to
     _afterNav(() => (window.requestIdleCallback || setTimeout)(loadSubjects, { timeout: 300 }));
 }
 
@@ -7560,6 +7605,11 @@ html.not-main #contentSelectBar .content-select-action-btn.mc,html.no-delete #co
 @media (max-width:1023px), (pointer:coarse){
   body.hp-open #headerPencilBtn{visibility:visible!important}
 }
+/* update 156b: even spacing between material groups and their rows */
+.material-section{margin-bottom:0}
+.material-section-header{padding:20px 0 0}
+.material-section.mat-first-sec .material-section-header,.material-section:first-child .material-section-header{padding-top:4px}
+.material-item.mat-last{border-bottom:none}
 </style>
 <script>
 (function () {
