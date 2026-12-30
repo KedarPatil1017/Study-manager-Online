@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.39</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.41</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1880,6 +1880,7 @@ CloudDB.onChange = () => {
         _invalidateMaterials(); _invalidateSavedOrderCache();
         loadHomeTitle(); loadMaterialsTitle();
         loadSubjects();
+        _warmSoon(4000);
         if (currentView === 'materials') loadMaterials();
         else if (currentSubjectId && document.querySelector('.subject-detail.show')) loadContent();
     } catch (e) { console.error(e); }
@@ -2419,6 +2420,67 @@ function _loadStoredCovers() {
         _storedSubjects = list;
     } catch (e) { console.warn('Stored covers skipped', e); }
 }
+
+// Background icon loading: whenever the library is known and the phone is idle, the small pictures of every file are fetched
+// (few KB each, 3 at a time, paused while the page is hidden/offline/data-saver) so rows already have their icon when they scroll into view.
+const _warmSkip = new Set();
+let _warmBusy = false, _warmTimer = 0;
+function _warmSoon(ms) { clearTimeout(_warmTimer); _warmTimer = setTimeout(_warmThumbs, ms || 2500); }
+function _warmIdle() { return new Promise(r => (window.requestIdleCallback || setTimeout)(r, { timeout: 500 })); }
+async function _warmOne(it) {
+    const src = it.content;
+    if (it.type === 'pdf') {
+        const tu = CloudDB.pdfThumbUrl && CloudDB.pdfThumbUrl(src);
+        if (!tu) { _warmSkip.add('p' + it.id); return; }
+        const r = await fetch(tu);
+        if (!r.ok) { _warmSkip.add('p' + it.id); return; }          // no small picture online yet: the row makes it when it is seen
+        const b = await r.blob();
+        if (!b.size) { _warmSkip.add('p' + it.id); return; }
+        const du = await new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = () => res(null); f.readAsDataURL(b); });
+        if (!du || _pdfThumbCache.has(it.id)) return;
+        _idbSaveThumb(it.id, du); _pdfThumbCache.set(it.id, du);
+        document.querySelectorAll(`.pdf-thumb-wrap-${it.id}, .mat-pdf-thumb[data-thumb-id="${it.id}"]`).forEach(c => { if (c.isConnected && !c.querySelector('img')) _showThumbInstant(c, du); });
+    } else if (it.type === 'image') {
+        const t = CloudDB.thumbUrl && CloudDB.thumbUrl(src);
+        if (!t) { _warmSkip.add('i' + it.id); return; }
+        try {
+            const r = await fetch(t);
+            if (!r.ok) { _warmSkip.add('i' + it.id); return; }
+            const b = await r.blob();
+            if (b.size) _thumbCopies.set('file' + it.id, { sig: _imgSig(src), out: URL.createObjectURL(b), blob: b });
+        } catch (e) { const im = new Image(); im.decoding = 'async'; im.src = t; _warmSkip.add('i' + it.id); }   // at least warm the browser cache
+    }
+}
+async function _warmThumbs() {
+    if (_warmBusy || typeof db === 'undefined' || !db || document.hidden || navigator.onLine === false || !window.CloudDB || !CloudDB.thumbUrl) return;
+    try { if (navigator.connection && navigator.connection.saveData) return; } catch (e) {}
+    _warmBusy = true;
+    try {
+        const items = await new Promise(res => { try { db.transaction('content', 'readonly').objectStore('content').getAll().onsuccess = e => res(e.target.result || []); } catch (e) { res([]); } });
+        const todo = [];
+        for (const it of items) {
+            if (!it || typeof it.content !== 'string' || !/^https?:/i.test(it.content)) continue;
+            if (it.type === 'pdf') { if (!_pdfThumbCache.has(it.id) && !_warmSkip.has('p' + it.id)) todo.push(it); }
+            else if (it.type === 'image') { const h = _thumbCopies.get('file' + it.id); if (!(h && h.sig === _imgSig(it.content)) && !_warmSkip.has('i' + it.id)) todo.push(it); }
+        }
+        todo.splice(800);
+        let i = 0;
+        const worker = async () => {
+            while (i < todo.length) {
+                if (document.hidden || navigator.onLine === false) return;
+                const it = todo[i++];
+                try { await _warmOne(it); } catch (e) {}
+                await _warmIdle();
+            }
+        };
+        await Promise.all([worker(), worker(), worker()]);
+    } catch (e) {}
+    finally { _warmBusy = false; }
+}
+window.addEventListener('cloud-loaded', () => _warmSoon(1500));
+window.addEventListener('online', () => _warmSoon(1500));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) _warmSoon(3000); });
+setTimeout(() => _warmSoon(1), 5000);
 
 // Read every saved PDF thumbnail in one go at startup
 function _preloadThumbs() {
@@ -3004,6 +3066,15 @@ function loadContent() {
         }
         list.dataset.sig = sig;
         if (!same) {
+            const keep = !_navAnim && list.dataset.subject === String(sid) ? list.querySelectorAll('.content-item-wrapper').length : 0;
+            if (keep > FIRST_ROWS) {
+                // same subject already on screen: draw as many rows as there were at once, so the page keeps its place
+                const y = window.scrollY, n = Math.min(items.length, keep);
+                displayContent(items, 0, n);
+                window.scrollTo(0, y);
+                if (n < items.length) { list.dataset.sig = ''; _drawRest(items, n, sid, list, list.dataset.drawing, sig); }
+                return;
+            }
             if (items.length > FIRST_ROWS * 3) {
                 displayContent(items, 0, FIRST_ROWS);
                 list.dataset.sig = '';
@@ -3539,7 +3610,10 @@ function toggleEditPanel(id) {
     if (!panel) return;
     _fillPanel(panel, id);
     const isOpen = panel.classList.contains('open');
-    document.querySelectorAll('.edit-action-panel.open').forEach(p => p.classList.remove('open'));
+    document.querySelectorAll('.edit-action-panel.open').forEach(p => {
+        if (isOpen && p === panel && window._smPanelOut) window._smPanelOut(p, () => p.classList.remove('open'));
+        else p.classList.remove('open');
+    });
     document.querySelectorAll('.edit-panel-rename-row.show').forEach(r => r.classList.remove('show'));
     _resetAllActionBtns();
     _openPanelId = null;
@@ -3596,8 +3670,32 @@ function toggleEditPanel(id) {
     }
 }
 // the menu used to pop in at once while the page glided up afterwards; now both move together
+window._smPanelClean = function (panel) {
+    if (panel._outT) { clearTimeout(panel._outT); panel._outT = 0; }
+    if (panel.dataset.out) {
+        delete panel.dataset.out;
+        ['height', 'clip-path', 'box-sizing', 'transition', 'margin-top', 'margin-bottom', 'padding-bottom', 'border-top-width', 'border-bottom-width', 'opacity'].forEach(k => panel.style.removeProperty(k));
+    }
+};
+window._smPanelOut = function (panel, fin) {
+    try {
+        if (!panel || panel.dataset.out) { if (panel) window._smPanelClean(panel); fin(); return; }
+        const H = panel.offsetHeight;
+        if (!H) { fin(); return; }
+        panel.dataset.out = '1';
+        const s = panel.style, imp = (k, v) => s.setProperty(k, v, 'important');
+        imp('box-sizing', 'border-box'); imp('height', H + 'px'); imp('clip-path', 'inset(-30px -30px 0px -30px)');
+        void panel.offsetHeight;
+        const T = ' 210ms cubic-bezier(.4,0,.2,1)';
+        imp('transition', ['height', 'margin-top', 'margin-bottom', 'padding-bottom', 'border-top-width', 'border-bottom-width', 'opacity'].join(T + ',') + T);
+        imp('height', '0px'); imp('margin-top', '0px'); imp('margin-bottom', '0px'); imp('padding-bottom', '0px');
+        imp('border-top-width', '0px'); imp('border-bottom-width', '0px'); imp('opacity', '0');
+        panel._outT = setTimeout(() => { panel._outT = 0; window._smPanelClean(panel); fin(); }, 230);
+    } catch (e) { try { window._smPanelClean(panel); } catch (x) {} fin(); }
+};
 window._smPanelIn = function (panel) {
     try {
+        window._smPanelClean(panel);
         const vh = window.innerHeight, safeBottom = 70;
         const r = panel.getBoundingClientRect();
         let delta = 0;
@@ -3628,7 +3726,7 @@ window._smPanelIn = function (panel) {
 };
 function closeEditPanel(id) {
     const panel = _el(`editPanel_${id}`);
-    if (panel) panel.classList.remove('open');
+    if (panel) { if (panel.classList.contains('open') && window._smPanelOut) window._smPanelOut(panel, () => panel.classList.remove('open')); else panel.classList.remove('open'); }
     const row = _el(`panelRenameRow_${id}`);
     if (row) row.classList.remove('show');
     if (_openPanelId === id) _openPanelId = null;
@@ -3695,7 +3793,7 @@ function toggleMatEditPanel(id, e) {
         if (prevBtn) prevBtn.classList.remove('panel-open');
     }
     if (isOpen) {
-        panel.style.display = 'none';
+        if (window._smPanelOut) window._smPanelOut(panel, () => { panel.style.display = 'none'; }); else panel.style.display = 'none';
         _openMatEditPanelId = null;
         const btn = document.getElementById('matEditBtn_' + id);
         if (btn) btn.classList.remove('panel-open');
@@ -3726,7 +3824,7 @@ function toggleMatEditPanel(id, e) {
 }
 function closeMatEditPanel(id) {
     const panel = document.getElementById('matEditPanel_' + id);
-    if (panel) panel.style.display = 'none';
+    if (panel) { if (panel.style.display !== 'none' && window._smPanelOut) window._smPanelOut(panel, () => { panel.style.display = 'none'; }); else panel.style.display = 'none'; }
     const btn = document.getElementById('matEditBtn_' + id);
     if (btn) btn.classList.remove('panel-open');
     if (_openMatEditPanelId === id) _openMatEditPanelId = null;
@@ -5179,7 +5277,7 @@ document.querySelectorAll('.modal').forEach(m => { if (m.id === 'addImageModal' 
 // Close edit panels / dismiss cards when clicking outside
 document.addEventListener('click', e => {
     if (_openPanelId !== null && !e.target.closest('.content-item-wrapper')) {
-        document.querySelectorAll('.edit-action-panel.open').forEach(p => p.classList.remove('open'));
+        document.querySelectorAll('.edit-action-panel.open').forEach(p => { if (window._smPanelOut) window._smPanelOut(p, () => p.classList.remove('open')); else p.classList.remove('open'); });
         document.querySelectorAll('.edit-panel-rename-row.show').forEach(r => r.classList.remove('show'));
         _resetAllActionBtns();
         _openPanelId = null;
