@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.41</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.42</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1809,7 +1809,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         await openDB();
         loadSubjects();
         _preloadThumbs();
-        _checkShareInbox().catch(err => console.error('Share inbox error:', err));
+        _shareChecking = true;
+        _checkShareInbox().catch(err => console.error('Share inbox error:', err)).finally(() => { _shareChecking = false; setTimeout(_shareKick, 2500); });
         // Materials load on first visit: preloading kept every file in memory from startup
         // "Materials" home-screen shortcut (manifest.json → ?tab=materials)
         if (new URLSearchParams(location.search).get('tab') === 'materials') materialsTabHandler();
@@ -3277,6 +3278,22 @@ let _shareBusy = false;
 let _shareListReady = false;
 let _shareListWait = null;
 
+let _shareChecking = false;
+async function _shareKick() {
+    if (_shareChecking || _shareBusy || _shareFiles.length) return;
+    const m = _el('shareImportModal');
+    if (m && (m.classList.contains('show') || m.classList.contains('hiding'))) return;
+    try {
+        if (!('caches' in window) || !(await caches.has(SHARE_CACHE))) return;
+        if (!(await (await caches.open(SHARE_CACHE)).keys()).length) return;
+    } catch (e) { return; }
+    _shareChecking = true;
+    try { await _checkShareInbox(); } catch (e) {} finally { _shareChecking = false; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(_shareKick, 300); });
+window.addEventListener('pageshow', () => setTimeout(_shareKick, 300));
+window.addEventListener('focus', () => setTimeout(_shareKick, 500));
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(_shareKick, 800));
 async function _checkShareInbox() {
     const params = new URLSearchParams(location.search);
     const flag = params.get('share');
@@ -3306,17 +3323,18 @@ async function _checkShareInbox() {
         const blob = await res.blob();
         const fileName = decodeURIComponent(res.headers.get('X-File-Name') || '');
         const ext = (fileName.split('.').pop() || '').toLowerCase();
-        let mime = (res.headers.get('Content-Type') || '').split(';')[0];
-        if (!mime || mime === 'application/octet-stream') {
+        let mime = (res.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+        // some apps label files "octet-stream", "force-download", "binary/..." or even "text/plain": the file's own ending then decides
+        if (!(mime === 'application/pdf' || mime.indexOf('image/') === 0)) {
             mime = ext === 'pdf' ? 'application/pdf'
-                 : /^(jpe?g|png|gif|webp|bmp|heic)$/.test(ext) ? 'image/' + (ext === 'jpg' ? 'jpeg' : ext) : mime;
+                 : /^(jpe?g|jfif|png|gif|webp|bmp|heic|heif|avif)$/.test(ext) ? 'image/' + (ext === 'jpg' || ext === 'jfif' ? 'jpeg' : ext) : mime;
         }
         if (/^(application\/(x-pdf|acrobat|vnd\.pdf)|text\/(x-)?pdf)$/.test(mime)) mime = 'application/pdf';
         if (!(mime === 'application/pdf' || mime.indexOf('image/') === 0)) {
             try {
-                const hb = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
-                const hs = String.fromCharCode.apply(null, hb);
-                if (hs.indexOf('%PDF') === 0) mime = 'application/pdf';
+                const hb = new Uint8Array(await blob.slice(0, 1024).arrayBuffer());
+                const hs = String.fromCharCode.apply(null, hb.subarray(0, 12));
+                if (String.fromCharCode.apply(null, hb).indexOf('%PDF') !== -1) mime = 'application/pdf';   // PDFs may start with a few stray bytes
                 else if (hb[0] === 0xFF && hb[1] === 0xD8) mime = 'image/jpeg';
                 else if (hs.indexOf('\x89PNG') === 0) mime = 'image/png';
                 else if (hs.indexOf('GIF8') === 0) mime = 'image/gif';
@@ -3330,7 +3348,8 @@ async function _checkShareInbox() {
     }
     if (!found.length) {
         await caches.delete(SHARE_CACHE);
-        if (requests.length || flag !== null) showInfoDialog('Nothing to Import', 'Only images and PDF files can be imported.');
+        if (requests.length) showInfoDialog('Nothing to Import', 'Only images and PDF files can be imported.');
+        else if (flag !== null) showInfoDialog('Nothing Received', 'No file reached the app (some apps share only a link). Download the file first, then share it from your file manager.');
         return;
     }
     _openShareImport(found, skipped);
@@ -3363,7 +3382,15 @@ async function _openShareImport(found, skipped) {
     { const nb = document.querySelector('[onclick="_toggleShareNewSubject()"]'); if (nb) nb.style.display = (!window.CloudDB || CloudDB.can('addsubject')) ? '' : 'none'; }
     if (early) _sortByHomeOrder(early.map(c => ({ id: c.id, title: c.t })).filter(s => _shareCan(s.id))).forEach(s => _addShareSubjectRow(s));
     _updateShareButton();
-    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    // while the app is still starting the screen is busy; the sheet slides in once frames are smooth again (at most ~1.3 s)
+    await new Promise(res => {
+        const t0 = performance.now(); let last = t0, calm = 0;
+        const f = now => {
+            calm = now - last < 24 ? calm + 1 : 0; last = now;
+            if (calm >= 4 || now - t0 > 1300) res(); else requestAnimationFrame(f);
+        };
+        requestAnimationFrame(f);
+    });
     _el('shareImportModal').classList.add('show');
     setTimeout(_drawSharePreviews, 320); // after the opening animation
     try {
@@ -3400,15 +3427,17 @@ async function _drawSharePreviews() {
     for (let i = 0; i < files.length && files === _shareFiles; i++) {
         if (files[i].type !== 'image') continue;
         try {
-            const bitmap = await createImageBitmap(files[i].file, { resizeWidth: 132, resizeQuality: 'medium' });
-            const canvas = document.createElement('canvas');
-            canvas.width = canvas.height = 132;
-            const side = Math.min(bitmap.width, bitmap.height);
-            canvas.getContext('2d').drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 132, 132);
-            bitmap.close();
-            canvas.style.cssText = 'width:100%;height:100%';
-            if (boxes[i]) boxes[i].replaceChildren(canvas);
+            // a plain <img> is decoded by the browser on its own thread, so a 12-megapixel photo no longer freezes the sheet
+            const u = URL.createObjectURL(files[i].file);
+            const img = new Image();
+            img.decoding = 'async'; img.alt = '';
+            img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
+            img.src = u;
+            try { await img.decode(); } catch (e) { URL.revokeObjectURL(u); continue; }
+            if (files === _shareFiles && boxes[i]) boxes[i].replaceChildren(img);
+            setTimeout(() => URL.revokeObjectURL(u), 1500);
         } catch (e) {} // unreadable format: the icon stays
+        await new Promise(r => (window.requestIdleCallback || setTimeout)(r, { timeout: 300 }));   // one picture per idle moment
     }
 }
 
