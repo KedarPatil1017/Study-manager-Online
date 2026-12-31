@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.42</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.43</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -1045,7 +1045,7 @@
 <div id="subjectDetailView" class="subject-detail">
     <span id="detailHeaderTitle" style="display:none;"></span>
     <div class="detail-hero-image-wrap" id="detailHeroImageWrap">
-        <div class="detail-hero-placeholder" id="detailHeroPlaceholder">📚</div>
+        <div class="detail-hero-placeholder" id="detailHeroPlaceholder"><svg class="sm-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5A2.5 2.5 0 017.5 3H19v14H7.5A2.5 2.5 0 005 19.5z"/><path d="M5 19.5A2.5 2.5 0 007.5 22H19v-5"/><path d="M9 7.5h6M9 11h4"/></svg></div>
         <img id="detailHeroImage" class="detail-hero-image" alt="" draggable="false">
         <div class="detail-overlay-btns">
             <button class="detail-overlay-btn" onclick="goBackToHome()" title="Back"><i class="fas fa-arrow-left"></i></button>
@@ -3458,7 +3458,7 @@ function _addShareSubjectRow(s) {
     item.className = 'subject-selector-item';
     item.dataset.id = s.id;
     item.dataset.sub = s.subtitle || '';
-    item.innerHTML = `<div class="subject-selector-item-thumb"><span class="subject-selector-item-thumb-fallback">📚</span></div><div class="subject-selector-item-text"><span class="subject-selector-item-name">${escHtml(s.title)}</span>${s.locked ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="ss-lk"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></svg>' : ''}<span class="ss-sub"></span></div><div class="subject-selector-item-check"></div>`;
+    item.innerHTML = `<div class="subject-selector-item-thumb"><span class="subject-selector-item-thumb-fallback"><svg class="sm-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5A2.5 2.5 0 017.5 3H19v14H7.5A2.5 2.5 0 005 19.5z"/><path d="M5 19.5A2.5 2.5 0 007.5 22H19v-5"/><path d="M9 7.5h6M9 11h4"/></svg></span></div><div class="subject-selector-item-text"><span class="subject-selector-item-name">${escHtml(s.title)}</span>${s.locked ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="ss-lk"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></svg>' : ''}<span class="ss-sub"></span></div><div class="subject-selector-item-check"></div>`;
     _setShareIcon(item, s);
     clearTimeout(window._ssT); window._ssT = setTimeout(() => _ssFillSub(_el('shareImportSubjects')), 60);
     item.addEventListener('click', () => {
@@ -5251,7 +5251,7 @@ function openSubjectSelectorModal(title, mode) {
             item.className = 'subject-selector-item' + (isCur ? ' is-current' : '');
             item.setAttribute('data-id', s.id);
             item.dataset.sub = s.subtitle || '';
-            const thumbHtml = s.image ? `<img alt="" decoding="async">` : `<span class="subject-selector-item-thumb-fallback">📚</span>`;
+            const thumbHtml = s.image ? `<img alt="" decoding="async">` : `<span class="subject-selector-item-thumb-fallback"><svg class="sm-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5A2.5 2.5 0 017.5 3H19v14H7.5A2.5 2.5 0 005 19.5z"/><path d="M5 19.5A2.5 2.5 0 007.5 22H19v-5"/><path d="M9 7.5h6M9 11h4"/></svg></span>`;
             item.innerHTML = `<div class="subject-selector-item-thumb">${thumbHtml}</div><div class="subject-selector-item-text"><span class="subject-selector-item-name">${escHtml(s.title)}</span>${isCur ? '<span class="ss-badge">Current</span>' : ''}${s.locked ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="ss-lk"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 017 0v2.5"/></svg>' : ''}<span class="ss-sub"></span></div><div class="subject-selector-item-check"></div>`;
             if (s.image) { const imgEl = item.querySelector('.subject-selector-item-thumb img'); if (imgEl) imgPairs.push([imgEl, s.image, s.id]); }
             item.addEventListener('click', () => {
@@ -5297,10 +5297,10 @@ function fileToBase64(file) {
 }
 function base64ToBlob(base64, type) { const b = atob(base64.split(',')[1]); const ab = new ArrayBuffer(b.length); const ia = new Uint8Array(ab); for (let i = 0; i < b.length; i++) ia[i] = b.charCodeAt(i); return new Blob([ab], { type }); }
 async function getNextOrder(subjectId) { return new Promise(resolve => { const tx = db.transaction(['content'], 'readonly'); tx.objectStore('content').index('subjectId').getAll(IDBKeyRange.only(subjectId)).onsuccess = e => { const items = e.target.result; resolve(items.length > 0 ? Math.max(...items.map(i => i.order || 0)) + 1 : 0); }; }); }
-function defaultImg() { return 'data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27200%27 height=%27120%27 viewBox=%270 0 200 120%27%3E%3Crect fill=%27%23222%27 width=%27200%27 height=%27120%27/%3E%3Ctext x=%2750%25%27 y=%2750%25%27 dominant-baseline=%27middle%27 text-anchor=%27middle%27 font-family=%27sans-serif%27 font-size=%2732%27 fill=%27%23444%27%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E'; }
+function defaultImg() { return 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22120%22 viewBox=%220 0 200 120%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%232a2a2e%22/%3E%3Cstop offset=%221%22 stop-color=%22%2318181a%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%22200%22 height=%22120%22 fill=%22url(%23g)%22/%3E%3Cg transform=%22translate(73 33) scale(2.3)%22 fill=%22none%22 stroke=%22%238e8e93%22 stroke-width=%221.4%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5 5.5A2.5 2.5 0 017.5 3H19v14H7.5A2.5 2.5 0 005 19.5z%22/%3E%3Cpath d=%22M5 19.5A2.5 2.5 0 007.5 22H19v-5%22/%3E%3Cpath d=%22M9 7.5h6M9 11h4%22/%3E%3C/g%3E%3C/svg%3E'; }
 
 // Close modals on backdrop click
-document.querySelectorAll('.modal').forEach(m => { if (m.id === 'addImageModal' || m.id === 'addPDFModal') return; m.addEventListener('click', e => { if (e.target === m) _closeWithAnim(m); }, { passive: true }); });
+document.querySelectorAll('.modal').forEach(m => { if (m.id === 'addImageModal' || m.id === 'addPDFModal' || m.id === 'addSubjectModal') return; m.addEventListener('click', e => { if (e.target === m) _closeWithAnim(m); }, { passive: true }); });
 
 
 // Close edit panels / dismiss cards when clicking outside
@@ -5923,7 +5923,7 @@ async function openExportSelectModal() {
             item.dataset.id = s.id;
             var thumbHtml = s.image
                 ? '<img alt="" draggable="false">'
-                : '<span class="subject-selector-item-thumb-fallback">📚</span>';
+                : '<span class="subject-selector-item-thumb-fallback"><svg class="sm-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5A2.5 2.5 0 017.5 3H19v14H7.5A2.5 2.5 0 005 19.5z"/><path d="M5 19.5A2.5 2.5 0 007.5 22H19v-5"/><path d="M9 7.5h6M9 11h4"/></svg></span>';
             item.innerHTML =
                 '<div class="subject-selector-item-thumb">' + thumbHtml + '</div>' +
                 '<div class="subject-selector-item-text">' +
@@ -6136,7 +6136,7 @@ function importChoiceSpecific() {
         item.dataset.id = s.id;
         var thumbHtml = s.image
             ? '<img alt="" draggable="false">'
-            : '<span class="subject-selector-item-thumb-fallback">📚</span>';
+            : '<span class="subject-selector-item-thumb-fallback"><svg class="sm-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5A2.5 2.5 0 017.5 3H19v14H7.5A2.5 2.5 0 005 19.5z"/><path d="M5 19.5A2.5 2.5 0 007.5 22H19v-5"/><path d="M9 7.5h6M9 11h4"/></svg></span>';
         item.innerHTML =
             '<div class="subject-selector-item-thumb">' + thumbHtml + '</div>' +
             '<div class="subject-selector-item-text">' +
@@ -6274,7 +6274,7 @@ function enterHomeSelectMode() {
         item.classList.add('stagger-anim');
         var thumbHtml = imgSrc
             ? '<img alt="" draggable="false" decoding="async">'
-            : '<span class="home-select-sheet-item-thumb-fallback">📚</span>';
+            : '<span class="home-select-sheet-item-thumb-fallback"><svg class="sm-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5A2.5 2.5 0 017.5 3H19v14H7.5A2.5 2.5 0 005 19.5z"/><path d="M5 19.5A2.5 2.5 0 007.5 22H19v-5"/><path d="M9 7.5h6M9 11h4"/></svg></span>';
         item.innerHTML =
             '<div class="home-select-sheet-item-thumb">' + thumbHtml + '</div>' +
             '<div class="home-select-sheet-item-info">' +
@@ -6582,7 +6582,7 @@ function openReorderModal() {
 
         var imgHtml = imgSrc
             ? ''
-            : '<span class="reorder-item-img-fallback">📚</span>';
+            : '<span class="reorder-item-img-fallback"><svg class="sm-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5.5A2.5 2.5 0 017.5 3H19v14H7.5A2.5 2.5 0 005 19.5z"/><path d="M5 19.5A2.5 2.5 0 007.5 22H19v-5"/><path d="M9 7.5h6M9 11h4"/></svg></span>';
 
         item.innerHTML =
             '<div class="reorder-item-img-wrap">' + imgHtml + '</div>' +
@@ -7735,9 +7735,14 @@ html.not-main #contentSelectBar .content-select-action-btn.mc,html.no-delete #co
 }
 /* update 156b: even spacing between material groups and their rows */
 .material-section{margin-bottom:0}
-.material-section-header{padding:20px 0 0}
-.material-section.mat-first-sec .material-section-header,.material-section:first-child .material-section-header{padding-top:4px}
 .material-item.mat-last{border-bottom:none}
+/* update 162: icon for subjects without a cover (list thumbs, hero) */
+.sm-book{width:24px;height:24px;color:#8e8e93;flex:none;display:block}
+.detail-hero-placeholder .sm-book{width:56px;height:56px}
+/* update 162: subject titles in Materials sit in a pill like the filter chips (never shrinks, long names end in "…") */
+.material-section-header{padding:22px 0 6px;justify-content:flex-start;min-width:0}
+.material-section.mat-first-sec .material-section-header,.material-section:first-child .material-section-header{padding-top:6px}
+.material-section-title{flex:0 1 auto;min-width:0;max-width:100%;box-sizing:border-box;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#1c1c1e;border:1px solid #2c2c2f;border-radius:999px;padding:7px 16px;line-height:1.25;font-size:.82rem;font-weight:600;letter-spacing:.2px;text-transform:none;color:#f2f2f4}
 </style>
 <script>
 (function () {
