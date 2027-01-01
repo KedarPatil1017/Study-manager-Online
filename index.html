@@ -202,6 +202,7 @@
         /* ── HOME ── */
         .home-main-title { font-size:1.55rem; font-weight:600; color:var(--text-primary); flex:1; line-height:1; display:flex; align-items:center; }
         .search-container { padding:10px 16px; }
+        .home-sticky-head { position:sticky; top:0; z-index:30; background:var(--bg-page); }
         .search-wrapper { position:relative; display:flex; align-items:center; }
         .search-icon,.materials-search-icon { position:absolute; left:16px; color:rgba(160,160,170,0.75); font-size:0.88rem; pointer-events:none; z-index:1; opacity:0.7; }
         /* Shared search bar style for both home and materials */
@@ -932,7 +933,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.44</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.45</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -967,6 +968,7 @@
 
 <!-- ══ HOME VIEW ══ -->
 <div id="homeView">
+    <div class="home-sticky-head" id="homeStickyHead">
     <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 8px 4px 16px;">
         <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:0;">
             <div class="header-icon-wrap" id="headerIconWrap">
@@ -995,6 +997,7 @@
             <button class="search-clear-btn" id="searchClearBtn" onclick="clearSearchBar()" tabindex="-1"><i class="fas fa-times"></i></button>
         </div>
     </div>
+    </div><!-- /homeStickyHead -->
     <div class="content">
         <div id="launchSkeleton" aria-hidden="true"><div></div><div></div><div></div><div></div><div></div><div></div></div>
         <div class="subjects-grid" id="subjectsGrid"></div>
