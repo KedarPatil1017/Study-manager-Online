@@ -13,7 +13,7 @@
 //
 // Bump CACHE_VERSION whenever index.html (or anything in APP_SHELL) changes,
 // so returning visitors pick up the update instead of a stale cached copy.
-const CACHE_VERSION = 'online-164';
+const CACHE_VERSION = 'online-165';
 // Every GitHub Pages repository of one account shares this storage, so the name
 // carries this app's own address: copies in other repositories can't clear it.
 const SHELL_PREFIX = `sm-shell:${self.registration.scope}:`;
@@ -247,6 +247,12 @@ self.addEventListener('install', event => {
       }
     }));
 
+    // A new version whose own files did not all arrive must not take over: the current version keeps running
+    // and this one is tried again on the next visit (a half-saved update showed "CloudDB is not defined")
+    for (const must of ['./index.html', './cloud.js', './admin-ui.js']) {
+      if (!(await shellCache.match(must))) { await caches.delete(SHELL_CACHE); throw new Error('[sw] update incomplete: ' + must); }
+    }
+
     const cdnCache = await caches.open(CDN_CACHE);
     // Fetch CDN entries individually (not addAll) so one failure — e.g. no
     // network on first install — doesn't abort caching the rest.
@@ -382,6 +388,16 @@ self.addEventListener('fetch', event => {
 
       // Nothing cached yet (e.g. very first load): must wait on the network.
       const res = await networkFetch;
+      if (res && res.ok) return res;
+      // The network failed or answered with an error (a site update still spreading): an older saved copy of this
+      // same file is better than a broken page ("CloudDB is not defined")
+      try {
+        for (const key of await caches.keys()) {
+          if (!key.startsWith(SHELL_PREFIX) || key === SHELL_CACHE) continue;
+          const old = await (await caches.open(key)).match(req, { ignoreSearch: true });
+          if (old) return old;
+        }
+      } catch (e) { /* fall through */ }
       if (res) return res;
       // Navigations fall back to the cached app shell (SPA-style)
       if (req.mode === 'navigate') {
