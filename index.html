@@ -932,7 +932,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.43</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.44</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -7771,6 +7771,26 @@ html.not-main #contentSelectBar .content-select-action-btn.mc,html.no-delete #co
       } catch (e) {}
     }, 3500);
   } catch (e) {}
+})();
+</script>
+<script>
+/* Resume repaint: after coming back from the phone's PDF viewer the fixed bottom bar can stay half-painted
+   (icons missing) until something scrolls. Re-create its paint layer on resume. Touches nothing else. */
+(function(){
+  var t1,t2;
+  function kick(){
+    try{
+      var b=document.getElementById('sharedBottomNav'); if(!b) return;
+      b.style.transform='none'; void b.offsetHeight;
+      requestAnimationFrame(function(){ b.style.transform='translateZ(0)'; requestAnimationFrame(function(){ b.style.transform=''; }); });
+    }catch(e){}
+  }
+  function soon(){ clearTimeout(t1); clearTimeout(t2); t1=setTimeout(kick,60); t2=setTimeout(kick,700); }
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) soon(); });
+  window.addEventListener('pageshow',soon);
+  window.addEventListener('focus',soon);
+  var lastShow=0; document.addEventListener('visibilitychange',function(){ if(!document.hidden) lastShow=Date.now(); });
+  window.addEventListener('resize',function(){ if(Date.now()-lastShow<4000) soon(); });
 })();
 </script>
 </body>
