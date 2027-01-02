@@ -934,7 +934,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.49</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.51</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -3197,7 +3197,7 @@ function displayContent(items, start = 0, end = items.length) {
             </div>
             <div class="edit-action-panel" id="editPanel_${item.id}">
                 <div class="mp-head">${(window.CloudDB && CloudDB.sizeOf && CloudDB.sizeOf(item.id)) ? _ssSize(CloudDB.sizeOf(item.id)) + ' &middot; ' : ''}${item.type === 'pdf' ? 'PDF' : 'Image'}</div>
-                <button class="edit-panel-btn" onclick="renameMaterial(${item.id});closeEditPanel(${item.id});"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg> Rename</button>
+                <button class="edit-panel-btn" onclick="renameMaterial(${item.id});closeEditPanel(${item.id});"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-5"/><path d="M18.5 2.5a2.1 2.1 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Rename</button>
                 <label class="edit-panel-btn" style="cursor:pointer;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 00-14.5-4.5L3 9M3 4v5h5M4 13a8 8 0 0014.5 4.5L21 15M21 20v-5h-5"/></svg> Replace Image
                     <input type="file" accept="image/*" style="display:none;" onchange="replaceImage(${item.id},this);">
                 </label>
@@ -3231,7 +3231,7 @@ function displayContent(items, start = 0, end = items.length) {
             </div>
             <div class="edit-action-panel" id="editPanel_${item.id}">
                 <div class="mp-head">${(window.CloudDB && CloudDB.sizeOf && CloudDB.sizeOf(item.id)) ? _ssSize(CloudDB.sizeOf(item.id)) + ' &middot; ' : ''}${item.type === 'pdf' ? 'PDF' : 'Image'}</div>
-                <button class="edit-panel-btn" onclick="renameMaterial(${item.id});closeEditPanel(${item.id});"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg> Rename</button>
+                <button class="edit-panel-btn" onclick="renameMaterial(${item.id});closeEditPanel(${item.id});"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-5"/><path d="M18.5 2.5a2.1 2.1 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Rename</button>
                 <label class="edit-panel-btn" style="cursor:pointer;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 00-14.5-4.5L3 9M3 4v5h5M4 13a8 8 0 0014.5 4.5L21 15M21 20v-5h-5"/></svg> Replace PDF
                     <input type="file" accept="application/pdf" style="display:none;" onchange="replacePDF(${item.id},this);">
                 </label>
@@ -4935,7 +4935,7 @@ async function loadMaterials() {
 const _matLazy = new Map();
 function _matPanelInner(item, subjectTitle) {
     return `            <div class="mp-head">${(window.CloudDB && CloudDB.sizeOf && CloudDB.sizeOf(item.id)) ? _ssSize(CloudDB.sizeOf(item.id)) + ' &middot; ' : ''}${item.type === 'pdf' ? 'PDF' : 'Image'} &middot; ${escHtml(subjectTitle)}</div>
-            <button class="edit-panel-btn" onclick="renameMaterial(${item.id});closeMatEditPanel(${item.id});"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3.2a2.8 2.8 0 014 4L7.8 20.4 3 21.5l1.1-4.8L17 3.2z"/></svg> Rename</button>
+            <button class="edit-panel-btn" onclick="renameMaterial(${item.id});closeMatEditPanel(${item.id});"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H6a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-5"/><path d="M18.5 2.5a2.1 2.1 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Rename</button>
             <label class="edit-panel-btn" style="cursor:pointer;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 00-14.5-4.5L3 9M3 4v5h5M4 13a8 8 0 0014.5 4.5L21 15M21 20v-5h-5"/></svg> Replace ${item.type === 'pdf' ? 'PDF' : 'Image'}
                 <input type="file" accept="${item.type === 'pdf' ? 'application/pdf' : 'image/*'}" style="display:none;" onchange="replaceMaterialFile(${item.id},this,'${item.type}');">
             </label>
@@ -7486,6 +7486,8 @@ body.se-open #detailHeroImageWrap .detail-overlay-btn[title="Edit subject"]{visi
 .material-action-btn,.content-action-btn{outline:none!important;-webkit-tap-highlight-color:transparent}
 .material-action-btn:focus,.material-action-btn:focus-visible{outline:none!important;box-shadow:none!important;background:transparent!important}
 .mat-edit-panel,.edit-action-panel{animation:none!important;transition:none!important}
+/* ===== update 169: while a 3-dot menu closes, its little connector line fades away at once (it used to slide up over the file's picture) ===== */
+.mat-edit-panel[data-out]::before,.edit-action-panel[data-out]::before{opacity:0!important;transition:opacity 70ms linear!important}
 /* ===== update 168: no black flash / late icons while scrolling a subject's file list ===== */
 /* rows are always painted (they were skipped while off screen and painted late on fast scrolling, on phones too) */
 .content-item-wrapper{content-visibility:visible!important;contain-intrinsic-size:none}
