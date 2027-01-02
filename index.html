@@ -934,7 +934,7 @@
         <div class="dm-who" id="adminWhoLine" style="display:none"><span class="dm-av" id="dmAvatar"></span><span class="dm-who-text"><b id="dmName"></b><small id="dmSub"></small></span></div>
         <button class="drawer-menu-item dm-login" id="adminLoginBtn" onclick="closeDrawer();openAdminLogin()"><span class="dm-ic c-gray"><span class="ic-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.500" r="3.700"/><path d="M5 20c.8-3.600 3.700-5.300 7-5.300s6.200 1.700 7 5.300"/></svg></span><span class="ic-out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.500 4.500H17a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2.500"/><path d="M10 8 6 12l4 4M6 12h9.500"/></svg></span></span><span class="dm-label" id="adminLoginBtnText">Admin login</span></button>
     </div>
-    <div class="drawer-footer"><span>Study Manager V2.9.48</span><span class="dm-credit">&copy; Kedar Patil</span></div>
+    <div class="drawer-footer"><span>Study Manager V2.9.49</span><span class="dm-credit">&copy; Kedar Patil</span></div>
 </div>
 
 <!-- File input for import — lives at body level so drawer transform/visibility never blocks the native picker -->
@@ -4321,7 +4321,7 @@ var _pdfThumbObserver = (typeof IntersectionObserver !== 'undefined') ? new Inte
             catch(e) { _showThumbError(el); }
         });
     });
-}, { rootMargin: '120px' }) : null;
+}, { rootMargin: '700px 0px' }) : null;
 
 function _observeAndRenderThumb(container, base64Content, itemId, size) {
     if (_pdfThumbObserver) {
@@ -4357,7 +4357,7 @@ var _imgThumbObserver = (typeof IntersectionObserver !== 'undefined') ? new Inte
         delete el._lazySrc;
         el.src = src;
     });
-}, { rootMargin: '200px' }) : null;
+}, { rootMargin: '700px 0px' }) : null;
 
 function _observeLazyImage(imgEl, src) {
     if (!imgEl || !src) return;
@@ -7486,6 +7486,9 @@ body.se-open #detailHeroImageWrap .detail-overlay-btn[title="Edit subject"]{visi
 .material-action-btn,.content-action-btn{outline:none!important;-webkit-tap-highlight-color:transparent}
 .material-action-btn:focus,.material-action-btn:focus-visible{outline:none!important;box-shadow:none!important;background:transparent!important}
 .mat-edit-panel,.edit-action-panel{animation:none!important;transition:none!important}
+/* ===== update 168: no black flash / late icons while scrolling a subject's file list ===== */
+/* rows are always painted (they were skipped while off screen and painted late on fast scrolling, on phones too) */
+.content-item-wrapper{content-visibility:visible!important;contain-intrinsic-size:none}
 @media (min-width:1024px) and (pointer:fine){
   html{scrollbar-gutter:stable}
   .content-item-wrapper,.material-item{content-visibility:visible!important;contain-intrinsic-size:none}
